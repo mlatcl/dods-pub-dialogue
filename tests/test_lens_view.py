@@ -75,8 +75,22 @@ def test_rows_are_yaml_safe():
     assert yaml.safe_load(yaml.safe_dump(rows, allow_unicode=True)) == rows
 
 
-def test_grain_page_is_a_view_without_split_buttons():
-    text = (ROOT / "04_grain.md").read_text()
-    assert "lens_view.yml" in text
-    for removed in ("subject_grain", "PopulateButton", "scores.yml", "mppca"):
-        assert removed not in text, removed
+def test_cluster_and_grain_pages_wire_top_level_populate_buttons():
+    cluster_text = (ROOT / "03_cluster.md").read_text()
+    assert "codebook.parquet" in cluster_text
+    for required in ("PopulateButton", "kmeans_by_kind", "llm_label_clusters"):
+        assert required in cluster_text, required
+
+    grain_text = (ROOT / "04_grain.md").read_text()
+    assert "codebook.parquet" in grain_text
+    assert "lenses.yml" in grain_text
+    for required in (
+        "PopulateButton",
+        "llm_group_lenses",
+        "ppca_lens_soft_weights",
+        "lens_grain_views",
+    ):
+        assert required in grain_text, required
+    for removed in ("lens_view.yml", "subject_grain", "mppca"):
+        assert removed not in grain_text, removed
+

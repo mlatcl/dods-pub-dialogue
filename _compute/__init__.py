@@ -7,11 +7,16 @@ argument coercion and the LLM calls.
 """
 
 from _compute.clusters import kmeans_by_kind, llm_label_clusters
-from _compute.lenses import llm_group_lenses, ppca_lens_soft_weights
+from _compute.lenses import (
+    lens_grain_views,
+    llm_group_lenses,
+    ppca_lens_soft_weights,
+)
 
 __all__ = [
     "kmeans_by_kind",
     "llm_label_clusters",
     "llm_group_lenses",
     "ppca_lens_soft_weights",
+    "lens_grain_views",
 ]

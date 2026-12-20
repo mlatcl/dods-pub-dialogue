@@ -1,6 +1,15 @@
 - index: pub-dialogue-v1
-  # Canonical lens names from write-up Table 5 (committed headline mapping).
-  # scripts/run_cluster_lenses.py passes these to llm_group_lenses as the
-  # headline grouping; the five free runs are unconstrained.
+  lens_model: gpt-4o-mini
+  lens_temperature: 0.7
+  n_lens_runs: 5
+  lens_min: 8
+  lens_max: 12
+  sigma2_rules: "constrained,harder,softer,hard"
+  sigma2_log_min: -4.0
+  sigma2_log_max: 2.0
+  sigma2_steps: 25
+  support_low: 0.2
+  support_high: 0.6
+  # Canonical lens names from write-up Table 5 (headline mapping).
   concern_lenses: "Safety and Well-being; Trust and Mistrust; Accountability and Oversight; Privacy and Data Security; Inequality and Access; Innovation Versus Regulation; Public Engagement; Social Impacts; Long-Term Implications; Ethical Considerations"
   benefit_lenses: "Health and Wellbeing; Public Engagement and Inclusion; Technology Efficiency; Trust and Transparency; Economic Impact; Informed Decision-Making; Education and Skill Development; Access and Equity; Improved Data and Research Quality; Environmental Sustainability; Safety and Risk Management"

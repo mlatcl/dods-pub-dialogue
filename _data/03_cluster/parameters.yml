@@ -11,3 +11,4 @@
   sensitivity_ks: 60,75,90
   label_n_nearest: 8
   label_model: gpt-4o-mini
+  label_temperature: 0.0

@@ -13,6 +13,7 @@ from lynguine.access.io import LynguineSafeDumper
 
 from _compute import (
     kmeans_by_kind,
+    lens_grain_views,
     llm_group_lenses,
     llm_label_clusters,
     ppca_lens_soft_weights,
@@ -31,7 +32,13 @@ from analysis.lenses import (
 )
 from vongole.registry import check_spec_signature
 
-CANDIDATES = [kmeans_by_kind, llm_label_clusters, llm_group_lenses, ppca_lens_soft_weights]
+CANDIDATES = [
+    kmeans_by_kind,
+    llm_label_clusters,
+    llm_group_lenses,
+    ppca_lens_soft_weights,
+    lens_grain_views,
+]
 
 
 def fake_complete(prompt, **kwargs):
@@ -125,6 +132,39 @@ def test_pipeline_offline(corpus):
     assert np.allclose(w.sum(axis=1), 1.0)
     assert set(weights["sigma2_selected"]["concern"]) == {"constrained", "harder", "softer", "hard"}
     assert len(weights["soft_weight_arms"]["benefit"]) == 4 * 4
+
+    # lens_grain_views works both before and after ppca_lens_soft_weights.
+    pre_views = lens_grain_views(
+        labels["concern_labels"],
+        labels["benefit_labels"],
+        km["concern_sizes"],
+        km["benefit_sizes"],
+        lenses["concern_lens_headline"],
+        lenses["benefit_lens_headline"],
+        lenses["lens_stability"],
+    )
+    _assert_outputs_and_serialisable(lens_grain_views, pre_views)
+    assert len(pre_views["concern_lens_table"]) == 2
+    assert pre_views["concern_sigma2_table"] == []
+    assert pre_views["concern_sigma2_spec"] == {}
+
+    post_views = lens_grain_views(
+        labels["concern_labels"],
+        labels["benefit_labels"],
+        km["concern_sizes"],
+        km["benefit_sizes"],
+        lenses["concern_lens_headline"],
+        lenses["benefit_lens_headline"],
+        lenses["lens_stability"],
+        weights["sigma2_curve"],
+        weights["sigma2_selected"],
+        weights["concern_soft_weights"],
+        weights["benefit_soft_weights"],
+    )
+    _assert_outputs_and_serialisable(lens_grain_views, post_views)
+    assert len(post_views["concern_sigma2_table"]) == 4
+    assert "data" in post_views["concern_sigma2_spec"]
+    assert all(row["soft_top"] for row in post_views["concern_lens_table"])
 
 
 @pytest.mark.parametrize("missing", [None, "", float("nan"), np.nan, pd.NA])

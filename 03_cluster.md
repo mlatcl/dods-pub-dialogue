@@ -8,15 +8,14 @@ permalink: /03_cluster/
 # Write-up: k-means k=75, seed 42, 10 initialisations; separate concern and
 # benefit spaces; LLM labels from eight nearest phrases to each centroid
 # (no technology names shared with the model).
-# UI template: dods-ai-dialogue/03_vq.md (side_by_side, Store status, Save).
 # =============================================================================
 
 referia_config_version: 2
 title: "K-means themes & cluster labels"
 description: >
-  Address clustering. K-means on L2-normalised embeddings (k=75 default);
-  label each cluster from nearest phrases.
-date: 2026-12-17
+  Address clustering. Per-kind k-means on L2-normalised embeddings (k=75
+  default) and LLM cluster labels from the eight nearest phrases per centroid.
+date: 2026-12-20
 seq: 30
 
 display:
@@ -50,12 +49,22 @@ output:
   strict_columns: false
   columns:
     - cluster_ids
+    - global_cluster_ids
+    - concern_centroids
+    - benefit_centroids
+    - concern_exemplars
+    - benefit_exemplars
+    - concern_sizes
+    - benefit_sizes
+    - concern_labels
+    - benefit_labels
     - codebook_embeddings
     - codebook_phrases
     - vq_mass
     - vq_spec
     - vq_inertia
     - vq_n_phrases
+    - notes
 
 viewer:
   - liquid: |
@@ -65,62 +74,69 @@ viewer:
       the codebook, Address the write-up's theme cells.
 
       **Access.** Data: `_data/corpus/records.parquet` from `02_embed`.
-      Fit writes `_data/corpus/codebook.parquet` and
-      `cluster_assignments.parquet`.
+      **Save** writes `_data/corpus/codebook.parquet` for `04_grain` and `06_distance`.
 
-      **Assess.** Cell mass and nearest-phrase labels characterise how
-      the embedding space is covered.
+      **Assess.** Cell mass and nearest-phrase exemplars characterise how
+      concern and benefit embedding spaces are covered.
 
-      **Address.** k-means with `n_vq: 75` (seed 42) is the
-      write-up's theme step. Lenses are `04_grain`.
+      **Address.** Per-kind k-means (`n_vq: 75`, seed 42, 10 initialisations)
+      followed by LLM cluster labelling (`llm_label_clusters`) from the eight
+      nearest phrases per centroid. Framing lenses run on `04_grain`.
 
   - liquid: |
       ## Paper reconstruction
-
-      Independent reconstruction. Tweaks: `parameters.yml`.
 
       > K-means groups embeddings into 75 clusters (random seed 42; 10
       > initialisations) … An LLM generates a label for each cluster from
       > the eight phrases closest to the cluster centre, without sharing
       > technology names with the model.
 
-      Sensitivity ks 60/90 feed the multiverse. Concern and benefit are
-      clustered separately.
+      Concern and benefit phrases are clustered and labelled separately so
+      `04_grain` can group each kind's 75 cluster labels into framing lenses.
 
-  - liquid: |
+  - watch:
+      - store_status
+    liquid: |
       ## Store status
 
       **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/03_cluster/parameters.yml{% endif %}`
 
       **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.size_human }}{% else %}absent — run 02_embed pack{% endif %}`
 
-      **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Fit k-means writes codebook.parquet{% endif %}`
-
-      ## What this page is
-
-      Corpus-level fit on the one packed corpus row. **Fit k-means**
-      computes the codebook in memory; **Save** writes `codebook.parquet`
-      and persists parameters / notes.
-
-      Not yet reconstructed: LLM cluster labels and separate concern /
-      benefit codebooks. Each cell shows its nearest exemplar phrase.
+      **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes codebook.parquet{% endif %}`
 
   - watch:
+      - concern_labels
+      - benefit_labels
+      - concern_exemplars
+      - benefit_exemplars
+      - concern_sizes
+      - benefit_sizes
       - codebook_phrases
       - vq_mass
       - vq_n_phrases
       - vq_inertia
     liquid: |
-      ## Codebook cells
+      ## Per-kind clusters & labels
 
-      {% if codebook_phrases %}
-      **Fitted:** {{ codebook_phrases | size }} cells from {{ vq_n_phrases }} phrases · inertia {{ vq_inertia | round: 2 }}
+      {% if concern_exemplars %}
+      ### Concerns ({{ concern_exemplars | size }} clusters)
+      {% for ex in concern_exemplars %}
+      - **C{{ forloop.index0 }}** ({{ concern_sizes[forloop.index0] }} phrases){% if concern_labels and concern_labels[forloop.index0] %} — **{{ concern_labels[forloop.index0].label }}**: {{ concern_labels[forloop.index0].description }}{% else %} — _{{ ex[0] }}_{% endif %}
+      {% endfor %}
+
+      ### Benefits ({{ benefit_exemplars | size }} clusters)
+      {% for ex in benefit_exemplars %}
+      - **B{{ forloop.index0 }}** ({{ benefit_sizes[forloop.index0] }} phrases){% if benefit_labels and benefit_labels[forloop.index0] %} — **{{ benefit_labels[forloop.index0].label }}**: {{ benefit_labels[forloop.index0].description }}{% else %} — _{{ ex[0] }}_{% endif %}
+      {% endfor %}
+      {% elsif codebook_phrases %}
+      _Per-kind clusters not yet fitted (legacy joint VQ codebook shown below: {{ codebook_phrases | size }} cells from {{ vq_n_phrases }} phrases · inertia {{ vq_inertia | round: 2 }}). Click **Fit k-means by kind**, then **Label clusters (LLM)**, then **Save** so `04_grain` has per-kind centroids and labels._
 
       {% for phrase in codebook_phrases %}
       - **C{{ forloop.index0 }}** ({{ vq_mass[forloop.index0] | round: 0 }} phrases) — {{ phrase }}
       {% endfor %}
       {% else %}
-      _No codebook fitted yet. Click **Fit k-means** on the right (configured k = {{ n_vq }}), then **Save** to write `_data/corpus/codebook.parquet`._
+      _No clusters fitted yet. Click **Fit k-means by kind** on the right (configured k = {{ n_vq }}), then **Label clusters (LLM)**, then **Save** to write `_data/corpus/codebook.parquet`._
       {% endif %}
 
 review:
@@ -131,14 +147,56 @@ review:
         refresh: true
 
   - type: PopulateButton
+    field: fit_kmeans_by_kind
+    args:
+      description: Fit k-means by kind (concern & benefit)
+      target: concern_exemplars
+      compute:
+        function: kmeans_by_kind
+        field:
+          - cluster_ids
+          - global_cluster_ids
+          - concern_centroids
+          - benefit_centroids
+          - concern_exemplars
+          - benefit_exemplars
+          - concern_sizes
+          - benefit_sizes
+        refresh: true
+        row_args:
+          embeddings: embeddings
+          phrases: phrases
+          kinds: kinds
+          n_clusters: n_vq
+          seed: seed
+          n_init: kmeans_n_init
+          n_nearest: label_n_nearest
+
+  - type: PopulateButton
+    field: label_clusters_llm
+    args:
+      description: Label clusters (LLM)
+      target: concern_labels
+      compute:
+        function: llm_label_clusters
+        field:
+          - concern_labels
+          - benefit_labels
+        refresh: true
+        row_args:
+          concern_exemplars: concern_exemplars
+          benefit_exemplars: benefit_exemplars
+          model: label_model
+          temperature: label_temperature
+
+  - type: PopulateButton
     field: fit_clusters
     args:
-      description: Fit k-means (overwrites codebook)
+      description: Fit joint VQ codebook (for 06_distance)
       target: codebook_phrases
       compute:
         function: subject_vq_fit
         field:
-          - cluster_ids
           - codebook_embeddings
           - codebook_phrases
           - vq_mass
@@ -160,19 +218,21 @@ review:
           vq_walk_linger: vq_walk_linger
         args:
           force_refit: true
+
   - type: ReloadButton
     field: reload_cluster
     args:
       description: Reload cluster
   - type: SaveButton
+
   - type: Section
-    title: Clustering
+    title: Clustering & labelling parameters
     entries:
       - type: BoundedIntText
         field: n_vq
         args:
-          description: k (clamped to n phrases)
-          min: 10
+          description: k per kind (clamped to n phrases)
+          min: 2
           max: 200
       - type: BoundedIntText
         field: seed
@@ -186,6 +246,23 @@ review:
           description: K-means initialisations
           min: 1
           max: 50
+      - type: BoundedIntText
+        field: label_n_nearest
+        args:
+          description: Nearest phrases per centroid for LLM label
+          min: 1
+          max: 25
+      - type: Text
+        field: label_model
+        args:
+          description: LLM model for cluster labels
+      - type: BoundedFloatText
+        field: label_temperature
+        args:
+          description: LLM temperature for cluster labels
+          min: 0.0
+          max: 2.0
+          step: 0.1
       - type: Textarea
         field: notes
         args:

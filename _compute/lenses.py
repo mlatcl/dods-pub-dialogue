@@ -8,6 +8,7 @@ import numpy as np
 
 from _compute._candidate import Spec, candidate, clean_str, is_missing_scalar
 from _compute.clusters import as_matrix
+from analysis.lens_view import sigma2_figure
 from analysis.lenses import (
     SIGMA2_RULES,
     SUPPORT_BAND,
@@ -241,3 +242,138 @@ def ppca_lens_soft_weights(
             centroids, lens_bases(centroids, headline), constrained
         ).tolist()
     return out
+
+
+def _label_map(labels: Sequence[Any]) -> Dict[int, str]:
+    out: Dict[int, str] = {}
+    for cid, entry in enumerate(labels):
+        if isinstance(entry, Mapping):
+            out[cid] = str(entry.get("label", f"cluster {cid}"))
+        else:
+            out[cid] = str(entry)
+    return out
+
+
+def _size_map(sizes: Any, n_clusters: int) -> Dict[int, int]:
+    if is_missing_scalar(sizes) or not isinstance(sizes, (Sequence, np.ndarray)):
+        return {cid: 0 for cid in range(n_clusters)}
+    seq = list(sizes)
+    return {cid: int(seq[cid]) if cid < len(seq) else 0 for cid in range(n_clusters)}
+
+
+def _soft_top_from_matrix(
+    weights: Any,
+    lens_names: Sequence[str],
+    labels: Mapping[int, str],
+    top: int = 3,
+) -> Dict[str, str]:
+    if is_missing_scalar(weights) or not isinstance(weights, (Sequence, np.ndarray)):
+        return {}
+    arr = np.asarray(weights, dtype=float)
+    if arr.ndim != 2 or arr.shape[1] != len(lens_names):
+        return {}
+    out: Dict[str, str] = {}
+    for j, name in enumerate(lens_names):
+        ranked = sorted(
+            ((float(arr[cid, j]), cid) for cid in range(arr.shape[0])),
+            reverse=True,
+        )[:top]
+        out[name] = "; ".join(f"{labels.get(cid, cid)} ({w:.2f})" for w, cid in ranked)
+    return out
+
+
+@candidate(
+    "lens_grain_views",
+    Spec(
+        inputs={
+            "concern_labels": "sequence",
+            "benefit_labels": "sequence",
+            "concern_sizes": "any",
+            "benefit_sizes": "any",
+            "concern_lens_headline": "mapping",
+            "benefit_lens_headline": "mapping",
+            "lens_stability": "mapping",
+            "sigma2_curve": "any",
+            "sigma2_selected": "any",
+            "concern_soft_weights": "any",
+            "benefit_soft_weights": "any",
+        },
+        outputs={
+            "concern_lens_table": "sequence",
+            "benefit_lens_table": "sequence",
+            "concern_sigma2_table": "sequence",
+            "benefit_sigma2_table": "sequence",
+            "concern_sigma2_spec": "mapping",
+            "benefit_sigma2_spec": "mapping",
+        },
+        effect="pure",
+    ),
+    note="Page-ready Liquid tables and σ² Plotly specs for 04_grain.",
+)
+def lens_grain_views(
+    concern_labels: Sequence[Any],
+    benefit_labels: Sequence[Any],
+    concern_sizes: Any = None,
+    benefit_sizes: Any = None,
+    concern_lens_headline: Mapping[str, Any] = None,  # type: ignore[assignment]
+    benefit_lens_headline: Mapping[str, Any] = None,  # type: ignore[assignment]
+    lens_stability: Mapping[str, Any] = None,  # type: ignore[assignment]
+    sigma2_curve: Any = None,
+    sigma2_selected: Any = None,
+    concern_soft_weights: Any = None,
+    benefit_soft_weights: Any = None,
+) -> Dict[str, Any]:
+    """Build Liquid-ready lens tables, σ² selection tables, and Plotly specs per kind."""
+    per_kind = {
+        "concern": (concern_labels, concern_sizes, concern_lens_headline or {}, concern_soft_weights),
+        "benefit": (benefit_labels, benefit_sizes, benefit_lens_headline or {}, benefit_soft_weights),
+    }
+    curves = sigma2_curve if isinstance(sigma2_curve, Mapping) else {}
+    selections = sigma2_selected if isinstance(sigma2_selected, Mapping) else {}
+    stab_all = lens_stability if isinstance(lens_stability, Mapping) else {}
+
+    out: Dict[str, Any] = {}
+    for kind, (raw_labels, raw_sizes, headline, weights) in per_kind.items():
+        labels = _label_map(raw_labels)
+        sizes = _size_map(raw_sizes, len(raw_labels))
+        lens_names = list(headline.keys())
+        soft_top = _soft_top_from_matrix(weights, lens_names, labels, top=3)
+
+        table_rows: List[Dict[str, Any]] = []
+        for name, entry in headline.items():
+            members = [int(c) for c in entry.get("cluster_ids", [])]
+            table_rows.append(
+                {
+                    "lens": str(name),
+                    "description": str(entry.get("description", "")),
+                    "n_clusters": len(members),
+                    "n_phrases": int(sum(sizes.get(c, 0) for c in members)),
+                    "members": "; ".join(labels.get(c, str(c)) for c in members),
+                    "soft_top": soft_top.get(name, ""),
+                }
+            )
+        out[f"{kind}_lens_table"] = table_rows
+
+        curve_rows = list(curves.get(kind, []) or [])
+        sel_map = dict(selections.get(kind, {}) or {})
+        if curve_rows and sel_map:
+            support_at = {float(r["sigma2"]): float(r["mean_eff_support"]) for r in curve_rows}
+            out[f"{kind}_sigma2_table"] = [
+                {
+                    "rule": rule,
+                    "sigma2": float(sel_map[rule]),
+                    "sigma2_label": f"{float(sel_map[rule]):.3g}",
+                    "eff_support": float(support_at.get(float(sel_map[rule]), float("nan"))),
+                }
+                for rule in SIGMA2_RULES
+                if rule in sel_map
+            ]
+            stab_kind = stab_all.get(kind, {}) if isinstance(stab_all, Mapping) else {}
+            run_counts = [int(n) for n in (stab_kind.get("n_lenses", []) or [])]
+            n_band = sum(run_counts) / len(run_counts) if run_counts else float(max(len(table_rows), 1))
+            out[f"{kind}_sigma2_spec"] = sigma2_figure(curve_rows, sel_map, n_band, kind)
+        else:
+            out[f"{kind}_sigma2_table"] = []
+            out[f"{kind}_sigma2_spec"] = {}
+    return out
+
