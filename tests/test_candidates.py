@@ -1,0 +1,170 @@
+"""Offline tests for the ``_compute`` candidates and ``analysis.lenses`` maths."""
+
+from __future__ import annotations
+
+import json
+import re
+
+import numpy as np
+import pytest
+
+from _compute import (
+    kmeans_by_kind,
+    llm_group_lenses,
+    llm_label_clusters,
+    ppca_lens_soft_weights,
+)
+from analysis.emd import emd_pair
+from analysis.lenses import (
+    apply_repair,
+    assign_to_nearest_lens,
+    comembership_agreement,
+    lens_basis,
+    ppca_log_likelihood,
+    select_sigma2,
+    soft_weights,
+    uncovered_clusters,
+)
+from vongole.registry import check_spec_signature
+
+CANDIDATES = [kmeans_by_kind, llm_label_clusters, llm_group_lenses, ppca_lens_soft_weights]
+
+
+def fake_complete(prompt, **kwargs):
+    """Deterministic stand-in for an LLM that answers each prompt type."""
+    if "Give a short label" in prompt:
+        return json.dumps({"label": "fake label", "description": "fake description"})
+    if "Assign each of the following clusters" in prompt:
+        ids = [int(m) for m in re.findall(r"^(\d+):", prompt, re.M)]
+        first = re.search(r"^- (.+?):", prompt, re.M).group(1)
+        return json.dumps({"assignments": [{"cluster_id": i, "lenses": [first]} for i in ids]})
+    n = int(re.search(r"Below are (\d+) clusters", prompt).group(1))
+    names = re.findall(r"^- (.+)$", prompt, re.M)
+    if not names:
+        names = [f"Lens {j}" for j in range(3)]
+    # Leave the last cluster out so coverage repair is exercised.
+    lenses = [
+        {"name": name, "description": "d", "cluster_ids": list(range(j, n - 1, len(names)))}
+        for j, name in enumerate(names)
+    ]
+    return json.dumps({"framing_lenses": lenses})
+
+
+@pytest.fixture
+def corpus():
+    rng = np.random.default_rng(0)
+    centres = rng.normal(size=(6, 16))
+    x = np.vstack([c + 0.05 * rng.normal(size=(20, 16)) for c in centres])
+    kinds = ["concern"] * 60 + ["benefit"] * 60
+    phrases = [f"phrase {i}" for i in range(120)]
+    return x, phrases, kinds
+
+
+@pytest.mark.parametrize("fn", CANDIDATES, ids=lambda f: f.__name__)
+def test_candidate_spec_admits(fn):
+    meta = fn.__candidate__
+    meta["spec"].validate()
+    check_spec_signature(meta["name"], meta["spec"], fn)
+    assert meta["name"] == fn.__name__
+
+
+def _assert_outputs(fn, result):
+    assert set(result) == set(fn.__candidate__["spec"].outputs)
+
+
+def test_pipeline_offline(corpus):
+    x, phrases, kinds = corpus
+    km = kmeans_by_kind(list(x), phrases, kinds, n_clusters=6, seed=1, n_init=2, n_nearest=3)
+    _assert_outputs(kmeans_by_kind, km)
+    assert km["cluster_ids"].shape == (120,)
+    assert km["concern_centroids"].shape == (6, 16)
+    assert np.allclose(np.linalg.norm(km["concern_centroids"], axis=1), 1.0)
+    assert km["concern_sizes"].sum() == 60
+    assert all(len(e) == 3 for e in km["benefit_exemplars"])
+
+    labels = llm_label_clusters(km["concern_exemplars"], km["benefit_exemplars"],
+                                complete=fake_complete)
+    _assert_outputs(llm_label_clusters, labels)
+    assert len(labels["concern_labels"]) == 6
+
+    lenses = llm_group_lenses(
+        labels["concern_labels"], labels["benefit_labels"],
+        km["concern_centroids"], km["benefit_centroids"],
+        n_lens_runs=3, concern_lenses="Alpha; Beta", benefit_lenses="",
+        complete=fake_complete,
+    )
+    _assert_outputs(llm_group_lenses, lenses)
+    assert list(lenses["concern_lens_headline"]) == ["Alpha", "Beta"]
+    assert len(lenses["benefit_lens_runs"]) == 3
+    for mapping in lenses["concern_lens_runs"] + [lenses["concern_lens_headline"]]:
+        assert uncovered_clusters(mapping, 6) == []
+    assert lenses["lens_stability"]["concern"]["mean_jaccard"] == pytest.approx(1.0)
+
+    weights = ppca_lens_soft_weights(
+        km["concern_centroids"], km["benefit_centroids"],
+        lenses["concern_lens_runs"], lenses["benefit_lens_runs"],
+        lenses["concern_lens_headline"], lenses["benefit_lens_headline"],
+        sigma2_log_min=-3, sigma2_log_max=0, sigma2_steps=5,
+    )
+    _assert_outputs(ppca_lens_soft_weights, weights)
+    w = weights["concern_soft_weights"]
+    assert w.shape == (6, 2)
+    assert np.allclose(w.sum(axis=1), 1.0)
+    assert set(weights["sigma2_selected"]["concern"]) == {"constrained", "harder", "softer", "hard"}
+    assert len(weights["soft_weight_arms"]["benefit"]) == 4 * 4
+
+
+def test_ppca_prefers_own_lens():
+    rng = np.random.default_rng(1)
+    a = rng.normal(size=(5, 8)) * 0.1
+    b = a + 3.0
+    ll_a = ppca_log_likelihood(a, lens_basis(a), 0.05)
+    ll_b = ppca_log_likelihood(a, lens_basis(b), 0.05)
+    assert np.all(ll_a > ll_b)
+    w = soft_weights(np.vstack([a, b]), [lens_basis(a), lens_basis(b)], 0.05)
+    assert np.all(w[:5, 0] > 0.99) and np.all(w[5:, 1] > 0.99)
+
+
+def test_select_sigma2_rules():
+    curve = [
+        {"sigma2": 0.001, "mean_eff_support": 1.0, "mean_emd": 0.05},
+        {"sigma2": 0.01, "mean_eff_support": 2.0, "mean_emd": 0.20},
+        {"sigma2": 0.1, "mean_eff_support": 3.0, "mean_emd": 0.10},
+        {"sigma2": 1.0, "mean_eff_support": 9.0, "mean_emd": 0.01},
+    ]
+    # n_lenses=10: band (2, 6) admits only effective support 3.0.
+    assert select_sigma2(curve, "constrained", 10) == 0.1
+    assert select_sigma2(curve, "harder", 10) == 0.01
+    assert select_sigma2(curve, "softer", 10) == 1.0
+    assert select_sigma2(curve, "hard", 10) == 0.001
+    with pytest.raises(ValueError):
+        select_sigma2(curve, "nope", 10)
+
+
+def test_coverage_repair_and_fallback():
+    mapping = {"A": {"description": "", "cluster_ids": [0]},
+               "B": {"description": "", "cluster_ids": [1]}}
+    repaired = apply_repair(mapping, json.dumps(
+        {"assignments": [{"cluster_id": 2, "lenses": ["B", "Unknown"]}]}))
+    assert repaired["B"]["cluster_ids"] == [1, 2]
+    assert mapping["B"]["cluster_ids"] == [1]
+    centroids = np.array([[1.0, 0.0], [0.0, 1.0], [0.1, 1.0], [1.0, 0.1]])
+    filled = assign_to_nearest_lens(repaired, centroids)
+    assert 3 in filled["A"]["cluster_ids"]
+    assert uncovered_clusters(filled, 4) == []
+
+
+def test_comembership_agreement_detects_difference():
+    same = {"A": {"description": "", "cluster_ids": [0, 1]},
+            "B": {"description": "", "cluster_ids": [2, 3]}}
+    other = {"A": {"description": "", "cluster_ids": [0, 2]},
+             "B": {"description": "", "cluster_ids": [1, 3]}}
+    assert comembership_agreement([same, same], 4)["mean_jaccard"] == 1.0
+    assert comembership_agreement([same, other], 4)["mean_jaccard"] == 0.0
+
+
+def test_emd_pair_linear_programme():
+    cost = np.array([[0.0, 1.0], [1.0, 0.0]])
+    assert emd_pair([1, 0], [0, 1], cost) == pytest.approx(1.0)
+    assert emd_pair([0.5, 0.5], [0.5, 0.5], cost) == pytest.approx(0.0)
+    assert emd_pair([0.75, 0.25], [0.25, 0.75], cost) == pytest.approx(0.5)

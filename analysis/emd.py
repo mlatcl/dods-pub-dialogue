@@ -25,34 +25,53 @@ def cosine_ground_cost(centroids: np.ndarray) -> np.ndarray:
     return 1.0 - sim
 
 
+def emd_pair(a: np.ndarray, b: np.ndarray, ground_cost: np.ndarray) -> float:
+    """Exact EMD between two histograms on a shared support.
+
+    Uses POT ``ot.emd2`` when installed, otherwise solves the transport
+    linear programme with ``scipy.optimize.linprog`` (HiGHS).
+    """
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    c = np.asarray(ground_cost, dtype=float)
+    a = a / max(a.sum(), 1e-12)
+    b = b / max(b.sum(), 1e-12)
+    try:
+        import ot
+
+        return float(ot.emd2(a, b, c))
+    except ImportError:
+        pass
+    from scipy.optimize import linprog
+
+    n, m = c.shape
+    rows = np.zeros((n, n * m))
+    for i in range(n):
+        rows[i, i * m:(i + 1) * m] = 1.0
+    cols = np.zeros((m, n * m))
+    for j in range(m):
+        cols[j, j::m] = 1.0
+    # Drop one redundant equality so the system is full rank.
+    a_eq = np.vstack([rows, cols[:-1]])
+    b_eq = np.concatenate([a, b[:-1]])
+    res = linprog(c.ravel(), A_eq=a_eq, b_eq=b_eq, bounds=(0, None), method="highs")
+    if not res.success:
+        raise RuntimeError(f"EMD linear programme failed: {res.message}")
+    return float(res.fun)
+
+
 def emd_distance_matrix(
     distributions: np.ndarray,
     ground_cost: np.ndarray,
 ) -> np.ndarray:
-    """Pairwise EMD between rows of ``distributions`` (simplex over k clusters).
-
-    Uses POT ``ot.emd2`` when available; otherwise raises with install hint.
-    """
-    try:
-        import ot
-    except ImportError as exc:  # pragma: no cover
-        raise ImportError(
-            "Python Optimal Transport (pot) is required for EMD. "
-            "pip install pot"
-        ) from exc
-
+    """Pairwise EMD between rows of ``distributions`` (simplex over k clusters)."""
     p = np.asarray(distributions, dtype=float)
     c = np.asarray(ground_cost, dtype=float)
     n = p.shape[0]
     d = np.zeros((n, n), dtype=float)
     for i in range(n):
         for j in range(i + 1, n):
-            a = p[i]
-            b = p[j]
-            # Renormalise in case of numeric drift
-            a = a / max(a.sum(), 1e-12)
-            b = b / max(b.sum(), 1e-12)
-            dist = float(ot.emd2(a, b, c))
+            dist = emd_pair(p[i], p[j], c)
             d[i, j] = dist
             d[j, i] = dist
     return d

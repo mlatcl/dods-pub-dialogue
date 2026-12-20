@@ -1,0 +1,17 @@
+"""Study-local compute candidates for the write-up's cluster → lens pipeline.
+
+Each function is declared with ``@candidate`` (see ``_candidate.py``) so it
+can be admitted under vongole CIP-000A's development profile without
+renaming. Maths lives in ``analysis``; these wrappers own the Spec, the
+argument coercion and the LLM calls.
+"""
+
+from _compute.clusters import kmeans_by_kind, llm_label_clusters
+from _compute.lenses import llm_group_lenses, ppca_lens_soft_weights
+
+__all__ = [
+    "kmeans_by_kind",
+    "llm_label_clusters",
+    "llm_group_lenses",
+    "ppca_lens_soft_weights",
+]
