@@ -1,0 +1,31 @@
+- index: pub-dialogue-v1
+  sigma2_mode: fixed
+  sigma2: 0.001
+  em_accept: 40
+  em_preview: 40
+  n_exemplars: 8
+  cluster_method: mppca
+  n_clusters: 10
+  seed: 42
+  kmeans_init: k-means++
+  kmeans_n_init: 10
+  kmeans_max_iter: 300
+  agglo_linkage: average
+  agglo_metric: cosine
+  lens_weight: uniform
+  label_model: gpt-4o-mini
+  label_prompt: |
+    Below are short phrases that members of the public said in public
+    dialogues about science and technology. Some are worries, some are
+    hoped-for benefits, some are conditions. Name the shared TOPIC — not
+    whether it is a worry or a benefit.
+    Return JSON with keys label and description.
+    label: 3–6 word English topic title — not an id, hash, list, sentiment
+    tag, or '?'.
+    description: ONE English sentence explaining what the phrases share.
+    Phrases:
+    <<PHRASES>>
+  # Canonical lens names from write-up Table 5 (committed headline mapping).
+  # Reference only: no admitted compute groups labels into these lenses yet.
+  concern_lenses: "Safety and Well-being; Trust and Mistrust; Accountability and Oversight; Privacy and Data Security; Inequality and Access; Innovation Versus Regulation; Public Engagement; Social Impacts; Long-Term Implications; Ethical Considerations"
+  benefit_lenses: "Health and Wellbeing; Public Engagement and Inclusion; Technology Efficiency; Trust and Transparency; Economic Impact; Informed Decision-Making; Education and Skill Development; Access and Equity; Improved Data and Research Quality; Environmental Sustainability; Safety and Risk Management"

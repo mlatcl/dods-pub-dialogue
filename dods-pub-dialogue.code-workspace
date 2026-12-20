@@ -1,0 +1,23 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../dods/"
+		},
+		{
+		        "path":  "../dods-ai-dialogue/"
+		},
+		{
+		        "path":  "../pub-dialogue/"
+		},
+		{
+		        "path":  "../../lawrennd/referia/"
+		},
+		{
+		        "path":  "../../lawrennd/lynguine/"
+		}
+	],
+	"settings": {}
+}

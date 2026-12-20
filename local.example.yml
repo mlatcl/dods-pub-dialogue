@@ -1,0 +1,6 @@
+# Copy to local.yml (gitignored). Paths and API keys for local runs.
+# PDFs default under files/pdfs/ (symlink from pub-dialogue/data or copy).
+
+openai_api_key: REPLACE_ME
+files_directory: files
+pdf_glob: "pdfs/*.pdf"

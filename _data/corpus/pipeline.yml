@@ -1,0 +1,100 @@
+# CIP-0023 / CIP-0024 — multiverse picker overlay.
+# Topology from declared interface stores on stage frontmatter.
+nodes:
+  - id: 01_chunk
+    permalink: /01_chunk/
+    title: Catalog & segment PDFs
+    parameters_path: _data/01_chunk/parameters.yml
+    parameters:
+      - key: min_chunk_words
+        cost_class: refit
+        multiverse_eligible: false
+      - key: max_chunk_words
+        cost_class: refit
+        multiverse_eligible: false
+
+  - id: 02_extract
+    permalink: /02_extract/
+    title: Extract concern & benefit phrases
+    parameters_path: _data/02_extract/parameters.yml
+    parameters:
+      - key: prompt_variant
+        cost_class: llm
+        multiverse_eligible: true
+        paper_axis: prompts
+        label: Extraction prompt variant
+
+  - id: 02_embed
+    permalink: /02_embed/
+    title: Embed & L2-normalise
+    parameters_path: _data/02_embed/parameters.yml
+
+  - id: 03_cluster
+    permalink: /03_cluster/
+    title: K-means themes
+    parameters_path: _data/03_cluster/parameters.yml
+    parameters:
+      - key: n_clusters
+        cost_class: refit
+        multiverse_eligible: true
+        paper_axis: k
+        label: Cluster granularity k
+
+  - id: 04_grain
+    permalink: /04_grain/
+    title: Lenses & soft membership
+    parameters_path: _data/04_grain/parameters.yml
+    parameters:
+      - key: n_lens_runs
+        cost_class: llm
+        multiverse_eligible: true
+        paper_axis: lens_runs
+      - key: sigma2_rules
+        cost_class: aggregate
+        multiverse_eligible: true
+        paper_axis: sigma2
+
+  - id: 05_shared
+    permalink: /05_shared/
+    title: Shared structure / cross-cutting
+    parameters_path: _data/05_shared/parameters.yml
+    parameters:
+      - key: crosscut_tech_fraction
+        cost_class: display
+        multiverse_eligible: true
+        paper_axis: crosscut_threshold
+
+  - id: 06_distance
+    permalink: /06_distance/
+    title: Report EMD / MDS / PERMANOVA
+    parameters_path: _data/06_distance/parameters.yml
+
+  - id: 07_fingerprint
+    permalink: /07_fingerprint/
+    title: AI fingerprint
+    parameters_path: _data/07_fingerprint/parameters.yml
+    parameters:
+      - key: baselines
+        cost_class: display
+        multiverse_eligible: true
+        paper_axis: baseline
+
+  - id: 08_temporal
+    permalink: /08_temporal/
+    title: Temporal dynamics (AI)
+    parameters_path: _data/08_temporal/parameters.yml
+
+  - id: 09_prompt_sensitivity
+    permalink: /09_prompt_sensitivity/
+    title: Prompt sensitivity
+    parameters_path: _data/09_prompt_sensitivity/parameters.yml
+
+  - id: 10_multiverse
+    permalink: /10_multiverse/
+    title: Multiverse (600 configs)
+    parameters_path: _data/10_multiverse/parameters.yml
+
+  - id: 11_corpus_sensitivity
+    permalink: /11_corpus_sensitivity/
+    title: Corpus & metadata sensitivity
+    parameters_path: _data/11_corpus_sensitivity/parameters.yml

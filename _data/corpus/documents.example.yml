@@ -1,0 +1,597 @@
+# Copy to documents.yml (gitignored) after placing PDFs under files/pdfs/.
+# Sourced from pub-dialogue/data/tech_metadata.xlsx.
+# filename is relative to files/.
+
+- Name: 2004_RoyalSociety_Nanotechnology
+  title: 2004_RoyalSociety_Nanotechnology
+  filename: pdfs/2004_RoyalSociety_Nanotechnology.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2004
+  technology: Nanotechnology
+  doc_id: 2004_RoyalSociety_Nanotechnology.pdf
+
+- Name: 2007_Demos_Nanodialoguespdf
+  title: 2007_Demos_Nanodialoguespdf
+  filename: pdfs/2007_Demos_Nanodialoguespdf.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2007
+  technology: Nanotechnology
+  doc_id: 2007_Demos_Nanodialoguespdf.pdf
+
+- Name: 2007_HFEA_Hybrid_Chimera_Embryos
+  title: 2007_HFEA_Hybrid_Chimera_Embryos
+  filename: pdfs/2007_HFEA_Hybrid_Chimera_Embryos.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2007
+  technology: Genetic technology
+  doc_id: 2007_HFEA_Hybrid_Chimera_Embryos.pdf
+
+- Name: 2008_MRCBBSRCSciencewise_Stem_Cell_Dialogue
+  title: 2008_MRCBBSRCSciencewise_Stem_Cell_Dialogue
+  filename: pdfs/2008_MRCBBSRCSciencewise_Stem_Cell_Dialogue.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2008
+  technology: Genetic technology
+  doc_id: 2008_MRCBBSRCSciencewise_Stem_Cell_Dialogue.pdf
+
+- Name: 2009_BERR_Industrial_Biotechnology
+  title: 2009_BERR_Industrial_Biotechnology
+  filename: pdfs/2009_BERR_Industrial_Biotechnology.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2009
+  technology: GM
+  doc_id: 2009_BERR_Industrial_Biotechnology.pdf
+
+- Name: 2009_FSA_GM_Food
+  title: 2009_FSA_GM_Food
+  filename: pdfs/2009_FSA_GM_Food.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2009
+  technology: GM
+  doc_id: 2009_FSA_GM_Food.pdf
+
+- Name: 2010_BBSRC_SynBio
+  title: 2010_BBSRC_SynBio
+  filename: pdfs/2010_BBSRC_SynBio.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2010
+  technology: Genetic technology
+  doc_id: 2010_BBSRC_SynBio.pdf
+
+- Name: 2010_Ipsos_MORI_Geoengineering
+  title: 2010_Ipsos_MORI_Geoengineering
+  filename: pdfs/2010_Ipsos_MORI_Geoengineering.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2010
+  technology: Geoengineering
+  doc_id: 2010_Ipsos_MORI_Geoengineering.pdf
+
+- Name: 2015_DEFRA_Nanotechnologies
+  title: 2015_DEFRA_Nanotechnologies
+  filename: pdfs/2015_DEFRA_Nanotechnologies.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2015
+  technology: Nanotechnology
+  doc_id: 2015_DEFRA_Nanotechnologies.pdf
+
+- Name: 2015_NRWONREA_Nuclear_Power_Station_Design
+  title: 2015_NRWONREA_Nuclear_Power_Station_Design
+  filename: pdfs/2015_NRWONREA_Nuclear_Power_Station_Design.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2015
+  technology: Nuclear
+  doc_id: 2015_NRWONREA_Nuclear_Power_Station_Design.pdf
+
+- Name: 2016_DECC_Nuclear_Disposal_Facilities
+  title: 2016_DECC_Nuclear_Disposal_Facilities
+  filename: pdfs/2016_DECC_Nuclear_Disposal_Facilities.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2016
+  technology: Nuclear
+  doc_id: 2016_DECC_Nuclear_Disposal_Facilities.pdf
+
+- Name: 2016_DfTMoD_Drones
+  title: 2016_DfTMoD_Drones
+  filename: pdfs/2016_DfTMoD_Drones.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2016
+  technology: Drones
+  doc_id: 2016_DfTMoD_Drones.pdf
+
+- Name: 2016_EA_Nanotechnology_and_Environment
+  title: 2016_EA_Nanotechnology_and_Environment
+  filename: pdfs/2016_EA_Nanotechnology_and_Environment.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2016
+  technology: Nanotechnology
+  doc_id: 2016_EA_Nanotechnology_and_Environment.pdf
+
+- Name: 2017_RoyalSociety_Genetic_Technologies
+  title: 2017_RoyalSociety_Genetic_Technologies
+  filename: pdfs/2017_RoyalSociety_Genetic_Technologies.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2017
+  technology: Gene editing
+  doc_id: 2017_RoyalSociety_Genetic_Technologies.pdf
+
+- Name: 2018_EPSRC_Quantum_Technologies
+  title: 2018_EPSRC_Quantum_Technologies
+  filename: pdfs/2018_EPSRC_Quantum_Technologies.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2018
+  technology: Quantum
+  doc_id: 2018_EPSRC_Quantum_Technologies.pdf
+
+- Name: 2019_GenomicsEngland_Genomic_Medicine
+  title: 2019_GenomicsEngland_Genomic_Medicine
+  filename: pdfs/2019_GenomicsEngland_Genomic_Medicine.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2019
+  technology: Genetic technology
+  doc_id: 2019_GenomicsEngland_Genomic_Medicine.pdf
+
+- Name: 2019_RoyalSociety_Neural_Interfacespdf
+  title: 2019_RoyalSociety_Neural_Interfacespdf
+  filename: pdfs/2019_RoyalSociety_Neural_Interfacespdf.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2019
+  technology: Neuraltech
+  doc_id: 2019_RoyalSociety_Neural_Interfacespdf.pdf
+
+- Name: 2021_BEIS_Advanced_Nuclear_Technologies
+  title: 2021_BEIS_Advanced_Nuclear_Technologies
+  filename: pdfs/2021_BEIS_Advanced_Nuclear_Technologies.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2021
+  technology: Nuclear
+  doc_id: 2021_BEIS_Advanced_Nuclear_Technologies.pdf
+
+- Name: 2021_BEIS_Carbon_Capture_Storage
+  title: 2021_BEIS_Carbon_Capture_Storage
+  filename: pdfs/2021_BEIS_Carbon_Capture_Storage.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2021
+  technology: Carbon capture
+  doc_id: 2021_BEIS_Carbon_Capture_Storage.pdf
+
+- Name: 2021_GenomicsEngland_newborn_genome_sequencing
+  title: 2021_GenomicsEngland_newborn_genome_sequencing
+  filename: pdfs/2021_GenomicsEngland_newborn_genome_sequencing.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2021
+  technology: Genetic technology
+  doc_id: 2021_GenomicsEngland_newborn_genome_sequencing.pdf
+
+- Name: 2021_ORION_Genome_Editing
+  title: 2021_ORION_Genome_Editing
+  filename: pdfs/2021_ORION_Genome_Editing.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2021
+  technology: Gene editing
+  doc_id: 2021_ORION_Genome_Editing.pdf
+
+- Name: 2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals
+  title: 2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals
+  filename: pdfs/2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2022
+  technology: Gene editing
+  doc_id: 2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals.pdf
+
+- Name: 2022_Wellcome_Genome_Editing_Human_Embryos
+  title: 2022_Wellcome_Genome_Editing_Human_Embryos
+  filename: pdfs/2022_Wellcome_Genome_Editing_Human_Embryos.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2022
+  technology: Gene editing
+  doc_id: 2022_Wellcome_Genome_Editing_Human_Embryos.pdf
+
+- Name: 2023_HDBI_Embryos_in_Research
+  title: 2023_HDBI_Embryos_in_Research
+  filename: pdfs/2023_HDBI_Embryos_in_Research.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2023
+  technology: Genetic technology
+  doc_id: 2023_HDBI_Embryos_in_Research.pdf
+
+- Name: 2024_UoCUKRI_Governance_Embryos_Research
+  title: 2024_UoCUKRI_Governance_Embryos_Research
+  filename: pdfs/2024_UoCUKRI_Governance_Embryos_Research.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2024
+  technology: Genetic technology
+  doc_id: 2024_UoCUKRI_Governance_Embryos_Research.pdf
+
+- Name: 2015_ESRCHvM_privatesectordata
+  title: 2015_ESRCHvM_privatesectordata
+  filename: pdfs/2015_ESRCHvM_privatesectordata.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2015
+  technology: AI
+  doc_id: 2015_ESRCHvM_privatesectordata.pdf
+
+- Name: 2016_IpsosMORI_datascienceingovernment
+  title: 2016_IpsosMORI_datascienceingovernment
+  filename: pdfs/2016_IpsosMORI_datascienceingovernment.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2016
+  technology: AI
+  doc_id: 2016_IpsosMORI_datascienceingovernment.pdf
+
+- Name: 2017_ConnectedHealthCities_JuriesReport
+  title: 2017_ConnectedHealthCities_JuriesReport
+  filename: pdfs/2017_ConnectedHealthCities_JuriesReport.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2017
+  technology: AI
+  doc_id: 2017_ConnectedHealthCities_JuriesReport.pdf
+
+- Name: 2017_IpsosMORIRoyalSociety_DigitalNativesML
+  title: 2017_IpsosMORIRoyalSociety_DigitalNativesML
+  filename: pdfs/2017_IpsosMORIRoyalSociety_DigitalNativesML.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2017
+  technology: AI
+  doc_id: 2017_IpsosMORIRoyalSociety_DigitalNativesML.pdf
+
+- Name: 2017_IpsosMORIRoyalSociety_PublicViewsML
+  title: 2017_IpsosMORIRoyalSociety_PublicViewsML
+  filename: pdfs/2017_IpsosMORIRoyalSociety_PublicViewsML.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2017
+  technology: AI
+  doc_id: 2017_IpsosMORIRoyalSociety_PublicViewsML.pdf
+
+- Name: 2018_Bristows_Publicperceptiontrust
+  title: 2018_Bristows_Publicperceptiontrust
+  filename: pdfs/2018_Bristows_Publicperceptiontrust.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2018
+  technology: AI
+  doc_id: 2018_Bristows_Publicperceptiontrust.pdf
+
+- Name: 2018_DfT_futureroads
+  title: 2018_DfT_futureroads
+  filename: pdfs/2018_DfT_futureroads.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2018
+  technology: AI
+  doc_id: 2018_DfT_futureroads.pdf
+
+- Name: 2018_IpsosMORIAMS_datadriventechandpatients
+  title: 2018_IpsosMORIAMS_datadriventechandpatients
+  filename: pdfs/2018_IpsosMORIAMS_datadriventechandpatients.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2018
+  technology: AI
+  doc_id: 2018_IpsosMORIAMS_datadriventechandpatients.pdf
+
+- Name: 2018_RSADeepMind_RealPublicEngagement
+  title: 2018_RSADeepMind_RealPublicEngagement
+  filename: pdfs/2018_RSADeepMind_RealPublicEngagement.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2018
+  technology: AI
+  doc_id: 2018_RSADeepMind_RealPublicEngagement.pdf
+
+- Name: 2019_BEIS_Attitudestoscience
+  title: 2019_BEIS_Attitudestoscience
+  filename: pdfs/2019_BEIS_Attitudestoscience.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2019
+  technology: AI
+  doc_id: 2019_BEIS_Attitudestoscience.pdf
+
+- Name: 2020_Doteveryone_DigitalAttitudesReport
+  title: 2020_Doteveryone_DigitalAttitudesReport
+  filename: pdfs/2020_Doteveryone_DigitalAttitudesReport.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2020
+  technology: AI
+  doc_id: 2020_Doteveryone_DigitalAttitudesReport.pdf
+
+- Name: 2021_AdaLovelaceInstitute_biometricscouncil
+  title: 2021_AdaLovelaceInstitute_biometricscouncil
+  filename: pdfs/2021_AdaLovelaceInstitute_biometricscouncil.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2021
+  technology: AI
+  doc_id: 2021_AdaLovelaceInstitute_biometricscouncil.pdf
+
+- Name: 2021_GeospatialCommission_locationdataethics
+  title: 2021_GeospatialCommission_locationdataethics
+  filename: pdfs/2021_GeospatialCommission_locationdataethics.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2021
+  technology: AI
+  doc_id: 2021_GeospatialCommission_locationdataethics.pdf
+
+- Name: 2022_AdaLovelaceInstitute_datainpandemics
+  title: 2022_AdaLovelaceInstitute_datainpandemics
+  filename: pdfs/2022_AdaLovelaceInstitute_datainpandemics.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2022
+  technology: AI
+  doc_id: 2022_AdaLovelaceInstitute_datainpandemics.pdf
+
+- Name: 2022_BEIS_AttitudesTracker
+  title: 2022_BEIS_AttitudesTracker
+  filename: pdfs/2022_BEIS_AttitudesTracker.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2022
+  technology: AI
+  doc_id: 2022_BEIS_AttitudesTracker.pdf
+
+- Name: 2022_BritainThinksCDEI_AIGovernance
+  title: 2022_BritainThinksCDEI_AIGovernance
+  filename: pdfs/2022_BritainThinksCDEI_AIGovernance.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2022
+  technology: AI
+  doc_id: 2022_BritainThinksCDEI_AIGovernance.pdf
+
+- Name: 2022_CDEI_TrackerWave1
+  title: 2022_CDEI_TrackerWave1
+  filename: pdfs/2022_CDEI_TrackerWave1.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2022
+  technology: AI
+  doc_id: 2022_CDEI_TrackerWave1.pdf
+
+- Name: 2022_CDEI_trackerwave2
+  title: 2022_CDEI_trackerwave2
+  filename: pdfs/2022_CDEI_trackerwave2.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2022
+  technology: AI
+  doc_id: 2022_CDEI_trackerwave2.pdf
+
+- Name: 2022_NHSAILab_datastewardshipdialogue
+  title: 2022_NHSAILab_datastewardshipdialogue
+  filename: pdfs/2022_NHSAILab_datastewardshipdialogue.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2022
+  technology: AI
+  doc_id: 2022_NHSAILab_datastewardshipdialogue.pdf
+
+- Name: 2022_NHSHRA_thinkethics
+  title: 2022_NHSHRA_thinkethics
+  filename: pdfs/2022_NHSHRA_thinkethics.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2022
+  technology: AI
+  doc_id: 2022_NHSHRA_thinkethics.pdf
+
+- Name: 2023_AdaLovelaceInstitute_ICObiometricsapproach
+  title: 2023_AdaLovelaceInstitute_ICObiometricsapproach
+  filename: pdfs/2023_AdaLovelaceInstitute_ICObiometricsapproach.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2023
+  technology: AI
+  doc_id: 2023_AdaLovelaceInstitute_ICObiometricsapproach.pdf
+
+- Name: 2023_AdaLovelaceInstituteATI_feelaboutAI
+  title: 2023_AdaLovelaceInstituteATI_feelaboutAI
+  filename: pdfs/2023_AdaLovelaceInstituteATI_feelaboutAI.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2023
+  technology: AI
+  doc_id: 2023_AdaLovelaceInstituteATI_feelaboutAI.pdf
+
+- Name: 2023_CliffordMilltown_ResponsibleAI
+  title: 2023_CliffordMilltown_ResponsibleAI
+  filename: pdfs/2023_CliffordMilltown_ResponsibleAI.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2023
+  technology: AI
+  doc_id: 2023_CliffordMilltown_ResponsibleAI.pdf
+
+- Name: 2023_DSITCDEI_Trackerwave3
+  title: 2023_DSITCDEI_Trackerwave3
+  filename: pdfs/2023_DSITCDEI_Trackerwave3.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2023
+  technology: AI
+  doc_id: 2023_DSITCDEI_Trackerwave3.pdf
+
+- Name: 2023_DSITThinks_PerceptionsFoundationModels
+  title: 2023_DSITThinks_PerceptionsFoundationModels
+  filename: pdfs/2023_DSITThinks_PerceptionsFoundationModels.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2023
+  technology: AI
+  doc_id: 2023_DSITThinks_PerceptionsFoundationModels.pdf
+
+- Name: 2023_IpsosMORI_AttitudestoAI
+  title: 2023_IpsosMORI_AttitudestoAI
+  filename: pdfs/2023_IpsosMORI_AttitudestoAI.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2023
+  technology: AI
+  doc_id: 2023_IpsosMORI_AttitudestoAI.pdf
+
+- Name: 2023_NHSAILabSciencewise_datastewardshipevalution
+  title: 2023_NHSAILabSciencewise_datastewardshipevalution
+  filename: pdfs/2023_NHSAILabSciencewise_datastewardshipevalution.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2023
+  technology: AI
+  doc_id: 2023_NHSAILabSciencewise_datastewardshipevalution.pdf
+
+- Name: 2023_ONS_AwarenessAndExpectations
+  title: 2023_ONS_AwarenessAndExpectations
+  filename: pdfs/2023_ONS_AwarenessAndExpectations.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2023
+  technology: AI
+  doc_id: 2023_ONS_AwarenessAndExpectations.pdf
+
+- Name: 2023_ONS_UptakeAndSentiment
+  title: 2023_ONS_UptakeAndSentiment
+  filename: pdfs/2023_ONS_UptakeAndSentiment.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2023
+  technology: AI
+  doc_id: 2023_ONS_UptakeAndSentiment.pdf
+
+- Name: 2023_PublicFirst_PublicThinks
+  title: 2023_PublicFirst_PublicThinks
+  filename: pdfs/2023_PublicFirst_PublicThinks.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2023
+  technology: AI
+  doc_id: 2023_PublicFirst_PublicThinks.pdf
+
+- Name: 2024_AICAM_missionsgovernment
+  title: 2024_AICAM_missionsgovernment
+  filename: pdfs/2024_AICAM_missionsgovernment.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2024
+  technology: AI
+  doc_id: 2024_AICAM_missionsgovernment.pdf
+
+- Name: 2024_ConnectedByData_PeoplesPanel
+  title: 2024_ConnectedByData_PeoplesPanel
+  filename: pdfs/2024_ConnectedByData_PeoplesPanel.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2024
+  technology: AI
+  doc_id: 2024_ConnectedByData_PeoplesPanel.pdf
+
+- Name: 2024_DSIT_digitalidentity
+  title: 2024_DSIT_digitalidentity
+  filename: pdfs/2024_DSIT_digitalidentity.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2024
+  technology: AI
+  doc_id: 2024_DSIT_digitalidentity.pdf
+
+- Name: 2024_DSITCDEI_TrackerWave4
+  title: 2024_DSITCDEI_TrackerWave4
+  filename: pdfs/2024_DSITCDEI_TrackerWave4.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2024
+  technology: AI
+  doc_id: 2024_DSITCDEI_TrackerWave4.pdf
+
+- Name: 2025_AdaLovelaceInstitute_AIpublicservices
+  title: 2025_AdaLovelaceInstitute_AIpublicservices
+  filename: pdfs/2025_AdaLovelaceInstitute_AIpublicservices.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2025
+  technology: AI
+  doc_id: 2025_AdaLovelaceInstitute_AIpublicservices.pdf
+
+- Name: 2025_AdaLovelaceInstituteATI_FeelAboutAI
+  title: 2025_AdaLovelaceInstituteATI_FeelAboutAI
+  filename: pdfs/2025_AdaLovelaceInstituteATI_FeelAboutAI.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2025
+  technology: AI
+  doc_id: 2025_AdaLovelaceInstituteATI_FeelAboutAI.pdf
+
+- Name: 2025_ALI_Making_good
+  title: 2025_ALI_Making_good
+  filename: pdfs/2025_ALI_Making_good.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2025
+  technology: AI
+  doc_id: 2025_ALI_Making_good.pdf
+
+- Name: 2025_RoyalCollegeRadiologists_AIinRadiology
+  title: 2025_RoyalCollegeRadiologists_AIinRadiology
+  filename: pdfs/2025_RoyalCollegeRadiologists_AIinRadiology.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2025
+  technology: AI
+  doc_id: 2025_RoyalCollegeRadiologists_AIinRadiology.pdf
+
+- Name: 2025_SmartDataResearchUK_SmartDataResearch
+  title: 2025_SmartDataResearchUK_SmartDataResearch
+  filename: pdfs/2025_SmartDataResearchUK_SmartDataResearch.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2025
+  technology: AI
+  doc_id: 2025_SmartDataResearchUK_SmartDataResearch.pdf
+
+- Name: 2025_AICAM_AIforlocalgovernment
+  title: 2025_AICAM_AIforlocalgovernment
+  filename: pdfs/2025_AICAM_AIforlocalgovernment.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2025
+  technology: AI
+  doc_id: 2025_AICAM_AIforlocalgovernment.pdf
+
+- Name: 2025_HomeOffice_AIinpolicing
+  title: 2025_HomeOffice_AIinpolicing
+  filename: pdfs/2025_HomeOffice_AIinpolicing.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2025
+  technology: AI
+  doc_id: 2025_HomeOffice_AIinpolicing.pdf

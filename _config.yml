@@ -1,0 +1,47 @@
+# Jekyll-style site settings for this DODS study.
+# Referia reads `ghub` from this file and exposes the keys as constants
+# on every stage page. `referia.urls: permalink` addresses pages by YAML
+# permalink (e.g. 01_chunk.md → /01_chunk/).
+
+title: "UK public dialogue reports — concerns and benefits"
+description: >
+  DODS reconstruction of the dialogue analyser: shared structure of
+  public reasoning across technologies, AI fingerprint, and temporal
+  stability (write-up 2026-12-17).
+url: https://mlatcl.github.io
+baseurl: /dods-pub-dialogue
+repository: mlatcl/dods-pub-dialogue
+github_username: mlatcl
+ghub:
+  edit: true
+  organization: mlatcl
+  repository: dods-pub-dialogue
+  branch: main
+referia:
+  urls: permalink
+
+markdown: kramdown
+encoding: utf-8
+future: true
+exclude:
+  - README.md
+  - GAP.md
+  - METHODS_MAP.md
+  - local.yml
+  - local.example.yml
+  - lynguine.log
+  - referia-server.log
+  - vendor
+  - Gemfile
+  - Gemfile.lock
+  - .github
+  - .bundle
+  - .jekyll-cache
+  - scripts
+  - tests
+  - pytest.ini
+  - "**/parameters.yml"
+  - _data
+  - files
+  - "*.docx"
+  - "*.code-workspace"

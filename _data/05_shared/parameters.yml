@@ -1,0 +1,4 @@
+- index: pub-dialogue-v1
+  coverage_half_mean: true
+  crosscut_tech_fraction: 0.5
+  n_permutations: 1000

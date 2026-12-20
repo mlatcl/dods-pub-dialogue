@@ -1,0 +1,8 @@
+- index: pub-dialogue-v1
+  # 600 configs: (3 ks × A_current ∪ 2 alt prompts at k=75) × 5 lens × 4 σ² × 2 baseline × 3 threshold
+  ks: "60,75,90"
+  prompts_at_k75: "B_broader,C_no_decon"
+  n_lens_runs: 5
+  sigma2_rules: "constrained,harder,softer,hard"
+  baselines: "technology_weighted,pooled"
+  crosscut_thresholds: "0.4,0.5,0.6"

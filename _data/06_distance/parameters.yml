@@ -1,0 +1,5 @@
+- index: pub-dialogue-v1
+  ground_metric: cosine
+  permanova_permutations: 9999
+  run_permdisp: true
+  mds_components: 2

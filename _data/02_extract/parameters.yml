@@ -1,0 +1,170 @@
+- index: pub-dialogue-v1
+  extract_model: gpt-4o-mini
+  extract_temperature: 0
+  extract_min_words: 3
+  extract_max_words: 10
+  extraction_text_char_cap: 8000
+  prompt_variant: A_current
+  tech_words:
+  - ai
+  - artificial intelligence
+  - machine learning
+  - algorithm
+  - nuclear
+  - genetic
+  - genetics
+  - gene editing
+  - gene-edit
+  - nano
+  - nanotech
+  - nanotechnology
+  - genome
+  - genomic
+  - robot
+  - robotic
+  - drone
+  - uav
+  - quantum
+  - gm
+  - gmo
+  - embryo
+  - stem cell
+  - stem-cell
+  - neural
+  - brain-computer
+  - bci
+  - geoengineering
+  - carbon capture
+  concern_prompt_A_current: |
+    Extract the core public concerns from this paragraph.
+
+    CRITICAL RULES:
+    1. Remove ALL technology-specific references (AI, nuclear, genetic, nano, etc.)
+    2. Extract the underlying concern that could apply to ANY technology
+    3. Keep phrases concise (3-10 words each)
+    4. Focus on what people are worried about. Do not extract from procedural or methodological description of the dialogue itself — for example, "participants weighed different concerns" describes the dialogue, not a public concern. A factual statement about the technology can express a concern when the underlying worry is clear (for example, "the waste lasts thousands of years" expresses concern about long-term risk).
+    5. Do NOT use the words 'public dialogue', 'dialogue', 'engagement', 'consultation', or 'participation' in your extracted phrases.
+
+    EXAMPLES:
+    - "People worried about AI making unfair decisions" → "unfair automated decisions"
+    - "Concerns about nuclear waste storage" → "long-term waste storage safety"
+    - "Distrust of government handling of genetic data" → "distrust of government data handling"
+    - "Fear that this will hollow out what makes work meaningful" → "loss of meaningful work"
+    - "Worry that only wealthy people will benefit" → "unequal access to benefits"
+
+    Return as many distinct concern phrases as the text clearly supports (typically a few; do not pad to a quota), one per line. No bullets, no numbering.
+    If the paragraph contains no clear public concern, return "NO_CONCERN".
+
+    Paragraph:
+    <<TEXT>>
+  benefit_prompt_A_current: |
+    Extract the core public BENEFITS (upsides, hoped-for gains, opportunities) from this paragraph.
+
+    CRITICAL RULES:
+    1. Remove ALL technology-specific references (AI, nuclear, genetic, nano, etc.)
+    2. Extract the underlying benefit that could apply to ANY emerging technology
+    3. Keep each benefit phrase concise (3-10 words)
+    4. Focus on hoped-for gains, opportunities, or positive outcomes. Do not extract from procedural or methodological description of the dialogue itself.
+    5. Do NOT include concerns, caveats, or neutral facts unless they clearly express a benefit
+    6. Do NOT use the words 'public dialogue', 'dialogue', 'engagement', 'consultation', or 'participation' in your extracted phrases.
+
+    EXAMPLES:
+    - "AI could help doctors spot cancers earlier" → "earlier disease detection"
+    - "Nuclear could provide reliable low-carbon energy" → "reliable low-carbon energy supply"
+    - "Robots could take on dangerous tasks" → "reduced human exposure to danger"
+    - "It might help even out how well people are looked after" → "more equal quality of care"
+    - "It could give people a sense that their work matters again" → "renewed sense of meaningful work"
+
+    Return as many distinct benefit phrases as the text clearly supports (typically a few; do not pad to a quota), one per line. No bullets, no numbering.
+    If the paragraph contains no clear public benefit, return "NO_BENEFIT".
+
+    Paragraph:
+    <<TEXT>>
+  concern_prompt_B_broader: |
+    Identify the issues, worries, or reservations raised by members of the public in this paragraph.
+
+    CRITICAL RULES:
+    1. Remove ALL technology-specific references (AI, nuclear, genetic, nano, etc.)
+    2. Capture the underlying worry so it could apply to ANY emerging technology
+    3. Keep phrases concise (3-10 words each)
+    4. Focus on what worries people. Do not extract from procedural or methodological description of the dialogue itself.
+    5. Do NOT use the words 'public dialogue', 'dialogue', 'engagement', 'consultation', or 'participation' in your extracted phrases.
+
+    EXAMPLES:
+    - "People felt uneasy about machines making decisions that affect their lives" → "unease at automated decisions"
+    - "Worry that waste from this will still be dangerous long after we're gone" → "long-lasting waste risk"
+    - "Doubt that regulators would keep pace with change" → "regulatory lag"
+    - "Fear this could deepen existing inequalities" → "widening inequality"
+    - "Discomfort with data being shared without informed consent" → "data shared without consent"
+
+    Return as many distinct phrases as the text clearly supports (typically a few; do not pad to a quota), one per line. No bullets, no numbering.
+    If the paragraph raises no clear public worry, return "NO_CONCERN".
+
+    Paragraph:
+    <<TEXT>>
+  benefit_prompt_B_broader: |
+    Identify the hoped-for gains, opportunities, or positive outcomes members of the public raise in this paragraph.
+
+    CRITICAL RULES:
+    1. Remove ALL technology-specific references (AI, nuclear, genetic, nano, etc.)
+    2. Capture the underlying benefit so it could apply to ANY emerging technology
+    3. Keep each phrase concise (3-10 words)
+    4. Focus on hoped-for gains or positive outcomes. Do not extract from procedural or methodological description of the dialogue itself.
+    5. Do NOT include concerns, caveats, or neutral facts unless they clearly express a benefit
+    6. Do NOT use the words 'public dialogue', 'dialogue', 'engagement', 'consultation', or 'participation' in your extracted phrases.
+
+    EXAMPLES:
+    - "Hope that diagnoses would come faster and be more reliable" → "faster more reliable diagnosis"
+    - "Optimism that clean power could be produced more cheaply" → "cheaper clean power"
+    - "Excitement about dangerous work being done more safely" → "safer dangerous work"
+    - "Hope that care could be spread more evenly" → "more equal care"
+    - "A sense that people's work could feel meaningful again" → "renewed sense of meaningful work"
+
+    Return as many distinct phrases as the text clearly supports (typically a few; do not pad to a quota), one per line. No bullets, no numbering.
+    If the paragraph raises no clear public benefit, return "NO_BENEFIT".
+
+    Paragraph:
+    <<TEXT>>
+  concern_prompt_C_no_decon: |
+    Extract the public concerns expressed in this paragraph.
+
+    CRITICAL RULES:
+    1. Keep phrases short (3-10 words each)
+    2. Focus on what people are worried about. Do not extract from procedural or methodological description of the dialogue itself.
+    3. It is fine to keep the phrase in its original wording, including any references to the specific technology being discussed. Do not attempt to generalise or remove technology names.
+    4. Do NOT use the words 'public dialogue', 'dialogue', 'engagement', 'consultation', or 'participation' in your extracted phrases.
+
+    EXAMPLES:
+    - "People worried about AI making unfair decisions" → "AI making unfair decisions"
+    - "Concerns about nuclear waste storage" → "nuclear waste storage"
+    - "Distrust of government handling of genetic data" → "distrust of government with genetic data"
+    - "Fear that automation will hollow out meaningful work" → "automation hollowing out meaningful work"
+    - "Worry that only wealthy people will benefit from gene therapies" → "only wealthy benefit from gene therapies"
+
+    Return as many distinct concern phrases as the text clearly supports (typically a few; do not pad to a quota), one per line. No bullets, no numbering.
+    If the paragraph contains no clear public concern, return "NO_CONCERN".
+
+    Paragraph:
+    <<TEXT>>
+  benefit_prompt_C_no_decon: |
+    Extract the public benefits expressed in this paragraph.
+
+    CRITICAL RULES:
+    1. Keep each phrase concise (3-10 words)
+    2. Focus on hoped-for gains, opportunities, or positive outcomes. Do not extract from procedural or methodological description of the dialogue itself.
+    3. It is fine to keep the phrase in its original wording, including any references to the specific technology being discussed. Do not attempt to generalise or remove technology names.
+    4. Do NOT include concerns, caveats, or neutral facts unless they clearly express a benefit
+    5. Do NOT use the words 'public dialogue', 'dialogue', 'engagement', 'consultation', or 'participation' in your extracted phrases.
+
+    EXAMPLES:
+    - "AI could help doctors spot cancers earlier" → "AI spotting cancers earlier"
+    - "Nuclear could provide reliable low-carbon energy" → "nuclear providing reliable low-carbon energy"
+    - "Robots could take on dangerous tasks" → "robots taking on dangerous tasks"
+    - "Gene therapies might treat previously untreatable conditions" → "gene therapies treating untreatable conditions"
+    - "Automation could give workers time for more meaningful tasks" → "automation freeing time for meaningful tasks"
+
+    Return as many distinct benefit phrases as the text clearly supports (typically a few; do not pad to a quota), one per line. No bullets, no numbering.
+    If the paragraph contains no clear public benefit, return "NO_BENEFIT".
+
+    Paragraph:
+    <<TEXT>>

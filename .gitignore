@@ -1,0 +1,45 @@
+.DS_Store
+_site/
+.jekyll-cache/
+.jekyll-metadata
+.venv/
+.venv-test/
+.venv-vibesafe/
+__pycache__/
+*.pyc
+.llm_cache/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+*.parquet
+lynguine.log
+referia-server.log
+
+# Local overlay
+local.yml
+
+# PDF corpus (symlink or copy from private store / pub-dialogue/data)
+files/pdfs/*
+!files/pdfs/.gitkeep
+
+# Runtime corpus stores (keep constants + examples + pipeline + metadata templates)
+_data/corpus/*
+!_data/corpus/constants.yml
+!_data/corpus/documents.example.yml
+!_data/corpus/pipeline.yml
+!_data/corpus/tech_metadata.xlsx
+!_data/corpus/tech_metadata_data_split.xlsx
+
+# Per-stage caches
+**/_chunk_cache.yml.gz
+**/_extract_cache.yml.gz
+**/_listing_scores.yml
+**/*_cache.yml.gz
+
+**/.ipynb_checkpoints/
+**/assessment.ipynb
+~$*
+*~
+*.textClipping

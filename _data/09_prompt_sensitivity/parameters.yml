@@ -1,0 +1,4 @@
+- index: pub-dialogue-v1
+  sample_n: 198
+  variants: "A_current,B_broader,C_no_decon"
+  stratified: true
