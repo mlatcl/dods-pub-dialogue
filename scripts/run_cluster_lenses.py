@@ -166,7 +166,10 @@ def main() -> int:
         n_clusters=n_clusters, seed=seed, n_init=int(p3.get("kmeans_n_init", 10)),
         n_nearest=int(p3.get("label_n_nearest", 8)),
     )
-    assignments = records.drop(columns=["embedding"]).assign(cluster_id=km["cluster_ids"])
+    assignments = records.drop(columns=["embedding"]).assign(
+        cluster_id=km["cluster_ids"],
+        global_cluster_id=km["global_cluster_ids"],
+    )
     assignments.to_parquet(out / "cluster_assignments.parquet", index=False)
     print(f"[{time.time() - t0:6.1f}s] k-means done → cluster_assignments.parquet", flush=True)
 

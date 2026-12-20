@@ -6,7 +6,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from _compute._candidate import Spec, candidate
+from _compute._candidate import Spec, candidate, clean_str
 from analysis.cluster import KINDS, kmeans_per_kind
 from analysis.lenses import label_prompt, parse_label
 
@@ -32,6 +32,7 @@ def as_matrix(value: Any) -> np.ndarray:
         },
         outputs={
             "cluster_ids": "array",
+            "global_cluster_ids": "array",
             "concern_centroids": "array",
             "benefit_centroids": "array",
             "concern_exemplars": "sequence",
@@ -54,8 +55,11 @@ def kmeans_by_kind(
 ) -> Dict[str, Any]:
     """Cluster concerns and benefits separately.
 
-    ``cluster_ids`` is aligned with the input phrases and holds each phrase's
-    kind-local cluster id (-1 for phrases that are neither kind).
+    ``cluster_ids`` holds each phrase's kind-local cluster id (``0..k-1`` per
+    kind, ``-1`` otherwise) for ``cluster_assignments.parquet``.
+    ``global_cluster_ids`` offsets benefit ids by ``k_concern`` so all
+    ``k_concern + k_benefit`` cells remain distinct when passed to CIP-0009's
+    ``vq_walk_figure``. Outputs use plain Python lists for YAML / JSON stores.
     """
     fits = kmeans_per_kind(
         as_matrix(embeddings), phrases, kinds,
@@ -63,14 +67,19 @@ def kmeans_by_kind(
         n_init=int(n_init), n_nearest=int(n_nearest),
     )
     cluster_ids = np.full(len(phrases), -1, dtype=int)
+    global_cluster_ids = np.full(len(phrases), -1, dtype=int)
+    offset = 0
     out: Dict[str, Any] = {}
     for kind in KINDS:
         fit = fits[kind]
         cluster_ids[fit["index"]] = fit["labels"]
-        out[f"{kind}_centroids"] = fit["centroids"]
+        global_cluster_ids[fit["index"]] = fit["labels"] + offset
+        offset += int(fit["centroids"].shape[0])
+        out[f"{kind}_centroids"] = fit["centroids"].tolist()
         out[f"{kind}_exemplars"] = fit["exemplars"]
-        out[f"{kind}_sizes"] = fit["sizes"]
-    out["cluster_ids"] = cluster_ids
+        out[f"{kind}_sizes"] = fit["sizes"].tolist()
+    out["cluster_ids"] = cluster_ids.tolist()
+    out["global_cluster_ids"] = global_cluster_ids.tolist()
     return out
 
 
@@ -119,9 +128,11 @@ def llm_label_clusters(
     complete: Optional[Callable[..., str]] = None,
 ) -> Dict[str, Any]:
     """One LLM call per cluster; returns ``[{label, description}, ...]`` per kind."""
+    resolved_model = clean_str(model, "gpt-4o-mini")
     return {
         f"{kind}_labels": _label_kind(
-            kind, exemplars, model=model, temperature=float(temperature), complete=complete
+            kind, exemplars, model=resolved_model,
+            temperature=float(temperature), complete=complete,
         )
         for kind, exemplars in (("concern", concern_exemplars), ("benefit", benefit_exemplars))
     }

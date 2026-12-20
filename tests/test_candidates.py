@@ -6,7 +6,10 @@ import json
 import re
 
 import numpy as np
+import pandas as pd
 import pytest
+import yaml
+from lynguine.access.io import LynguineSafeDumper
 
 from _compute import (
     kmeans_by_kind,
@@ -14,6 +17,7 @@ from _compute import (
     llm_label_clusters,
     ppca_lens_soft_weights,
 )
+from _compute._candidate import AdmissionError, Spec, candidate
 from analysis.emd import emd_pair
 from analysis.lenses import (
     apply_repair,
@@ -68,23 +72,31 @@ def test_candidate_spec_admits(fn):
     assert meta["name"] == fn.__name__
 
 
-def _assert_outputs(fn, result):
+def _assert_outputs_and_serialisable(fn, result):
+    """Keys match Spec.outputs and every value serialises to JSON and LynguineSafeDumper YAML."""
     assert set(result) == set(fn.__candidate__["spec"].outputs)
+    assert json.loads(json.dumps(result)) == result
+    dumped = yaml.dump(result, Dumper=LynguineSafeDumper)
+    assert yaml.safe_load(dumped) == result
 
 
 def test_pipeline_offline(corpus):
     x, phrases, kinds = corpus
     km = kmeans_by_kind(list(x), phrases, kinds, n_clusters=6, seed=1, n_init=2, n_nearest=3)
-    _assert_outputs(kmeans_by_kind, km)
-    assert km["cluster_ids"].shape == (120,)
-    assert km["concern_centroids"].shape == (6, 16)
-    assert np.allclose(np.linalg.norm(km["concern_centroids"], axis=1), 1.0)
-    assert km["concern_sizes"].sum() == 60
+    _assert_outputs_and_serialisable(kmeans_by_kind, km)
+    assert isinstance(km["cluster_ids"], list) and len(km["cluster_ids"]) == 120
+    # CIP-0009 vq_walk_figure: global_cluster_ids keeps concern and benefit cells disjoint.
+    assert set(km["global_cluster_ids"][:60]) == set(range(6))
+    assert set(km["global_cluster_ids"][60:]) == set(range(6, 12))
+    c_cent = np.asarray(km["concern_centroids"])
+    assert c_cent.shape == (6, 16)
+    assert np.allclose(np.linalg.norm(c_cent, axis=1), 1.0)
+    assert sum(km["concern_sizes"]) == 60
     assert all(len(e) == 3 for e in km["benefit_exemplars"])
 
     labels = llm_label_clusters(km["concern_exemplars"], km["benefit_exemplars"],
                                 complete=fake_complete)
-    _assert_outputs(llm_label_clusters, labels)
+    _assert_outputs_and_serialisable(llm_label_clusters, labels)
     assert len(labels["concern_labels"]) == 6
 
     lenses = llm_group_lenses(
@@ -93,7 +105,7 @@ def test_pipeline_offline(corpus):
         n_lens_runs=3, concern_lenses="Alpha; Beta", benefit_lenses="",
         complete=fake_complete,
     )
-    _assert_outputs(llm_group_lenses, lenses)
+    _assert_outputs_and_serialisable(llm_group_lenses, lenses)
     assert list(lenses["concern_lens_headline"]) == ["Alpha", "Beta"]
     assert len(lenses["benefit_lens_runs"]) == 3
     for mapping in lenses["concern_lens_runs"] + [lenses["concern_lens_headline"]]:
@@ -106,12 +118,71 @@ def test_pipeline_offline(corpus):
         lenses["concern_lens_headline"], lenses["benefit_lens_headline"],
         sigma2_log_min=-3, sigma2_log_max=0, sigma2_steps=5,
     )
-    _assert_outputs(ppca_lens_soft_weights, weights)
-    w = weights["concern_soft_weights"]
+    _assert_outputs_and_serialisable(ppca_lens_soft_weights, weights)
+    w = np.asarray(weights["concern_soft_weights"])
+    assert isinstance(weights["concern_soft_weights"], list)
     assert w.shape == (6, 2)
     assert np.allclose(w.sum(axis=1), 1.0)
     assert set(weights["sigma2_selected"]["concern"]) == {"constrained", "harder", "softer", "hard"}
     assert len(weights["soft_weight_arms"]["benefit"]) == 4 * 4
+
+
+@pytest.mark.parametrize("missing", [None, "", float("nan"), np.nan, pd.NA])
+def test_empty_store_str_inputs_fall_back(corpus, missing):
+    """CIP-000B excludes str; candidates must tolerate None/''/NaN/pd.NA on str fields."""
+    x, phrases, kinds = corpus
+    km = kmeans_by_kind(list(x), phrases, kinds, n_clusters=4, seed=1, n_init=2, n_nearest=2)
+    seen_models = []
+
+    def spy_complete(prompt, *, model="gpt-4o-mini", **kwargs):
+        seen_models.append(model)
+        return fake_complete(prompt, model=model, **kwargs)
+
+    labels = llm_label_clusters(
+        km["concern_exemplars"], km["benefit_exemplars"],
+        model=missing, complete=spy_complete,
+    )
+    assert all(m == "gpt-4o-mini" for m in seen_models)
+
+    seen_models.clear()
+    lenses = llm_group_lenses(
+        labels["concern_labels"], labels["benefit_labels"],
+        km["concern_centroids"], km["benefit_centroids"],
+        n_lens_runs=2, concern_lenses=missing, benefit_lenses=missing,
+        model=missing, complete=spy_complete,
+    )
+    assert all(m == "gpt-4o-mini" for m in seen_models)
+    assert list(lenses["concern_lens_headline"]) == list(lenses["concern_lens_runs"][0])
+
+    weights = ppca_lens_soft_weights(
+        km["concern_centroids"], km["benefit_centroids"],
+        lenses["concern_lens_runs"], lenses["benefit_lens_runs"],
+        lenses["concern_lens_headline"], lenses["benefit_lens_headline"],
+        sigma2_rules=missing, sigma2_log_min=-2, sigma2_log_max=0, sigma2_steps=3,
+    )
+    assert set(weights["sigma2_selected"]["concern"]) == {"constrained", "harder", "softer", "hard"}
+
+
+def test_candidate_decorator_rejects_bound_and_shadows():
+    """CIP-000A L0 gate: reject bound methods, admitted vongole names, and access names."""
+    spec = Spec(inputs={"x": "int"}, outputs="int", effect="pure")
+
+    class Box:
+        def method(self, x: int) -> int:
+            return x
+
+    with pytest.raises(AdmissionError, match="bound methods"):
+        candidate("fresh_bound_name", spec)(Box().method)
+
+    with pytest.raises(AdmissionError, match="admitted vongole"):
+        @candidate("word_count", spec)
+        def _shadow_admitted(x: int) -> int:
+            return x
+
+    with pytest.raises(AdmissionError, match="lynguine access"):
+        @candidate("today", spec)
+        def _shadow_access(x: int) -> int:
+            return x
 
 
 def test_ppca_prefers_own_lens():

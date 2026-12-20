@@ -6,7 +6,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 
 import numpy as np
 
-from _compute._candidate import Spec, candidate
+from _compute._candidate import Spec, candidate, clean_str, is_missing_scalar
 from _compute.clusters import as_matrix
 from analysis.lenses import (
     SIGMA2_RULES,
@@ -30,12 +30,12 @@ KIND_PAIRS = ("concern", "benefit")
 
 
 def split_names(value: Any) -> List[str]:
-    """Lens names from a ``;``-separated string or a sequence (blank → [])."""
-    if value is None:
+    """Lens names from a ``;``-separated string or a sequence (blank/NaN → [])."""
+    if is_missing_scalar(value):
         return []
     if isinstance(value, str):
         return [n.strip() for n in value.split(";") if n.strip()]
-    return [str(n).strip() for n in value if str(n).strip()]
+    return [str(n).strip() for n in value if not is_missing_scalar(n) and str(n).strip()]
 
 
 def _group_once(
@@ -133,13 +133,14 @@ def llm_group_lenses(
     and covers every cluster. When no lens names are supplied the headline
     mapping is the first free run.
     """
+    resolved_model = clean_str(model, "gpt-4o-mini")
     inputs = {
         "concern": (concern_labels, as_matrix(concern_centroids), split_names(concern_lenses)),
         "benefit": (benefit_labels, as_matrix(benefit_centroids), split_names(benefit_lenses)),
     }
     out: Dict[str, Any] = {"lens_stability": {}}
     for kind, (labels, centroids, names) in inputs.items():
-        common = dict(lens_min=int(lens_min), lens_max=int(lens_max), model=model,
+        common = dict(lens_min=int(lens_min), lens_max=int(lens_max), model=resolved_model,
                       complete=complete)
         runs = [
             _group_once(kind, labels, centroids, lens_names=None,
@@ -211,8 +212,10 @@ def ppca_lens_soft_weights(
     at the constrained σ² (rows: clusters, columns: ``*_lens_names``).
     ``soft_weight_arms[kind]["run{r}/{rule}"]`` holds the multiverse arms,
     with ``r = 0`` the headline mapping and ``r ≥ 1`` the free runs.
+    Outputs use plain Python lists for YAML / JSON stores (CIP-0024).
     """
-    rules = [r.strip() for r in str(sigma2_rules).split(",") if r.strip()]
+    rules_text = clean_str(sigma2_rules, ",".join(SIGMA2_RULES))
+    rules = [r.strip() for r in rules_text.split(",") if r.strip()]
     grid = np.logspace(float(sigma2_log_min), float(sigma2_log_max), int(sigma2_steps))
     band = (float(support_low), float(support_high))
     inputs = {
@@ -228,7 +231,7 @@ def ppca_lens_soft_weights(
         for r, mapping in enumerate([headline] + runs):
             bases = lens_bases(centroids, mapping)
             for rule, s2 in selected.items():
-                arms[f"run{r}/{rule}"] = soft_weights(centroids, bases, s2)
+                arms[f"run{r}/{rule}"] = soft_weights(centroids, bases, s2).tolist()
         constrained = selected.get("constrained", select_sigma2(curve, "constrained", n_lenses, band))
         out["sigma2_curve"][kind] = curve
         out["sigma2_selected"][kind] = selected
@@ -236,5 +239,5 @@ def ppca_lens_soft_weights(
         out[f"{kind}_lens_names"] = list(headline)
         out[f"{kind}_soft_weights"] = soft_weights(
             centroids, lens_bases(centroids, headline), constrained
-        )
+        ).tolist()
     return out
