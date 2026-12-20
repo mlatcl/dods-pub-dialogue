@@ -9,7 +9,7 @@ permalink: /02_embed/
 # ------
 #   parameters    _data/02_embed/parameters.yml
 #   input         _data/corpus/extracts.parquet
-#   output        _data/corpus/phrases.yml (+ records.parquet pack)
+#   output        _data/corpus/embeds.parquet (+ records.parquet pack)
 #
 # Write-up: text-embedding-3-large, then L2-normalise.
 # UI template: dods-ai-dialogue/02_embed.md (detail, Save, Store status).
@@ -20,7 +20,8 @@ referia_config_version: 2
 title: "Embed phrases & pack corpus"
 description: >
   Embed retained concern and benefit phrases with text-embedding-3-large,
-  L2-normalise, explode to phrases.yml, pack records for clustering.
+  L2-normalise, keep per-unit vectors in embeds.parquet, pack records
+  for clustering.
 date: 2026-12-17
 seq: 25
 
@@ -65,27 +66,28 @@ data:
     - doc_id
     - text
 
+# One row per unit; extraction_phrases carries the vectors, so a reload
+# shows what is already embedded. records.parquet is a view packed from it.
 output:
-  type: yaml
-  filename: phrases.yml
+  type: parquet
+  filename: embeds.parquet
   directory: _data/corpus
-  index: phrase_id
+  index: unit_id
   strict_columns: false
-  explode:
-    field: extraction_phrases
-    inherit:
-      - unit_id
-      - filename
-      - technology
-      - year
-  omit_columns:
-    - embedding
 
 pack:
   type: parquet
   filename: records.parquet
   directory: _data/corpus
   index: Name
+  explode:
+    field: extraction_phrases
+    index: phrase_id
+    inherit:
+      - unit_id
+      - filename
+      - technology
+      - year
   pack:
     drop_incomplete: true
     columns:
@@ -109,7 +111,7 @@ viewer:
 
       **Access.** Data: `_data/corpus/extracts.parquet` from `02_extract`,
       joined to chunk identity from `_data/corpus/chunks.yml`. Embed &
-      pack writes `_data/corpus/phrases.yml` and
+      pack writes `_data/corpus/embeds.parquet` and
       `_data/corpus/records.parquet`.
 
       **Assess.** None here beyond packing completeness.
@@ -130,7 +132,7 @@ viewer:
 
       **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.n_rows }} rows{% else %}absent — run 02_extract Save.{% endif %}`
 
-      **Output** `{% if store_status.output.exists %}{{ store_status.output.path }}{% else %}absent — Save explodes phrases.yml.{% endif %}`
+      **Output** `{% if store_status.output.exists %}{{ store_status.output.path }}{% else %}absent — Embed then Save writes embeds.parquet.{% endif %}`
 
       **Pack** `{% if store_status.pack.exists %}{{ store_status.pack.path }} · {{ store_status.pack.size_human }}{% else %}absent — Embed then Save writes records.parquet.{% endif %}`
 
@@ -138,8 +140,8 @@ viewer:
 
       Each **row is one unit** already extracted on `02_extract`. Expand
       **Concerns** / **Benefits** to read phrase text. **Embed** writes vectors onto each unit's merged phrase list;
-      **Save** explodes `phrases.yml` (no vectors) and packs
-      `records.parquet` for `03_cluster`. **Embed all** skips units
+      **Save** writes `embeds.parquet` (one row per unit, vectors
+      included) and packs `records.parquet` from it for `03_cluster`. **Embed all** skips units
       already embedded; check **Refresh embed** or use **Refresh all** to
       overwrite.
       {% if store_status.llm_diskcache.exists %}
@@ -253,4 +255,4 @@ review:
 # Embed phrases & pack corpus
 
 Reads `extracts.parquet`, embeds concern and benefit phrases, writes
-`phrases.yml` / `records.parquet` for `03_cluster`.
+`embeds.parquet` / `records.parquet` for `03_cluster`.
