@@ -1,35 +1,17 @@
 ---
 layout: referia
 permalink: /04_grain/
-# =============================================================================
-# Dialogue analyser — 04 subject grain (framing lenses)
-# =============================================================================
-#
-# UI template: dods-ai-dialogue/04_grain.md, retargeted at this corpus.
-# Compute is the vongole-admitted subject_grain_* family (CIP-0005):
-# seed fit k=1, then Propose split / Confirm / Undo / Reset.
-#
-# Gap against the write-up: the paper groups 75 LLM cluster labels into
-# 8–12 lenses over five LLM runs. No admitted compute does that
-# (03_cluster has no cluster labels yet), so this page reconstructs lenses
-# geometrically with MPPCA on the codebook. Table 5 names stay in
-# parameters.yml as the reference mapping.
-#
-# Stores
-#   parameters  _data/04_grain/parameters.yml  (σ², EM, n_exemplars, lens_weight)
-#   input       _data/corpus/codebook.parquet  (VQ codebook from 03_cluster)
-#   output      _data/corpus/scores.yml        (R, planes, labels)
-# Knobs live in parameters.yml only; listing them as output columns would
-# shadow them with NaN before the first save.
-# =============================================================================
-
+# UI template: 05_shared.md (side_by_side, Store status, Save).
+# Read-only view over the outputs of scripts/run_cluster_lenses.py; the
+# grouping and PPCA steps get buttons once vongole CIP-000A admits the
+# _compute candidates on restricted servers.
 referia_config_version: 2
-title: "Framing lenses (subject grain)"
+title: "Grain: framing lenses and PPCA soft membership"
 description: >
-  Fit lenses on the VQ codebook from 03_cluster, then Propose split /
-  Confirm / Undo / Reset. Soft membership is MPPCA responsibilities
-  controlled by σ².
-date: 2026-12-17
+  LLM grouping of the 75 concern and 75 benefit clusters into framing
+  lenses, stability over five free runs, and per-lens PPCA soft weights
+  under the four σ² rules.
+date: 2026-12-20
 seq: 40
 
 display:
@@ -43,474 +25,130 @@ parameters:
   select: pub-dialogue-v1
 
 input:
-  type: parquet
-  index: Name
-  filename: codebook.parquet
+  type: yaml
+  filename: lens_view.yml
   directory: _data/corpus
+  index: kind
 
 output:
   type: yaml
-  index: Name
-  filename: scores.yml
-  directory: _data/corpus
+  filename: grain_notes.yml
+  directory: _data/04_grain
+  index: kind
   strict_columns: false
-  columns:
-    - focus_topic
-    - selected_phrase
-    - topic_keys
-    - topic_labels
-    - topic_parent
-    - topic_tree
-    - responsibilities
-    - uq_by_topic
-    - uq_spec
-    - pending_proposal
-    - split_undo
-    - notes
 
 viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      **Access.** `_data/corpus/codebook.parquet` (VQ codebook from
-      `03_cluster`), loaded as one grain row. Output is
-      `_data/corpus/scores.yml` (responsibilities `R`, planes, labels).
+      **Access.** Cluster labels and centroids from `03_cluster`
+      (`clusters.parquet`).
 
-      **Assess.** Seed fit is k=1. **Propose split** / Confirm / Undo /
-      Reset explore how the codebook factors, without yet asking whether
-      the dialogues share structure.
+      **Assess.** None at this stage: grouping clusters into lenses is
+      already question-shaped, because the lens prompt names what we look for.
 
-      **Address.** Named lenses and σ² soft membership are the paper's
-      cluster → framing-lens step, read by `05_shared`.
+      **Address.** Framing lenses for concerns and benefits, their stability
+      across LLM runs, and soft cluster→lens weights that 05–08 aggregate.
 
   - liquid: |
       ## Paper reconstruction
 
-      > A further LLM call groups the 75 cluster labels … into between 8
-      > and 12 higher-level framing lenses. … Each lens is modelled as a
-      > Gaussian fitted to the centroids of its member clusters through
-      > probabilistic PCA, with a shared noise variance (σ²) selected on
-      > a stability curve.
+      An LLM groups the 75 cluster labels of each kind into 8–12 framing
+      lenses, with a repair pass so every cluster has a lens. Five free runs
+      measure stability as co-membership agreement (Jaccard over cluster
+      pairs). The headline grouping follows write-up Table 5: 10 concern and
+      11 benefit lenses.
 
-      **Gap.** The LLM grouping of cluster labels (and its five-run
-      stability check) has no admitted compute, and `03_cluster` does not
-      yet label clusters. This page fits the PPCA lens geometry directly
-      on the codebook. Table 5 lens names are kept in `parameters.yml`
-      for comparison.
-
-  - liquid: |
-      ## Store status
-
-      **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/04_grain/parameters.yml{% endif %}`
-
-      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.size_human }}{% else %}absent — run 03_cluster, then Save{% endif %}`
-
-      **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save after the seed fit writes scores.yml{% endif %}`
+      Each lens gets a closed-form PPCA fit on its member-cluster centroids;
+      a cluster's soft weight over lenses is the normalised PPCA likelihood
+      at a shared σ². σ² comes from a stability curve over a log grid:
+      **constrained** is the minimum mean EMD between runs whose effective
+      support lies within 0.2–0.6 × the lens count (shaded band), **harder** and
+      **softer** are one grid step either side, and **hard** is the
+      smallest σ².
 
   - liquid: |
-      ## Lenses
+      ## {{ kind | capitalize }} lenses{% if stub_llm %} — STUB (offline LLM stand-in){% endif %}
 
-      Lenses on the **VQ codebook**, not the raw phrases: each codebook
-      cell is one point (or mass-weighted; see Lens weights). The figure
-      shows the focus topic; click a point to pin a codebook phrase.
+      {{ n_headline_lenses }} headline lenses over {{ n_clusters }} clusters
+      ({{ n_phrases }} phrases, model `{{ model }}`, seed {{ seed }}).
 
-      <p><b>Topics:</b>
-      {% for key in topic_keys %}{{ topic_labels[key] | default: key }}{% assign p = topic_parent[key] %}{% if p %}{% assign live_p = false %}{% for k2 in topic_keys %}{% if topic_labels[k2] == p %}{% assign live_p = true %}{% endif %}{% endfor %}{% if live_p %} ← {{ p }}{% endif %}{% endif %}{% unless forloop.last %}; {% endunless %}{% endfor %}
-      </p>
+      | Lens | Clusters | Phrases | Strongest soft members (constrained σ²) |
+      |---|---|---|---|
+      {% for l in headline_lenses %}| **{{ l.lens }}** | {{ l.n_clusters }} | {{ l.n_phrases }} | {{ l.soft_top }} |
+      {% endfor %}
 
-      {% if pending_proposal and pending_proposal.kind == "split" %}
-      <p class="status-ok"><b>Pending split:</b>
-      {{ pending_proposal.parent }} → k={{ pending_proposal.k_before }}→{{ pending_proposal.k_after }},
-      focus={{ pending_proposal.focus }}. Confirm or Undo.</p>
-      {% endif %}
+  - liquid: |
+      ## Stability and σ²
 
-  - type: Dropdown
-    field: focus_topic
-    args:
-      description: Focus topic
-      options_field: topic_keys
-      options_labels_field: topic_labels
-      options: ["T0"]
+      {{ n_lens_runs }} free runs with lens counts {{ run_lens_counts | join: ", " }};
+      mean co-membership Jaccard **{{ mean_jaccard | round: 3 }}**.
+
+      | Rule | σ² | Effective support |
+      |---|---|---|
+      {% for r in sigma2_rules %}| {{ r.rule }} | {{ r.sigma2_label }} | {{ r.eff_support | round: 2 }} |
+      {% endfor %}
 
   - type: PlotlyFigure
-    field: uq_spec
-    figure_source:
-      map_field: uq_by_topic
-      key_field: focus_topic
-    "on":
-      click_point:
-        - set_field: selected_phrase
-          from: customdata.phrase
+    field: sigma2_spec
     size:
       mode: container
       observe: true
       aspect_ratio: 4/3
 
-  - type: Section
-    title: MPPCA split
-    visible_if:
-      field: cluster_method
-      equals: mppca
-    args:
-      collapse: false
-    entries:
-      - type: PopulateButton
-        field: _propose_split
-        visible_if:
-          field: pending_proposal
-          not: true
-        args:
-          description: Propose split
-          target: uq_spec
-          compute:
-            function: subject_grain_propose_split
-            field:
-              - uq_spec
-              - uq_by_topic
-              - topic_keys
-              - responsibilities
-              - focus_topic
-              - topic_labels
-              - topic_parent
-              - topic_tree
-              - pending_proposal
-              - split_undo
-            refresh: true
-            row_args:
-              embeddings: codebook_embeddings
-              responsibilities: responsibilities
-              phrases: codebook_phrases
-              focus_topic: focus_topic
-              sigma2: sigma2
-              em_accept: em_accept
-              topic_labels: topic_labels
-              topic_parent: topic_parent
-              label_model: label_model
-              label_prompt: label_prompt
-              n_exemplars: n_exemplars
-              cluster_method: cluster_method
+  - liquid: |
+      ## Lens membership
 
-      - type: PopulateButton
-        field: _confirm_split
-        visible_if: pending_proposal
-        args:
-          description: Confirm split
-          target: uq_spec
-          compute:
-            function: subject_grain_confirm_split
-            field:
-              - uq_spec
-              - uq_by_topic
-              - pending_proposal
-              - split_undo
-            refresh: true
-            row_args:
-              pending_proposal: pending_proposal
+      {% for l in headline_lenses %}**{{ l.lens }}** — {{ l.members }}
 
-      - type: PopulateButton
-        field: _undo_split
-        visible_if: pending_proposal
-        args:
-          description: Undo split
-          target: uq_spec
-          compute:
-            function: subject_grain_undo_split
-            field:
-              - uq_spec
-              - uq_by_topic
-              - topic_keys
-              - responsibilities
-              - focus_topic
-              - topic_labels
-              - topic_parent
-              - topic_tree
-              - pending_proposal
-              - split_undo
-            refresh: true
-            row_args:
-              split_undo: split_undo
-              embeddings: codebook_embeddings
-              phrases: codebook_phrases
-              sigma2: sigma2
+      {% endfor %}
 
-  - type: PopulateButton
-    field: _fit_grain
-    args:
-      description: Fit grain (overwrites R)
-      target: uq_spec
-      compute:
-        function: subject_grain_fit
-        field:
-          - responsibilities
-          - uq_by_topic
-          - uq_spec
-          - topic_keys
-          - topic_labels
-          - topic_parent
-          - topic_tree
-          - focus_topic
-        refresh: true
-        row_args:
-          embeddings: codebook_embeddings
-          phrases: codebook_phrases
-          cluster_method: cluster_method
-          n_clusters: n_clusters
-          sigma2: sigma2
-          sigma2_mode: sigma2_mode
-          em_accept: em_accept
-          seed: seed
-          kmeans_init: kmeans_init
-          kmeans_n_init: kmeans_n_init
-          kmeans_max_iter: kmeans_max_iter
-          agglo_linkage: agglo_linkage
-          agglo_metric: agglo_metric
-          lens_weight: lens_weight
-          vq_mass: vq_mass
-        args:
-          force_refit: true
+  - liquid: |
+      ## Store status
 
-  - type: PopulateButton
-    field: _reset_grain
-    args:
-      description: Reset / refit
-      target: uq_spec
-      compute:
-        function: subject_grain_reset
-        field:
-          - responsibilities
-          - uq_by_topic
-          - uq_spec
-          - topic_keys
-          - topic_labels
-          - topic_parent
-          - topic_tree
-          - focus_topic
-          - pending_proposal
-          - split_undo
-          - selected_phrase
-        refresh: true
-        row_args:
-          embeddings: codebook_embeddings
-          phrases: codebook_phrases
-          cluster_method: cluster_method
-          n_clusters: n_clusters
-          sigma2: sigma2
-          sigma2_mode: sigma2_mode
-          em_accept: em_accept
-          seed: seed
-          kmeans_init: kmeans_init
-          kmeans_n_init: kmeans_n_init
-          kmeans_max_iter: kmeans_max_iter
-          agglo_linkage: agglo_linkage
-          agglo_metric: agglo_metric
-          lens_weight: lens_weight
-          vq_mass: vq_mass
-        args:
-          force_refit: true
+      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.mtime }}{% else %}absent — run scripts/run_cluster_lenses.py{% endif %}`
+
+      **Output** `{% if store_status.output.exists %}{{ store_status.output.path }}{% else %}absent — Save writes grain_notes.yml{% endif %}`
+
+      ## How these outputs are produced
+
+      This page only displays results. Run, from the repository root:
+
+      ```
+      .venv/bin/python scripts/run_cluster_lenses.py              # live, needs OPENAI_API_KEY
+      .venv/bin/python scripts/run_cluster_lenses.py --stub-llm   # offline, writes _data/corpus/stub/
+      .venv/bin/python scripts/run_cluster_lenses.py --view-only  # rebuild lens_view.yml only
+      ```
+
+      The run writes `clusters.parquet`, `cluster_assignments.parquet`,
+      `lenses.yml`, `lens_soft_weights.parquet` and `lens_view.yml` in
+      `_data/corpus/`. Headline lens names come from
+      `_data/04_grain/parameters.yml`. Buttons that run these steps from the
+      page will follow once vongole CIP-000A lets restricted servers admit
+      the `_compute` candidates.
 
 review:
-  # Seed k=1 when scores are empty; skips when stored R matches the codebook.
   - type: precompute
     specifications:
       - function: named_store_status
         field: store_status
         refresh: true
-      - function: subject_grain_fit
-        field:
-          - responsibilities
-          - uq_by_topic
-          - uq_spec
-          - topic_keys
-          - topic_labels
-          - topic_parent
-          - topic_tree
-          - focus_topic
-        refresh: true
-        row_args:
-          embeddings: codebook_embeddings
-          phrases: codebook_phrases
-          cluster_method: cluster_method
-          n_clusters: n_clusters
-          sigma2: sigma2
-          sigma2_mode: sigma2_mode
-          em_accept: em_accept
-          seed: seed
-          kmeans_init: kmeans_init
-          kmeans_n_init: kmeans_n_init
-          kmeans_max_iter: kmeans_max_iter
-          agglo_linkage: agglo_linkage
-          agglo_metric: agglo_metric
-          lens_weight: lens_weight
-          vq_mass: vq_mass
-          responsibilities: responsibilities
-          uq_by_topic: uq_by_topic
-          uq_spec: uq_spec
-          topic_keys: topic_keys
-          topic_labels: topic_labels
-          topic_parent: topic_parent
-          topic_tree: topic_tree
-          focus_topic: focus_topic
-        args:
-          k: 1
-          force_refit: false
-
-  - type: Markdown
-    field: selected_phrase
-    liquid: |
-      **Selected phrase**
-
-      {{ selected_phrase }}
-
-  - type: SaveButton
-  - type: ReloadButton
-    field: _reload
-    args:
-      description: Reload grain
 
   - type: Section
-    title: Lens weights
+    title: Lens review
     entries:
-      - type: Markdown
-        liquid: |
-          **Why two weights?** VQ already collapsed nearby phrases into
-          cells. A lens can treat each cell as **one neighbourhood**
-          (`uniform`, default) or pull toward **large cells** (`mass` =
-          phrase count in the cell). Agglomerative has no sample weights:
-          mass + agglomerative errors.
-      - type: Dropdown
-        field: lens_weight
+      - type: ReloadButton
+        field: _reload
         args:
-          description: Lens geometry (uniform = each cluster one point; mass = weight by phrase count)
-          options: ["uniform", "mass"]
-
-  - type: Section
-    title: Grain method
-    entries:
-      - type: Markdown
-        liquid: |
-          **Fit grain** overwrites responsibilities, labels, and figures.
-          MPPCA seeds at k=1 then Propose. k-means and agglomerative use
-          *Number of clusters*. Ward linkage requires Euclidean metric.
-      - type: Dropdown
-        field: cluster_method
-        args:
-          description: Grain method
-          options: ["mppca", "kmeans", "agglomerative"]
-      - type: BoundedIntText
-        field: n_clusters
-        args:
-          description: Number of clusters (k-means / agglomerative; ignored by MPPCA seed)
-          min: 1
-          max: 40
-      - type: Dropdown
-        field: kmeans_init
-        visible_if:
-          field: cluster_method
-          equals: kmeans
-        args:
-          description: k-means init
-          options: ["k-means++", "random"]
-      - type: BoundedIntText
-        field: kmeans_n_init
-        visible_if:
-          field: cluster_method
-          equals: kmeans
-        args:
-          description: k-means n_init
-          min: 1
-          max: 20
-      - type: BoundedIntText
-        field: kmeans_max_iter
-        visible_if:
-          field: cluster_method
-          equals: kmeans
-        args:
-          description: k-means max iter
-          min: 10
-          max: 1000
-      - type: Dropdown
-        field: agglo_linkage
-        visible_if:
-          field: cluster_method
-          equals: agglomerative
-        args:
-          description: Agglomerative linkage
-          options: ["ward", "complete", "average", "single"]
-      - type: Dropdown
-        field: agglo_metric
-        visible_if:
-          field: cluster_method
-          equals: agglomerative
-        args:
-          description: Agglomerative metric (ward requires euclidean)
-          options: ["euclidean", "cosine"]
-
-  - type: Section
-    title: EM parameters
-    visible_if:
-      field: cluster_method
-      equals: mppca
-    entries:
-      - type: Dropdown
-        field: sigma2_mode
-        args:
-          description: σ² mode
-          options: ["fixed", "profile"]
-      - type: BoundedFloatText
-        field: sigma2
-        args:
-          description: σ²
-          min: 0.0001
-          max: 2.0
-          step: 0.01
-      - type: BoundedIntText
-        field: em_accept
-        args:
-          description: EM accept
-          min: 1
-          max: 50
-      - type: BoundedIntText
-        field: em_preview
-        args:
-          description: EM preview
-          min: 0
-          max: 50
-
-  - type: Section
-    title: LLM topic naming
-    entries:
-      - type: BoundedIntText
-        field: n_exemplars
-        args:
-          description: Phrases used to name each topic
-          min: 1
-          max: 40
+          description: Reload lenses
+      - type: SaveButton
       - type: Textarea
-        field: label_prompt
+        field: notes
         args:
-          description: Label prompt (must include <<PHRASES>>)
-          rows: 6
-      - type: Dropdown
-        field: label_model
-        args:
-          description: Label model (stub = offline; Propose never calls an LLM)
-          options: ["gpt-4.1-mini", "gpt-4o-mini", "stub"]
-
-  - type: Markdown
-    field: topic_tree
-    liquid: |
-      **Topics**
-
-      {{ topic_tree }}
-
-  - type: Textarea
-    field: notes
-    args:
-      description: Grain notes
+          description: Notes on these lenses
 ---
 
-# Framing lenses (subject grain)
+# Grain: framing lenses and PPCA soft membership
 
-Fit lenses on the VQ codebook from `03_cluster`, then Propose split /
-Confirm / Undo / Reset. The write-up's LLM grouping of cluster labels is
-not yet available as admitted compute; see the Paper reconstruction note.
+Groups clusters into the write-up's framing lenses and records how firmly
+each cluster belongs to each lens. One row per kind: concern, then benefit.

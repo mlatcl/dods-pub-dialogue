@@ -8,15 +8,19 @@ that 05–08 read:
 - ``clusters.parquet``: per cluster size, label, description, exemplars, centroid
 - ``lenses.yml``: free runs, headline mapping, stability, σ² curve and selections
 - ``lens_soft_weights.parquet``: long table of cluster→lens weights per (run, rule)
+- ``lens_view.yml``: one row per kind for the 04_grain page
 
 ``--stub-llm`` replaces the LLM with a deterministic offline stand-in and, unless
 ``--out`` is given, writes to ``_data/corpus/stub`` so real artefacts are untouched.
+``--view-only`` rebuilds ``lens_view.yml`` from the artefacts already in the output
+directory without re-running anything.
 
 Usage::
 
     .venv/bin/python scripts/run_cluster_lenses.py --stub-llm --sample 3000
     .venv/bin/python scripts/run_cluster_lenses.py            # live, needs OPENAI_API_KEY
     .venv/bin/python scripts/run_cluster_lenses.py --reuse-labels
+    .venv/bin/python scripts/run_cluster_lenses.py --view-only
 """
 
 from __future__ import annotations
@@ -42,6 +46,7 @@ from _compute import (  # noqa: E402
     llm_label_clusters,
     ppca_lens_soft_weights,
 )
+from analysis.lens_view import lens_view_rows  # noqa: E402
 
 KINDS = ("concern", "benefit")
 
@@ -137,6 +142,17 @@ def soft_weights_frame(weights: Dict[str, Any], lenses: Dict[str, Any]) -> pd.Da
     return pd.DataFrame(rows)
 
 
+def write_lens_view(out: Path) -> Path:
+    summary = yaml.safe_load((out / "lenses.yml").read_text())
+    clusters = pd.read_parquet(out / "clusters.parquet", columns=["kind", "cluster_id", "label", "size"])
+    soft = pd.read_parquet(out / "lens_soft_weights.parquet")
+    rows = lens_view_rows(summary, clusters.to_dict("records"),
+                          soft[soft["run"] == 0].to_dict("records"))
+    path = out / "lens_view.yml"
+    path.write_text(yaml.safe_dump(plain(rows), sort_keys=False, allow_unicode=True))
+    return path
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--stub-llm", action="store_true", help="offline LLM stand-in")
@@ -147,9 +163,14 @@ def main() -> int:
     parser.add_argument("--sigma2-rules", default="constrained,harder,softer,hard")
     parser.add_argument("--sigma2-steps", type=int, default=25)
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--view-only", action="store_true",
+                        help="only rebuild lens_view.yml from existing artefacts")
     args = parser.parse_args()
 
     out = args.out or (ROOT / "_data" / "corpus" / ("stub" if args.stub_llm else ""))
+    if args.view_only:
+        print(f"wrote {write_lens_view(out)}")
+        return 0
     out.mkdir(parents=True, exist_ok=True)
     complete = stub_complete if args.stub_llm else None
 
@@ -219,8 +240,9 @@ def main() -> int:
         "sigma2_curve": weights["sigma2_curve"],
     }
     (out / "lenses.yml").write_text(yaml.safe_dump(plain(summary), sort_keys=False))
-    print(f"[{time.time() - t0:6.1f}s] PPCA done → lenses.yml, lens_soft_weights.parquet",
-          flush=True)
+    write_lens_view(out)
+    print(f"[{time.time() - t0:6.1f}s] PPCA done → lenses.yml, lens_soft_weights.parquet, "
+          "lens_view.yml", flush=True)
     for kind in KINDS:
         print(f"  {kind}: σ² {weights['sigma2_selected'][kind]}  "
               f"co-membership Jaccard "
