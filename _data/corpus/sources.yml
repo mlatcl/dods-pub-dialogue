@@ -120,12 +120,12 @@
 - Name: 2016_DECC_Nuclear_Disposal_Facilities
   filename: 2016_DECC_Nuclear_Disposal_Facilities.pdf
   kind: pdf
-  source_url: "https://assets.publishing.service.gov.uk/media/5a82e76c40f0b6230269d4ef/ursus_evaluation_report_09.04.2016_v2.pdf"
-  verification: same_document
-  publisher: "URSUS Consulting for Department of Energy and Climate Change (DECC)"
-  title: "Evaluation of Public Dialogue on Community Involvement in Siting a Geological Disposal Facility"
-  sha256: 061945aa6c683d91ee2cd6715ee45f686a003ef88150587bd6381ee62d38c848
-  notes: "This is the URSUS evaluation report (8 Apr 2016, v2), not the 3KQ dialogue report itself. 56 pages both; first-page text identical; sizes 1689049 local vs 1716997 remote. GOV.UK page: https://www.gov.uk/government/publications/public-dialogue-on-geological-disposal-and-working-with-communities. Sciencewise copy (Geological-Disposal-Dialogue-report-2.pdf) blocked by JS/cookie challenge."
+  source_url: "https://assets.publishing.service.gov.uk/media/5a82392940f0b62305b9322f/GDF_public_dialogue_final_report.pdf"
+  verification: exact
+  publisher: "3KQ for Department of Energy and Climate Change (DECC) / Sciencewise"
+  title: "Public dialogue on geological disposal and working with communities (final report, March 2016)"
+  sha256: 5a0b9c1acc8b7b26f61e4eef9a7ba83c07882a8897d331cd7a60d3054950e229
+  notes: "Replaced 2026-12-21. The earlier file was the URSUS evaluation report (8 Apr 2016, 56 pp), a different document, kept in files/replaced/. This is the dialogue report itself, 129 pp. GOV.UK page: https://www.gov.uk/government/publications/public-dialogue-on-geological-disposal-and-working-with-communities."
 
 - Name: 2016_DfTMoD_Drones
   filename: 2016_DfTMoD_Drones.pdf
@@ -420,12 +420,12 @@
 - Name: 2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals
   filename: 2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals.pdf
   kind: pdf
-  source_url: "https://cdn.nuffieldbioethics.org/wp-content/uploads/NCOB-BBSRC-Sciencewise-dialogue-on-genome-editing-in-farmed-animals-Executive-summary-Oct-2022.pdf"
-  verification: same_document
+  source_url: "https://www.ukri.org/wp-content/uploads/2022/10/BBSRC-271022-NuffieldBBSRCSciencewiseDialogueGenomeEditingFarmedAnimalsOct2022.pdf"
+  verification: exact
   publisher: "Nuffield Council on Bioethics / BBSRC (UKRI) with Sciencewise"
-  title: "Public dialogue on genome editing in farmed animals: Executive summary (October 2022)"
-  sha256: a8d76e6593c87d7c71b99435ecf61ade121294dd789a726eea446825f06d67f4
-  notes: "Local file is the 4-page executive summary only. Same title and page count; bytes differ (488510 vs 811162). Sciencewise copy (https://sciencewise.org.uk/wp-content/uploads/2022/10/Nuffield-BBSRC-Sciencewise-dialogue-on-genome-editing-in-farmed-animals-Executive-summary-Oct-2022.pdf) blocked by a bot check, so could not be compared. Full report: https://www.ukri.org/wp-content/uploads/2022/10/BBSRC-271022-NuffieldBBSRCSciencewiseDialogueGenomeEditingFarmedAnimalsOct2022.pdf"
+  title: "Public dialogue on genome editing in farmed animals (full report, October 2022)"
+  sha256: b21d1cbf7c97b60012da1005ef5fdaaf388bf41c0fd0a4d578d4ccfac4d46e49
+  notes: "Replaced 2026-12-21. The earlier file was the 4-page executive summary, kept in files/replaced/. This is the full report, 102 pp."
 
 - Name: 2022_Wellcome_Genome_Editing_Human_Embryos
   filename: 2022_Wellcome_Genome_Editing_Human_Embryos.pdf

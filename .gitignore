@@ -47,3 +47,6 @@ _data/corpus/*
 
 # Scratch from source-URL search
 .url_search/
+
+# Originals set aside when a corpus file was replaced by the fuller document
+files/replaced/
