@@ -78,31 +78,32 @@ review:
         field: store_status
         refresh: true
 
+  - type: PopulateButton
+    field: compute_temporal
+    args:
+      description: Compute temporal analysis
+      compute:
+        function: compute_temporal_dynamics
+        field: temporal_status
+        refresh: true
+        args:
+          assignments_path: _data/corpus/cluster_assignments.parquet
+          emd_matrix_path: _data/corpus/document_emd.npy
+          output_path: _data/corpus/temporal.yml
+        row_args:
+          windows: windows
+          chatgpt_split: chatgpt_split
+          top_n_clusters: top_n_clusters
+          permanova_permutations: permanova_permutations
+  - type: ReloadButton
+    field: reload_temporal
+    args:
+      description: Reload temporal
+  - type: SaveButton
+
   - type: Section
-    title: Temporal dynamics
+    title: Temporal notes
     entries:
-      - type: PopulateButton
-        field: _temporal
-        args:
-          description: Compute temporal analysis
-          compute:
-            function: compute_temporal_dynamics
-            field: temporal_status
-            refresh: true
-            args:
-              assignments_path: _data/corpus/cluster_assignments.parquet
-              emd_matrix_path: _data/corpus/document_emd.npy
-              output_path: _data/corpus/temporal.yml
-            row_args:
-              windows: windows
-              chatgpt_split: chatgpt_split
-              top_n_clusters: top_n_clusters
-              permanova_permutations: permanova_permutations
-      - type: ReloadButton
-        field: _reload
-        args:
-          description: Reload temporal
-      - type: SaveButton
       - type: Textarea
         field: notes
         args:

@@ -79,31 +79,32 @@ review:
         field: store_status
         refresh: true
 
+  - type: PopulateButton
+    field: compute_corpus_sensitivity
+    args:
+      description: Run corpus / metadata sensitivity
+      compute:
+        function: run_corpus_sensitivity
+        field: corpus_sens_status
+        refresh: true
+        args:
+          assignments_path: _data/corpus/cluster_assignments.parquet
+          metadata_path: _data/corpus/tech_metadata.xlsx
+          data_split_path: _data/corpus/tech_metadata_data_split.xlsx
+          output_path: _data/corpus/corpus_sensitivity.yml
+        row_args:
+          min_phrases_per_report: min_phrases_per_report
+          relative_prominence_fractions: relative_prominence_fractions
+          min_reports_per_tech: min_reports_per_tech
+  - type: ReloadButton
+    field: reload_corpus_sensitivity
+    args:
+      description: Reload corpus sensitivity
+  - type: SaveButton
+
   - type: Section
-    title: Corpus sensitivity
+    title: Corpus-sensitivity notes
     entries:
-      - type: PopulateButton
-        field: _corpus_sens
-        args:
-          description: Run corpus / metadata sensitivity
-          compute:
-            function: run_corpus_sensitivity
-            field: corpus_sens_status
-            refresh: true
-            args:
-              assignments_path: _data/corpus/cluster_assignments.parquet
-              metadata_path: _data/corpus/tech_metadata.xlsx
-              data_split_path: _data/corpus/tech_metadata_data_split.xlsx
-              output_path: _data/corpus/corpus_sensitivity.yml
-            row_args:
-              min_phrases_per_report: min_phrases_per_report
-              relative_prominence_fractions: relative_prominence_fractions
-              min_reports_per_tech: min_reports_per_tech
-      - type: ReloadButton
-        field: _reload
-        args:
-          description: Reload corpus sensitivity
-      - type: SaveButton
       - type: Textarea
         field: notes
         args:

@@ -12,11 +12,13 @@ import yaml
 from lynguine.access.io import LynguineSafeDumper
 
 from _compute import (
+    compute_shared_structure,
     kmeans_by_kind,
     lens_grain_views,
     llm_group_lenses,
     llm_label_clusters,
     ppca_lens_soft_weights,
+    shared_structure_views,
 )
 from _compute._candidate import AdmissionError, Spec, candidate
 from analysis.emd import emd_pair
@@ -30,6 +32,7 @@ from analysis.lenses import (
     soft_weights,
     uncovered_clusters,
 )
+from analysis.shared_structure import cross_cutting_mask
 from vongole.registry import check_spec_signature
 
 CANDIDATES = [
@@ -38,6 +41,8 @@ CANDIDATES = [
     llm_group_lenses,
     ppca_lens_soft_weights,
     lens_grain_views,
+    compute_shared_structure,
+    shared_structure_views,
 ]
 
 
@@ -314,3 +319,100 @@ def test_missing_prerequisite_guards_raise_value_error(missing):
         llm_group_lenses(missing, [], [[1.0, 0.0]], [[1.0, 0.0]])
     with pytest.raises(ValueError, match="Group clusters into lenses"):
         ppca_lens_soft_weights([[1.0, 0.0]], [[1.0, 0.0]], missing, [], {}, {})
+    with pytest.raises(ValueError, match="03_cluster"):
+        compute_shared_structure(["d1"], ["AI"], ["concern"], missing, [], [])
+
+
+def test_cross_cutting_mask_half_mean_and_any_presence():
+    prom = {
+        "AI": {0: 0.6, 1: 1.0, 2: 0.0},
+        "Nuclear": {0: 0.5, 1: 0.0, 2: 0.0},
+        "Quantum": {0: 0.5, 1: 0.0, 2: 0.0},
+        "GM": {0: 0.4, 1: 0.0, 2: 0.0},
+    }
+    # Cluster 0 present in all 4 techs; cluster 1 only in AI; cluster 2 absent everywhere.
+    assert cross_cutting_mask(prom, half_mean=True, tech_fraction=0.5) == {
+        0: True,
+        1: False,
+        2: False,
+    }
+    # Under half_mean=False ("any presence"), cluster 2 (0.0 everywhere) must still be False.
+    assert cross_cutting_mask(prom, half_mean=False, tech_fraction=0.5) == {
+        0: True,
+        1: False,
+        2: False,
+    }
+
+
+def test_compute_shared_structure_and_views_round_trip_yaml():
+    doc_ids = ["d_ai_1", "d_ai_1", "d_ai_2", "d_ai_2", "d_nuc_1", "d_nuc_1", "d_gm_1", "d_gm_1"]
+    techs = ["AI", "AI", "AI", "AI", "Nuclear", "Nuclear", "GM", "GM"]
+    kinds = ["concern", "benefit", "concern", "benefit", "concern", "benefit", "concern", "benefit"]
+    # Cluster 0 appears across all 3 technologies; cluster 1 appears only in AI.
+    cids = [0, 0, 1, 1, 0, 0, 0, 0]
+    c_labels = [{"cluster_id": 0, "label": "Shared Governance"}, {"cluster_id": 1, "label": "AI Opacity"}]
+    b_labels = [{"cluster_id": 0, "label": "Public Benefit"}, {"cluster_id": 1, "label": "AI Speed"}]
+
+    res = compute_shared_structure(
+        doc_ids,
+        techs,
+        kinds,
+        cids,
+        c_labels,
+        b_labels,
+        coverage_half_mean=True,
+        crosscut_tech_fraction=0.5,
+        n_permutations=50,
+        seed=7,
+    )
+    assert res["concern_shared"]["cross_cutting"] == [True, False]
+    assert res["benefit_shared"]["cross_cutting"] == [True, False]
+
+    views = shared_structure_views(
+        doc_ids=doc_ids,
+        technologies=techs,
+        concern_labels=c_labels,
+        benefit_labels=b_labels,
+        concern_sizes=[3, 1],
+        benefit_sizes=[3, 1],
+        concern_shared=res["concern_shared"],
+        benefit_shared=res["benefit_shared"],
+    )
+    assert len(views["shared_headline_table"]) == 2
+    assert len(views["tech_summary_table"]) == 3
+    assert views["concern_cluster_table"][0]["label"] == "Shared Governance"
+    assert views["concern_cluster_table"][0]["status"] == "Cross-cutting"
+    assert "data" in views["shared_coverage_spec"]
+    assert "data" in views["shared_permutation_spec"]
+
+    dumped = yaml.dump({**res, **views}, Dumper=LynguineSafeDumper)
+    reloaded = yaml.safe_load(dumped)
+    assert reloaded["concern_shared"]["n_cross_cutting"] == 1
+
+
+def test_stage_pages_keep_action_buttons_outside_collapsed_sections():
+    """PopulateButton, ReloadButton, and SaveButton on 03..11 must not be collapsed inside Section."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for page in sorted(root.glob("[01][0-9]_*.md")):
+        if page.name in {"00_corpus.md", "01_chunk.md", "02_extract.md", "02_embed.md"}:
+            continue
+        text = page.read_text(encoding="utf-8")
+        m = re.match(r"\A---\n(.*?)\n---", text, re.S)
+        assert m is not None, f"{page.name} missing YAML frontmatter"
+        front = yaml.safe_load(m.group(1))
+        review = front.get("review") or []
+        top_types = [entry.get("type") for entry in review if isinstance(entry, dict)]
+        assert "PopulateButton" in top_types, f"{page.name} missing top-level PopulateButton"
+        for entry in review:
+            if isinstance(entry, dict) and entry.get("type") == "Section":
+                nested_types = {
+                    sub.get("type")
+                    for sub in (entry.get("entries") or [])
+                    if isinstance(sub, dict)
+                }
+                assert not (nested_types & {"PopulateButton", "ReloadButton", "SaveButton"}), (
+                    f"{page.name} hides action buttons inside collapsed Section {entry.get('title')!r}"
+                )
+

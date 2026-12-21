@@ -78,29 +78,30 @@ review:
         field: store_status
         refresh: true
 
+  - type: PopulateButton
+    field: compute_fingerprint
+    args:
+      description: Compute AI fingerprint
+      compute:
+        function: compute_ai_fingerprint
+        field: fingerprint_status
+        refresh: true
+        args:
+          assignments_path: _data/corpus/cluster_assignments.parquet
+          soft_weights_path: _data/corpus/lens_soft_weights.parquet
+          output_path: _data/corpus/ai_fingerprint.yml
+        row_args:
+          baselines: baselines
+          ai_label: ai_label
+  - type: ReloadButton
+    field: reload_fingerprint
+    args:
+      description: Reload fingerprint
+  - type: SaveButton
+
   - type: Section
-    title: AI fingerprint
+    title: AI fingerprint notes
     entries:
-      - type: PopulateButton
-        field: _fingerprint
-        args:
-          description: Compute AI fingerprint
-          compute:
-            function: compute_ai_fingerprint
-            field: fingerprint_status
-            refresh: true
-            args:
-              assignments_path: _data/corpus/cluster_assignments.parquet
-              soft_weights_path: _data/corpus/lens_soft_weights.parquet
-              output_path: _data/corpus/ai_fingerprint.yml
-            row_args:
-              baselines: baselines
-              ai_label: ai_label
-      - type: ReloadButton
-        field: _reload
-        args:
-          description: Reload fingerprint
-      - type: SaveButton
       - type: Textarea
         field: notes
         args:

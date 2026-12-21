@@ -83,32 +83,33 @@ review:
         field: store_status
         refresh: true
 
+  - type: PopulateButton
+    field: compute_distance
+    args:
+      description: Compute EMD / MDS / PERMANOVA
+      compute:
+        function: compute_document_emd
+        field: distance_status
+        refresh: true
+        args:
+          assignments_path: _data/corpus/cluster_assignments.parquet
+          codebook_path: _data/corpus/codebook.parquet
+          output_path: _data/corpus/document_distance.yml
+          emd_matrix_path: _data/corpus/document_emd.npy
+        row_args:
+          ground_metric: ground_metric
+          permanova_permutations: permanova_permutations
+          run_permdisp: run_permdisp
+          mds_components: mds_components
+  - type: ReloadButton
+    field: reload_distance
+    args:
+      description: Reload distance
+  - type: SaveButton
+
   - type: Section
-    title: Document distance
+    title: Document distance notes
     entries:
-      - type: PopulateButton
-        field: _distance
-        args:
-          description: Compute EMD / MDS / PERMANOVA
-          compute:
-            function: compute_document_emd
-            field: distance_status
-            refresh: true
-            args:
-              assignments_path: _data/corpus/cluster_assignments.parquet
-              codebook_path: _data/corpus/codebook.parquet
-              output_path: _data/corpus/document_distance.yml
-              emd_matrix_path: _data/corpus/document_emd.npy
-            row_args:
-              ground_metric: ground_metric
-              permanova_permutations: permanova_permutations
-              run_permdisp: run_permdisp
-              mds_components: mds_components
-      - type: ReloadButton
-        field: _reload
-        args:
-          description: Reload distance
-      - type: SaveButton
       - type: Textarea
         field: notes
         args:

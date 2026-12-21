@@ -1,13 +1,32 @@
 ---
 layout: referia
 permalink: /05_shared/
-# UI template: dods-ai-dialogue/05_distance.md (side_by_side, Store status, Save).
+# =============================================================================
+# Dialogue analyser — 05 shared structure / cross-cutting themes
+# =============================================================================
+#
+# Interactive stage executing write-up §5.1 (question 1: shared structure):
+#   1. Per-technology cluster relative prominence (equal weight across T=11
+#      technologies) for the 75 concern and 75 benefit clusters.
+#   2. Substantive presence rule (>= 0.5 × cross-technology mean when
+#      coverage_half_mean is enabled) and cross-cutting classification
+#      (present in >= ceil(crosscut_tech_fraction × T) technologies).
+#   3. 1,000-permutation test reassigning technology labels across reports
+#      with document counts per technology held fixed.
+#
+# Stores:
+#   parameters  _data/05_shared/parameters.yml
+#   input       _data/corpus/records.parquet    (written by 02_embed)
+#   data        _data/corpus/codebook.parquet   (written by 03_cluster)
+#   output      _data/corpus/shared_structure.yml (written by Save on 05_shared)
+# =============================================================================
+
 referia_config_version: 2
 title: "Shared structure / cross-cutting themes"
 description: >
-  Technology-equalised cluster prominence; cross-cutting coverage rule;
-  permutation test of technology structure.
-date: 2026-12-17
+  Technology-equalised cluster prominence, cross-cutting coverage rule across
+  the eleven technology categories, and report-label permutation test.
+date: 2026-12-21
 seq: 50
 
 display:
@@ -29,51 +48,157 @@ parameters:
 
 input:
   type: parquet
-  filename: cluster_assignments.parquet
+  filename: records.parquet
   directory: _data/corpus
-  index: phrase_id
+  index: Name
+  columns:
+    - doc_ids
+    - technologies
+    - years
+    - kinds
+
+data:
+  type: parquet
+  filename: codebook.parquet
+  directory: _data/corpus
+  index: Name
+  strict_columns: false
+  columns:
+    - cluster_ids
+    - concern_labels
+    - benefit_labels
+    - concern_sizes
+    - benefit_sizes
 
 output:
   type: yaml
   filename: shared_structure.yml
   directory: _data/corpus
-  index: cluster_id
+  index: Name
   strict_columns: false
+  columns:
+    - concern_shared
+    - benefit_shared
+    - shared_parameters_used
+    - shared_headline_table
+    - tech_summary_table
+    - concern_cluster_table
+    - benefit_cluster_table
+    - shared_coverage_spec
+    - shared_permutation_spec
+    - notes
 
 viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      **Access.** Cluster assignments from `03_cluster`.
+      **Access.** Phrase-level `doc_ids`, `technologies`, and `kinds` from
+      `02_embed` (`_data/corpus/records.parquet`) joined with `cluster_ids`
+      and LLM cluster labels from `03_cluster` (`_data/corpus/codebook.parquet`).
+      **Save** writes `_data/corpus/shared_structure.yml`.
 
-      **Assess.** Technology-equalised prominence and permutation nulls
-      characterise shared coverage without yet answering the AI
-      fingerprint question.
+      **Assess.** Technology-equalised cluster prominence and report-label
+      permutation nulls characterise cross-technology coverage before asking
+      what is distinctive to AI (`07_fingerprint`).
 
-      **Address.** Write-up question 1: shared structure / cross-cutting
-      themes across technologies.
+      **Address.** Write-up §5.1 (question 1): whether public dialogues across
+      eleven emerging technology categories draw on a shared repertoire of
+      concerns and aspirations.
 
   - liquid: |
       ## Paper reconstruction
 
-      Relative prominence per technology (equal tech weight). A cluster
-      has substantive presence in a technology if prominence ≥ half its
-      cross-technology mean. Cross-cutting if present in at least
-      ceil(0.5 × T) technologies (six of eleven). Reference distribution
-      from 1,000 permutations of technology labels (document counts kept).
+      Within each technology category and kind, cluster relative prominence is
+      the proportion of that technology's extracted phrases assigned to the
+      cluster; cross-technology mean prominence weights all eleven technologies
+      equally so high-volume AI dialogues do not dominate. A cluster has
+      substantive presence in a technology when its prominence is at least half
+      its equal-technology mean (`coverage_half_mean`), and is classified as
+      **cross-cutting** when present in at least `ceil(crosscut_tech_fraction × T)`
+      technologies (six of eleven at `0.5`). A reference distribution from
+      `{{ n_permutations }}` permutations of report technology labels (fixing
+      each technology's report count) tests whether observed median coverage is
+      lower than under random technology assignment.
 
-  - liquid: |
+  - watch:
+      - store_status
+    liquid: |
       ## Store status
 
-      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }}{% else %}absent — run 03_cluster{% endif %}`
+      **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/05_shared/parameters.yml{% endif %}`
 
-      **Output** `{% if store_status.output.exists %}{{ store_status.output.path }}{% else %}absent — Compute shared structure{% endif %}`
+      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.size_human }}{% else %}absent — run 02_embed{% endif %}`
 
-      ## What this page is
+      **Codebook** `{% if store_status.data.exists %}{{ store_status.data.path }} · {{ store_status.data.size_human }}{% else %}absent — run 03_cluster and Save{% endif %}`
 
-      Corpus-level Address of shared structure. **Compute shared
-      structure** overwrites `shared_structure.yml`. **Save** persists
-      notes / parameters.
+      **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/shared_structure.yml{% endif %}`
+
+  - watch:
+      - cluster_ids
+      - concern_labels
+      - benefit_labels
+      - shared_headline_table
+      - tech_summary_table
+    liquid: |
+      ## Shared-structure headline & corpus balance
+
+      {% unless cluster_ids and concern_labels and benefit_labels %}
+      _Prerequisite missing in `_data/corpus/codebook.parquet`: `cluster_ids`, `concern_labels`, or `benefit_labels` have not been saved yet. Run **Fit k-means by kind**, **Label clusters (LLM)**, and **Save** on `/03_cluster/`, then click **Reload** here._
+      {% endunless %}
+
+      {% if shared_headline_table and shared_headline_table.size > 0 %}
+      | Kind | Cross-cutting | Share | Rule | Obs. median coverage | Null mean (5–95%) | One-sided *p* |
+      |---|---|---|---|---|---|---|
+      {% for r in shared_headline_table %}| **{{ r.kind }}** | {{ r.n_cross_cutting }} / {{ r.n_clusters }} | {{ r.pct_cross_cutting }}% | {{ r.threshold_rule }} | {{ r.observed_median_coverage }} | {{ r.null_mean }} {{ r.null_interval_90 }} | {{ r.pvalue }} |
+      {% endfor %}
+
+      {% if tech_summary_table and tech_summary_table.size > 0 %}
+      ### Technology volume & substantive cluster breadth
+
+      | Technology | Reports | Concern phrases | Share | Concern clusters present | Benefit phrases | Share | Benefit clusters present |
+      |---|---|---|---|---|---|---|---|
+      {% for t in tech_summary_table %}| **{{ t.technology }}** | {{ t.n_reports }} | {{ t.n_concern_phrases }} | {{ t.concern_share_pct }}% | {{ t.n_concern_present }} | {{ t.n_benefit_phrases }} | {{ t.benefit_share_pct }}% | {{ t.n_benefit_present }} |
+      {% endfor %}
+      {% endif %}
+      {% elsif cluster_ids and concern_labels and benefit_labels %}
+      _Inputs loaded (`{{ cluster_ids | size }}` phrase assignments, `{{ concern_labels | size }}` concern clusters, `{{ benefit_labels | size }}` benefit clusters). Click **Compute shared structure** on the right, then **Save**._
+      {% endif %}
+
+  - type: PlotlyFigure
+    field: shared_coverage_spec
+    size:
+      mode: container
+      observe: true
+      aspect_ratio: 16/7
+
+  - type: PlotlyFigure
+    field: shared_permutation_spec
+    size:
+      mode: container
+      observe: true
+      aspect_ratio: 16/7
+
+  - watch:
+      - concern_cluster_table
+      - benefit_cluster_table
+    liquid: |
+      {% if concern_cluster_table and concern_cluster_table.size > 0 %}
+      ## Cluster coverage across technologies
+
+      ### Concern clusters ({{ concern_cluster_table | size }} clusters, ordered by technology breadth)
+
+      | ID | Theme | Phrases | Equal-tech mean | Techs present | Status | Top technologies |
+      |---|---|---|---|---|---|---|
+      {% for c in concern_cluster_table %}| {{ c.cluster_id }} | **{{ c.label }}** | {{ c.n_phrases }} | {{ c.equal_tech_mean_pct }}% | {{ c.n_techs_present }} ({{ c.coverage_pct }}%) | {{ c.status }} | {{ c.top_techs }} |
+      {% endfor %}
+
+      ### Benefit clusters ({{ benefit_cluster_table | size }} clusters, ordered by technology breadth)
+
+      | ID | Theme | Phrases | Equal-tech mean | Techs present | Status | Top technologies |
+      |---|---|---|---|---|---|---|
+      {% for c in benefit_cluster_table %}| {{ c.cluster_id }} | **{{ c.label }}** | {{ c.n_phrases }} | {{ c.equal_tech_mean_pct }}% | {{ c.n_techs_present }} ({{ c.coverage_pct }}%) | {{ c.status }} | {{ c.top_techs }} |
+      {% endfor %}
+      {% endif %}
 
 review:
   - type: precompute
@@ -82,34 +207,82 @@ review:
         field: store_status
         refresh: true
 
+  - type: PopulateButton
+    field: compute_shared
+    args:
+      description: Compute shared structure
+      target: shared_coverage_spec
+      compute:
+        - function: compute_shared_structure
+          field:
+            - concern_shared
+            - benefit_shared
+            - shared_parameters_used
+          refresh: true
+          args:
+            seed: 0
+          row_args:
+            doc_ids: doc_ids
+            technologies: technologies
+            kinds: kinds
+            cluster_ids: cluster_ids
+            concern_labels: concern_labels
+            benefit_labels: benefit_labels
+            coverage_half_mean: coverage_half_mean
+            crosscut_tech_fraction: crosscut_tech_fraction
+            n_permutations: n_permutations
+        - function: shared_structure_views
+          field:
+            - shared_headline_table
+            - tech_summary_table
+            - concern_cluster_table
+            - benefit_cluster_table
+            - shared_coverage_spec
+            - shared_permutation_spec
+          refresh: true
+          row_args:
+            doc_ids: doc_ids
+            technologies: technologies
+            concern_labels: concern_labels
+            benefit_labels: benefit_labels
+            concern_sizes: concern_sizes
+            benefit_sizes: benefit_sizes
+            concern_shared: concern_shared
+            benefit_shared: benefit_shared
+
+  - type: ReloadButton
+    field: reload_shared
+    args:
+      description: Reload shared structure
+  - type: SaveButton
+
   - type: Section
-    title: Shared structure
+    title: Shared-structure parameters
     entries:
-      - type: PopulateButton
-        field: _shared
+      - type: Checkbox
+        field: coverage_half_mean
         args:
-          description: Compute shared structure
-          compute:
-            function: compute_shared_structure
-            field: shared_status
-            refresh: true
-            args:
-              assignments_path: _data/corpus/cluster_assignments.parquet
-              output_path: _data/corpus/shared_structure.yml
-            row_args:
-              crosscut_tech_fraction: crosscut_tech_fraction
-              n_permutations: n_permutations
-      - type: ReloadButton
-        field: _reload
+          description: Substantive presence ≥ half equal-technology mean (vs any presence)
+      - type: BoundedFloatText
+        field: crosscut_tech_fraction
         args:
-          description: Reload shared
-      - type: SaveButton
+          description: Minimum fraction of technologies for cross-cutting classification
+          min: 0.1
+          max: 1.0
+          step: 0.05
+      - type: BoundedIntText
+        field: n_permutations
+        args:
+          description: Report-label permutations for median-coverage test
+          min: 100
+          max: 10000
       - type: Textarea
         field: notes
         args:
-          description: Shared-structure notes
+          description: Notes on shared-structure results
 ---
 
 # Shared structure / cross-cutting themes
 
-Address question 1 from the write-up.
+Evaluates cross-technology prominence, cross-cutting coverage, and report-label
+permutation nulls across the eleven dialogue technology categories (write-up §5.1).

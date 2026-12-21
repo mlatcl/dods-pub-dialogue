@@ -75,31 +75,32 @@ review:
         field: store_status
         refresh: true
 
+  - type: PopulateButton
+    field: compute_multiverse
+    args:
+      description: Build / run multiverse grid
+      compute:
+        function: run_multiverse
+        field: multiverse_status
+        refresh: true
+        args:
+          output_path: _data/corpus/multiverse.yml
+        row_args:
+          ks: ks
+          prompts_at_k75: prompts_at_k75
+          n_lens_runs: n_lens_runs
+          sigma2_rules: sigma2_rules
+          baselines: baselines
+          crosscut_thresholds: crosscut_thresholds
+  - type: ReloadButton
+    field: reload_multiverse
+    args:
+      description: Reload multiverse
+  - type: SaveButton
+
   - type: Section
-    title: Multiverse
+    title: Multiverse notes
     entries:
-      - type: PopulateButton
-        field: _multiverse
-        args:
-          description: Build / run multiverse grid
-          compute:
-            function: run_multiverse
-            field: multiverse_status
-            refresh: true
-            args:
-              output_path: _data/corpus/multiverse.yml
-            row_args:
-              ks: ks
-              prompts_at_k75: prompts_at_k75
-              n_lens_runs: n_lens_runs
-              sigma2_rules: sigma2_rules
-              baselines: baselines
-              crosscut_thresholds: crosscut_thresholds
-      - type: ReloadButton
-        field: _reload
-        args:
-          description: Reload multiverse
-      - type: SaveButton
       - type: Textarea
         field: notes
         args:

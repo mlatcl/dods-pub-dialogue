@@ -78,30 +78,31 @@ review:
         field: store_status
         refresh: true
 
+  - type: PopulateButton
+    field: compute_prompt_sensitivity
+    args:
+      description: Run prompt sensitivity
+      compute:
+        function: run_prompt_sensitivity
+        field: prompt_sens_status
+        refresh: true
+        args:
+          chunks_path: _data/corpus/chunks.yml
+          parameters_path: _data/02_extract/parameters.yml
+          output_path: _data/corpus/prompt_sensitivity.yml
+        row_args:
+          sample_n: sample_n
+          variants: variants
+          stratified: stratified
+  - type: ReloadButton
+    field: reload_prompt_sensitivity
+    args:
+      description: Reload prompt sensitivity
+  - type: SaveButton
+
   - type: Section
-    title: Prompt sensitivity
+    title: Prompt-sensitivity notes
     entries:
-      - type: PopulateButton
-        field: _prompt_sens
-        args:
-          description: Run prompt sensitivity
-          compute:
-            function: run_prompt_sensitivity
-            field: prompt_sens_status
-            refresh: true
-            args:
-              chunks_path: _data/corpus/chunks.yml
-              parameters_path: _data/02_extract/parameters.yml
-              output_path: _data/corpus/prompt_sensitivity.yml
-            row_args:
-              sample_n: sample_n
-              variants: variants
-              stratified: stratified
-      - type: ReloadButton
-        field: _reload
-        args:
-          description: Reload prompt sensitivity
-      - type: SaveButton
       - type: Textarea
         field: notes
         args:

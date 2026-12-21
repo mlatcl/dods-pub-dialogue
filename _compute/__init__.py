@@ -12,6 +12,7 @@ from _compute.lenses import (
     llm_group_lenses,
     ppca_lens_soft_weights,
 )
+from _compute.shared import compute_shared_structure, shared_structure_views
 
 __all__ = [
     "kmeans_by_kind",
@@ -19,4 +20,6 @@ __all__ = [
     "llm_group_lenses",
     "ppca_lens_soft_weights",
     "lens_grain_views",
+    "compute_shared_structure",
+    "shared_structure_views",
 ]
