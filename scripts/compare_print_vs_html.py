@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import argparse
 import collections
-import importlib.util
+import sys
 import re
 import warnings
 from pathlib import Path
@@ -28,14 +28,10 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from analysis import source_fetch as fs  # noqa: E402
 CHROME = re.compile(r"https?://|cookie|skip to main|print this page|navigation menu", re.I)
-
-
-def _fetch_sources():
-    spec = importlib.util.spec_from_file_location("fetch_sources", ROOT / "scripts/fetch_sources.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def repeated_line_share(lines: list[str], minimum: int = 3) -> float:
@@ -86,7 +82,6 @@ def main() -> int:
     args = ap.parse_args()
     warnings.simplefilter("ignore")
 
-    fs = _fetch_sources()
     params = yaml.safe_load(args.params.read_text())[0]
     rows = []
     for entry in yaml.safe_load(args.sources.read_text()):

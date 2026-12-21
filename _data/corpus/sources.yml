@@ -1,6 +1,6 @@
 # Provenance of the public-dialogue corpus: where each file in files/pdfs/ came from.
 # Generated 2026-12-21 by searching publishers' sites and comparing downloads with the
-# local copies. Read by scripts/fetch_sources.py (stage 00_fetch, see backlog).
+# local copies. Read by stage 00_fetch (_compute/fetch.py) and scripts/fetch_sources.py, both via analysis/source_fetch.py.
 #
 # kind:         pdf (publisher PDF) | html (web-published report: raw page kept as .html,
 #               converted to the .md named in filename, relative to files/; CIP-0001)

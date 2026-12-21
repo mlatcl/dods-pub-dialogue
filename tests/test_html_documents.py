@@ -18,7 +18,7 @@ def _load(name: str):
     return mod
 
 
-fetch_sources = _load("fetch_sources")
+from analysis import source_fetch as fetch_sources
 builder = _load("build_documents_from_metadata")
 
 SOURCES = yaml.safe_load((ROOT / "_data/corpus/sources.yml").read_text())

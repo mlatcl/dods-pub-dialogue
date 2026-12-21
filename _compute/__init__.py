@@ -8,6 +8,7 @@ argument coercion and the LLM calls.
 
 from _compute.clusters import kmeans_by_kind, llm_label_clusters
 from _compute.distance import compute_document_emd, document_distance_views
+from _compute.fetch import fetch_source
 from _compute.fingerprint import ai_fingerprint_views, compute_ai_fingerprint
 from _compute.lenses import (
     lens_grain_views,
@@ -18,6 +19,7 @@ from _compute.shared import compute_shared_structure, shared_structure_views
 from _compute.temporal import compute_temporal_dynamics, temporal_dynamics_views
 
 __all__ = [
+    "fetch_source",
     "kmeans_by_kind",
     "llm_label_clusters",
     "llm_group_lenses",

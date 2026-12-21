@@ -27,7 +27,8 @@ except the tracked templates, or PDF binaries under `files/pdfs/`.
 
 Run in directory order. Shared stores live in `_data/corpus/`.
 
-1. `01_chunk` — catalog PDFs and segment with lynguine `pub_dialogue.v1`
+0. `00_fetch` — download the corpus from its original publishers into `files/` (access only; also `scripts/fetch_sources.py`)
+1. `01_chunk` — catalog PDFs and web pages and segment with lynguine `pub_dialogue.v1`
 2. `02_extract` — concern and benefit phrases (gpt-4o-mini, temp 0)
 3. `02_embed` — embed phrases (`text-embedding-3-large`) and L2-normalise
 4. `03_cluster` — k-means (k=75; seed 42; 10 inits) + cluster labels

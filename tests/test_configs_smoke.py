@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 STAGES = [
+    "00_fetch",
     "01_chunk",
     "02_extract",
     "02_embed",
@@ -50,3 +51,9 @@ def test_chunk_frontmatter_uses_document_segment():
     assert "document_segment" in text
     assert "pub_dialogue.v1" in text
     assert "body_chunks" in text
+
+
+def test_fetch_stage_uses_the_fetch_candidate():
+    text = (ROOT / "00_fetch.md").read_text()
+    assert "function: fetch_source" in text
+    assert "sources.yml" in text and "fetch_log.yml" in text
