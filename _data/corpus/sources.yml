@@ -1,0 +1,668 @@
+# Provenance of the public-dialogue corpus: where each file in files/pdfs/ came from.
+# Generated 2026-12-21 by searching publishers' sites and comparing downloads with the
+# local copies. Read by scripts/fetch_pdfs.py (stage 00_fetch, see backlog).
+#
+# kind:         pdf (publisher PDF) | html_print (local file is a browser print of source_url)
+# verification: exact = sha256 matches the live/archived download; same_document = same title
+#               and page count, bytes differ (publisher re-export); title_only = matched by title.
+# sha256:       hash of the local copy the analysis was run on.
+
+- Name: 2004_RoyalSociety_Nanotechnology
+  filename: 2004_RoyalSociety_Nanotechnology.pdf
+  kind: pdf
+  source_url: "https://royalsociety.org/-/media/policy/publications/2004/9693.pdf"
+  verification: exact
+  publisher: "Royal Society & Royal Academy of Engineering"
+  title: "Nanoscience and nanotechnologies: opportunities and uncertainties"
+  sha256: 146988764b10af64e82dad5560d1ab5d42c7fca6c9151b53690ec636c21c8e4f
+  notes: "sha256 and size (3599465) identical"
+
+- Name: 2007_Demos_Nanodialoguespdf
+  filename: 2007_Demos_Nanodialoguespdf.pdf
+  kind: pdf
+  source_url: "https://sciencewise.org.uk/wp-content/uploads/2021/03/DR-7.pdf"
+  verification: same_document
+  publisher: "Demos / Sciencewise"
+  title: "Nanodialogues: Engaging Research Councils (Draft 3, March 2007)"
+  sha256: 27d5250112ec10f5f43c58edc5143846573af2ad5aabf5a99fd72fc9b3525ac0
+  notes: "Live URL serves a JS bot-challenge to curl; checked via Wayback raw copy (web.archive.org/web/2025id_/<url>): 38 pages, same first-page title, 3029118 vs 629442 bytes"
+
+- Name: 2007_HFEA_Hybrid_Chimera_Embryos
+  filename: 2007_HFEA_Hybrid_Chimera_Embryos.pdf
+  kind: pdf
+  source_url: "https://sciencewise.org.uk/wp-content/uploads/2018/08/Hybrid-Chimera-Embryos-Report.pdf"
+  verification: same_document
+  publisher: "HFEA / Sciencewise"
+  title: "Hybrids and Chimeras: A report on the findings of the consultation"
+  sha256: 8525387b510c533afacb1b706a4b35cceef89e945cc7ea2a8467cb00bf5da1c0
+  notes: "Live URL bot-challenged; checked via Wayback raw copy: 101 pages, same title, 916891 vs 792273 bytes. Original hfea.gov.uk/docs/Hybrids_Report.pdf is defunct"
+
+- Name: 2008_MRCBBSRCSciencewise_Stem_Cell_Dialogue
+  filename: 2008_MRCBBSRCSciencewise_Stem_Cell_Dialogue.pdf
+  kind: pdf
+  source_url: "https://sciencewise.org.uk/wp-content/uploads/2018/08/Stem-Cell-Final-Report.pdf"
+  verification: same_document
+  publisher: "BBSRC / MRC / Sciencewise (BMRB)"
+  title: "Stem Cell Dialogue"
+  sha256: d437011d85f8c4fd7cabdd78168e89a502b8b51433d57a6ca199123e49781e4b
+  notes: "Live URL bot-challenged; checked via Wayback raw copy: 166 pages, 2147502 vs 1879839 bytes; first page has no text layer, so title matched against search-extracted text only"
+
+- Name: 2009_BERR_Industrial_Biotechnology
+  filename: 2009_BERR_Industrial_Biotechnology.pdf
+  kind: pdf
+  source_url: "https://web.archive.org/web/2010id_/http://www.sciencewise-erc.org.uk/cms/assets/Uploads/Project-files/final-report.pdf"
+  verification: same_document
+  publisher: "BERR / Sciencewise (Opinion Leader)"
+  title: "Public perceptions of Industrial Biotechnology"
+  sha256: 18eb77fec065793d70045a6662acc30bf685657d9c71843d4102f59f62002538
+  notes: "ARCHIVE URL: original sciencewise-erc.org.uk URL is defunct and no current publisher copy was found. 51 pages, same title, 524125 vs 490098 bytes"
+
+- Name: 2009_FSA_GM_Food
+  filename: 2009_FSA_GM_Food.pdf
+  kind: pdf
+  source_url: "https://web.archive.org/web/20101210145036id_/http://www.food.gov.uk/multimedia/pdfs/gmreportnov09finalreport.pdf"
+  verification: title_only
+  publisher: "Food Standards Agency (NatCen)"
+  title: "Exploring attitudes to GM food: Final Report"
+  sha256: 9239a2c823cb43792d72a8a89903181f929bec8c797f2b18406c8ae6c13e3874
+  notes: "ARCHIVE URL: original food.gov.uk URL is defunct. Local file is only a 1-page cover; the remote copy is the full 88-page report (1097875 bytes) and its first page has no text layer"
+
+- Name: 2010_BBSRC_SynBio
+  filename: 2010_BBSRC_SynBio.pdf
+  kind: pdf
+  source_url: "https://www.ukri.org/wp-content/uploads/2010/02/BBSRC-040610-1006-synthetic-biology-dialogue-final-report.pdf"
+  verification: same_document
+  publisher: "BBSRC / EPSRC (TNS-BMRB)"
+  title: "Synthetic Biology Dialogue"
+  sha256: 9541ba0b35a7b8b2bad6b8f984f63cc6c7e88f074d7e44114433a162bee54fb3
+  notes: "Live URL bot-challenged; checked via Wayback raw copy: 90 pages, 3649007 vs 2817098 bytes. Alternative URL https://sciencewise.org.uk/wp-content/uploads/2018/08/1006-synthetic-biology-dialogue.pdf is also 90 pages (2546515 bytes)"
+
+- Name: 2010_Ipsos_MORI_Geoengineering
+  filename: 2010_Ipsos_MORI_Geoengineering.pdf
+  kind: pdf
+  source_url: "https://www.ipsos.com/sites/default/files/publication/1970-01/sri_experiment-earth-report-on-a--public-dialogue-on-geoengineering_sept2010.pdf"
+  verification: same_document
+  publisher: "Ipsos MORI for NERC"
+  title: "Experiment Earth? Report on a Public Dialogue on Geoengineering"
+  sha256: e00bb23a09dba746056f1ec06ec81a1b45aea9ca4b5f45632b6d408efa6dc072
+  notes: "89 pages, same title, 889112 vs 856555 bytes"
+
+- Name: 2015_DEFRA_Nanotechnologies
+  filename: 2015_DEFRA_Nanotechnologies.pdf
+  kind: pdf
+  source_url: "https://sciencewise.org.uk/wp-content/uploads/2018/08/PublicDialogueofNanotechnologiesFinalReport.pdf"
+  verification: exact
+  publisher: "Defra / Sciencewise (OPM)"
+  title: "Understanding public perceptions of specific applications of nanotechnologies: A public dialogue"
+  sha256: 7eadabb6a923bc0846ebf7ca3ad817b75c0e4b666d5cde228dcf9a6f4f985e94
+  notes: "Live URL bot-challenged; Wayback raw copy of this URL is byte-identical (sha256, size 1224065)"
+
+- Name: 2015_ESRCHvM_privatesectordata
+  filename: 2015_ESRCHvM_privatesectordata.pdf
+  kind: pdf
+  source_url: "https://web.archive.org/web/20171120061055id_/http://www.esrc.ac.uk:80/files/public-engagement/public-dialogues/public-dialogues-on-the-re-use-of-private-sector-data-for-social-research-report/"
+  verification: same_document
+  publisher: "ESRC (Hopkins Van Mil)"
+  title: "Big Data: Public views on the use of private sector data for social research"
+  sha256: 156c04f3d76b5afc5f8e6fed9bb6df7f70f80bdc4249ea4d805b63a45ca4cbd8
+  notes: "ARCHIVE URL: original esrc.ac.uk / esrc.ukri.org URL is defunct. 40 pages, same title, 1770845 vs 1766208 bytes"
+
+- Name: 2015_NRWONREA_Nuclear_Power_Station_Design
+  filename: 2015_NRWONREA_Nuclear_Power_Station_Design.pdf
+  kind: pdf
+  source_url: "https://sciencewise.org.uk/wp-content/uploads/2021/03/DR.pdf"
+  verification: same_document
+  publisher: "Sciencewise / Environment Agency / NRW / ONR (3KQ)"
+  title: "GDA public dialogue report (August 2015)"
+  sha256: 3dbc464e20361dc6dc6e93f4584755cb2923af149e27628e824e5a67e77a059b
+  notes: "Live URL bot-challenged; checked via Wayback raw copy: 98 pages, 6929908 vs 6857760 bytes, 3KQ first page. National Archives copy of the old sciencewise-erc URL returned only an archive HTML page"
+
+- Name: 2016_DECC_Nuclear_Disposal_Facilities
+  filename: 2016_DECC_Nuclear_Disposal_Facilities.pdf
+  kind: pdf
+  source_url: "https://assets.publishing.service.gov.uk/media/5a82e76c40f0b6230269d4ef/ursus_evaluation_report_09.04.2016_v2.pdf"
+  verification: same_document
+  publisher: "URSUS Consulting for Department of Energy and Climate Change (DECC)"
+  title: "Evaluation of Public Dialogue on Community Involvement in Siting a Geological Disposal Facility"
+  sha256: 061945aa6c683d91ee2cd6715ee45f686a003ef88150587bd6381ee62d38c848
+  notes: "This is the URSUS evaluation report (8 Apr 2016, v2), not the 3KQ dialogue report itself. 56 pages both; first-page text identical; sizes 1689049 local vs 1716997 remote. GOV.UK page: https://www.gov.uk/government/publications/public-dialogue-on-geological-disposal-and-working-with-communities. Sciencewise copy (Geological-Disposal-Dialogue-report-2.pdf) blocked by JS/cookie challenge."
+
+- Name: 2016_DfTMoD_Drones
+  filename: 2016_DfTMoD_Drones.pdf
+  kind: pdf
+  source_url: "https://assets.publishing.service.gov.uk/media/5a7f97a2ed915d74e622b672/drones-uk-public-dialogue.pdf"
+  verification: same_document
+  publisher: "Department for Transport / Ministry of Defence (TNS BMRB, Sciencewise)"
+  title: "Public dialogue on drone use in the UK"
+  sha256: 2c92bb8c1c924c4ee7b6918c2e8af67f8fafb8b1d0120e7f37f02e0ba8a12e16
+  notes: "39 pages both; first-page text identical; sizes 894509 local vs 928896 remote. Legacy URL .../attachment_data/file/579550/drones-uk-public-dialogue.pdf serves the same 928896-byte file. GOV.UK page: https://www.gov.uk/government/publications/drone-use-in-the-uk-public-dialogue"
+
+- Name: 2016_EA_Nanotechnology_and_Environment
+  filename: 2016_EA_Nanotechnology_and_Environment.pdf
+  kind: pdf
+  source_url: "https://assets.publishing.service.gov.uk/media/5a7ce07040f0b6629523c576/scho0607bmuj-e-e.pdf"
+  verification: exact
+  publisher: "Environment Agency (with Demos)"
+  title: "A people's inquiry on nanotechnology and the environment (Science Report SCHO0607BMUJ-E-P)"
+  sha256: 6d6e5e8ae403b27d3313245075a35c768dcb4db306ebcd08b85f1e0c37f5c96a
+  notes: "Filename year 2016 is wrong: report is dated June 2006 (PDF created 2007, GOV.UK page dated 2009)."
+
+- Name: 2016_IpsosMORI_datascienceingovernment
+  filename: 2016_IpsosMORI_datascienceingovernment.pdf
+  kind: pdf
+  source_url: "https://www.ipsos.com/sites/default/files/2017-05/data-science-ethics-in-government.pdf"
+  verification: exact
+  publisher: "Ipsos MORI for Government Data Science Partnership"
+  title: "Public dialogue on the ethics of data science in government"
+  sha256: 1af93437b1f32284f39c69b3fc6f5faaec28d874936ac8407e05c01376008faf
+  notes: "May 2016. Also on Sciencewise (not checked)."
+
+- Name: 2017_ConnectedHealthCities_JuriesReport
+  filename: 2017_ConnectedHealthCities_JuriesReport.pdf
+  kind: pdf
+  source_url: "https://connectedhealthcities.github.io/assets/hub/Section%202.5.1_Connected%20Health%20Cities%20Citizens%E2%80%99%20Juries%20Report.pdf"
+  verification: exact
+  publisher: "Connected Health Cities"
+  title: "Connected Health Cities Citizens' Juries Report"
+  sha256: 1c1892c6450f662d916ab7e2a7aa26d2841e0f781604f6ef94d7bca299964c09
+  notes: "January 2017. Hosted on the CHC archive hub on GitHub Pages; the original connectedhealthcities.org URL (CHC-juries report-Feb-2017_2.pdf) no longer resolves."
+
+- Name: 2017_IpsosMORIRoyalSociety_DigitalNativesML
+  filename: 2017_IpsosMORIRoyalSociety_DigitalNativesML.pdf
+  kind: pdf
+  source_url: "https://royalsociety.org/-/media/policy/projects/machine-learning/digital-natives-16-10-2017.pdf"
+  verification: exact
+  publisher: "Ipsos MORI for the Royal Society"
+  title: "Public views of machine learning: Digital Natives"
+  sha256: 7f1e313815bb5550451d40774c50cb854f48ea2e04705311bde940e405be28b9
+  notes: "October 2017"
+
+- Name: 2017_IpsosMORIRoyalSociety_PublicViewsML
+  filename: 2017_IpsosMORIRoyalSociety_PublicViewsML.pdf
+  kind: pdf
+  source_url: "https://royalsociety.org/-/media/policy/projects/machine-learning/publications/public-views-of-machine-learning-ipsos-mori.pdf"
+  verification: exact
+  publisher: "Ipsos MORI for the Royal Society"
+  title: "Public views of Machine Learning"
+  sha256: a710aa0533d05c9a6d7b1aeec506f7d37474dd2405bca6c9af881e3d50dae32a
+  notes: "April 2017"
+
+- Name: 2017_RoyalSociety_Genetic_Technologies
+  filename: 2017_RoyalSociety_Genetic_Technologies.pdf
+  kind: pdf
+  source_url: "https://royalsociety.org/-/media/policy/projects/gene-tech/genetic-technologies-public-dialogue-hvm-full-report.pdf"
+  verification: exact
+  publisher: "Hopkins Van Mil for the Royal Society"
+  title: "Potential uses for genetic technologies: dialogue and engagement research conducted on behalf of the Royal Society (Findings Report)"
+  sha256: f552259490787d9f39e4be337859c1d5e011cfba3238e884b14a87942220eb2c
+  notes: "December 2017; PDF metadata title \"Views on genetic technologies\"."
+
+- Name: 2018_Bristows_Publicperceptiontrust
+  filename: 2018_Bristows_Publicperceptiontrust.pdf
+  kind: pdf
+  source_url: "https://www.bristows.com/app/uploads/2019/06/Artificial-Intelligence-Public-Perception-Attitude-and-Trust.pdf"
+  verification: exact
+  publisher: "Bristows LLP"
+  title: "Artificial Intelligence: Public Perception, Attitude and Trust"
+  sha256: 6cb84fcd5b35c3c9d663ef5da1be7e614c3f80b8a6664dd872bf81a7f2045198
+  notes: "Live URL returns 403 to curl (bot protection), so it was verified through the Wayback snapshot https://web.archive.org/web/20261113120106id_/https://www.bristows.com/app/uploads/2019/06/Artificial-Intelligence-Public-Perception-Attitude-and-Trust.pdf (sha256 identical). This is a Censuswide survey whitepaper, not a deliberative dialogue."
+
+- Name: 2018_DfT_futureroads
+  filename: 2018_DfT_futureroads.pdf
+  kind: pdf
+  source_url: "https://assets.publishing.service.gov.uk/media/600eb519d3bf7f05c06dfc4b/future-roads-public-dialogue-exploring-the-publics-reactions-to-future-road-technologies-document.pdf"
+  verification: exact
+  publisher: "Kantar Public for Department for Transport"
+  title: "Future Roads: Public Dialogue – Exploring the public's reactions to future road technologies (Final report)"
+  sha256: a00b3ce451d7896e6bb91229ac2c7dbe539e92c975ed43e27da4a5306385969c
+  notes: "May 2018; GOV.UK page published 29 Oct 2018: https://www.gov.uk/government/publications/future-roads-public-dialogue"
+
+- Name: 2018_EPSRC_Quantum_Technologies
+  filename: 2018_EPSRC_Quantum_Technologies.pdf
+  kind: pdf
+  source_url: "https://nqit.ox.ac.uk/sites/www.nqit.ox.ac.uk/files/2018-07/Quantum%20Technologies%20Public%20Dialogue%20Full%20Report.pdf"
+  verification: exact
+  publisher: "Kantar Public for EPSRC"
+  title: "Quantum Technologies Public Dialogue Report"
+  sha256: 728299f795d6b5a94fef55451a1f3edefd9457521f7833838faaebbd35eab998
+  notes: "Hosted by NQIT (Oxford), not EPSRC/UKRI; I did not find or check an EPSRC-hosted copy."
+
+- Name: 2018_IpsosMORIAMS_datadriventechandpatients
+  filename: 2018_IpsosMORIAMS_datadriventechandpatients.pdf
+  kind: pdf
+  source_url: "https://acmedsci.ac.uk/file-download/6616969"
+  verification: exact
+  publisher: "Ipsos MORI for the Academy of Medical Sciences"
+  title: "Future data-driven technologies and the implications for use of patient data: Dialogue with public, patients and healthcare professionals (Nov 2018)"
+  sha256: 28cebd55ab8e8d9d338dd4a9ce03c2487d164fbe0f554ab837aed39e2f6829e5
+  notes: "Live acmedsci.ac.uk URL is behind a JS/cookie bot wall for curl; sha256 verified exact via Wayback raw copy https://web.archive.org/web/20220121134423id_/https://acmedsci.ac.uk/file-download/6616969 (48 pp, 1823282 bytes). Landing page: acmedsci.ac.uk/datadialogue"
+
+- Name: 2018_RSADeepMind_RealPublicEngagement
+  filename: 2018_RSADeepMind_RealPublicEngagement.pdf
+  kind: pdf
+  source_url: "https://www.thersa.org/wp-content/uploads/2025/06/rsa_artificial-intelligence-real-public-engagement.pdf"
+  verification: exact
+  publisher: "RSA (with DeepMind)"
+  title: "Artificial Intelligence: Real Public Engagement (2018)"
+  sha256: cacdc2e09cf670164f4314260fee335251ae6cfa44a07b750645189b697f33c8
+  notes: "Current RSA host (re-uploaded 2025); original 2018 location was probably thersa.org/globalassets/pdfs/reports/... (not checked)"
+
+- Name: 2019_BEIS_Attitudestoscience
+  filename: 2019_BEIS_Attitudestoscience.pdf
+  kind: pdf
+  source_url: "https://www.kantar.com/-/media/2744fd9aa43a4871aa55da0cc25570ed.ashx"
+  verification: exact
+  publisher: "Kantar Public for BEIS"
+  title: "Public Attitudes to Science 2019: Main report (BEIS Research Paper 2020/012, July 2020)"
+  sha256: d4a6cead12ec3680427d05c60e88f2101c4aa42d1ef3b019bdca242f63fd381c
+  notes: "gov.uk copy https://assets.publishing.service.gov.uk/media/5f22cf7bd3bf7f1b1593c15c/public-attitudes-to-science-2019.pdf is a different later version (176 vs 175 pp; created 2020-07-16 vs 2020-07-02)"
+
+- Name: 2019_GenomicsEngland_Genomic_Medicine
+  filename: 2019_GenomicsEngland_Genomic_Medicine.pdf
+  kind: pdf
+  source_url: "https://www.ipsos.com/sites/default/files/ct/publication/documents/2019-04/public-dialogue-on-genomic-medicine-full-report.pdf"
+  verification: same_document
+  publisher: "Ipsos MORI for Genomics England"
+  title: "A public dialogue on genomic medicine: time for a new social contract? (April 2019)"
+  sha256: 0face3fe3457da1cf10efc1d67c46d4ae19f46a7f335f6fe8af78d64500554a2
+  notes: "103 pp both, same creationDate; bytes differ (6946278 vs local 6867099). QUB repository copy has 104 pp (cover page added)"
+
+- Name: 2019_RoyalSociety_Neural_Interfacespdf
+  filename: 2019_RoyalSociety_Neural_Interfacespdf.pdf
+  kind: pdf
+  source_url: "https://royalsociety.org/-/media/policy/projects/ihuman/public-engagement-full-report.pdf"
+  verification: exact
+  publisher: "Royal Society (Hopkins Van Mil)"
+  title: "From our brain to the world: views on the future of neural interfaces (July 2019)"
+  sha256: ef7bc55b316bf974545f82a33a4b45fe31ce81f33b01141c72463471760893cf
+  notes: ""
+
+- Name: 2020_Doteveryone_DigitalAttitudesReport
+  filename: 2020_Doteveryone_DigitalAttitudesReport.pdf
+  kind: pdf
+  source_url: "https://www.adalovelaceinstitute.org/wp-content/uploads/2026/07/Doteveryone_Digital-Attitudes-Report-2020.pdf"
+  verification: exact
+  publisher: "Doteveryone"
+  title: "People, Power and Technology: The 2020 Digital Attitudes Report"
+  sha256: 941248ea372a7ab25869fdb4cecdfa23f6fa4504b52d6deb98220afea3964a3e
+  notes: "Original URL https://doteveryone.org.uk/wp-content/uploads/2020/05/PPT-2020_Soft-Copy.pdf now redirects to an Ada Lovelace Institute HTML page; Ada now hosts the Doteveryone archive"
+
+- Name: 2021_AdaLovelaceInstitute_biometricscouncil
+  filename: 2021_AdaLovelaceInstitute_biometricscouncil.pdf
+  kind: pdf
+  source_url: "https://www.adalovelaceinstitute.org/wp-content/uploads/2021/03/Citizens_Biometrics_Council_final_report.pdf"
+  verification: exact
+  publisher: "Ada Lovelace Institute"
+  title: "The Citizens' Biometrics Council (March 2021)"
+  sha256: bac375c46c2751a6960072aab158ffc567f132157480d0cf48c2ee931e6079cf
+  notes: ""
+
+- Name: 2021_BEIS_Advanced_Nuclear_Technologies
+  filename: 2021_BEIS_Advanced_Nuclear_Technologies.pdf
+  kind: pdf
+  source_url: "https://sciencewise.org.uk/wp-content/uploads/2021/01/Public-dialogue-on-advanced-nuclear-technologies_Engagement-report_18June2021.pdf"
+  verification: same_document
+  publisher: "Traverse for BEIS / Sciencewise"
+  title: "Public dialogue on advanced nuclear technologies: Engagement report (June 2021)"
+  sha256: ebe71f3250faa48a5a5448828b2e547dec50cb038ffb8230de4dc1fd0e077704
+  notes: "Sciencewise host is bot-walled for curl; verified via Wayback raw copy (web.archive.org/web/20220303130108id_/...): 97 pp, same creationDate 2021-06-18, bytes differ (2412086 vs 2326892). gov.uk copy https://assets.publishing.service.gov.uk/media/61277a048fa8f53dc274c84a/advanced-nuclear-technologies-engagement-report.pdf is a later 9 July 2021 version (98 pp)"
+
+- Name: 2021_BEIS_Carbon_Capture_Storage
+  filename: 2021_BEIS_Carbon_Capture_Storage.pdf
+  kind: pdf
+  source_url: "https://assets.publishing.service.gov.uk/media/60faa0c9e90e0703aee75850/ccus-public-perceptions-traverse-report.pdf"
+  verification: same_document
+  publisher: "Traverse for BEIS"
+  title: "Carbon Capture Usage and Storage: Public Dialogue (July 2021)"
+  sha256: 9d5fca7c68cf7ae7a9c35416b205d70904d476a2559f759d2c76202f6f726f0f
+  notes: "132 pp both, same creationDate; bytes differ (2639445 vs local 2465690). Older gov.uk path .../attachment_data/file/1005434/ccus-public-perceptions-traverse-report.pdf exists in Wayback but archived copy was truncated"
+
+- Name: 2021_GenomicsEngland_newborn_genome_sequencing
+  filename: 2021_GenomicsEngland_newborn_genome_sequencing.pdf
+  kind: pdf
+  source_url: "https://www.genomicsengland.co.uk/assets/documents/public-dialogue-wgs-for-nbs-final-report.pdf"
+  verification: same_document
+  publisher: "Hopkins Van Mil for Genomics England / UK National Screening Committee"
+  title: "Implications of whole genome sequencing for newborn screening: A public dialogue - Findings Report (July 2021)"
+  sha256: c140574d7cde2af262de4dfdfb360459c17d55f820e7992bf5e370146d498b83
+  notes: "104 pp both, same creationDate 2021-07-05; bytes differ (2791747 vs 2586992). gov.uk accessible version (media/60e584418fa8f50c79779207/WGS_for_newborn_screening_FINAL_ACCESSIBLE.pdf) has 108 pp; Sciencewise copy bot-walled and Wayback copy truncated"
+
+- Name: 2021_GeospatialCommission_locationdataethics
+  filename: 2021_GeospatialCommission_locationdataethics.pdf
+  kind: pdf
+  source_url: "https://assets.publishing.service.gov.uk/media/61b8b094e90e070445fd7872/Accessible_Public_dialogue_on_location_data_ethics_Engagement_report.pdf"
+  verification: exact
+  publisher: "Geospatial Commission (Traverse, Ada Lovelace Institute)"
+  title: "Public dialogue on location data ethics: Engagement report (November 2021)"
+  sha256: 6fc731b3c7cc9ee32d7d1307b4c528313c1c1a133a44100593d07f74e62f8d83
+  notes: ""
+
+- Name: 2021_ORION_Genome_Editing
+  filename: 2021_ORION_Genome_Editing.pdf
+  kind: pdf
+  source_url: "https://www.ipsos.com/sites/default/files/ct/publication/documents/2021-03/1_genome_editing_dialogue_uk_report_0.pdf"
+  verification: same_document
+  publisher: "Ipsos MORI for ORION Open Science (Babraham Institute)"
+  title: "Public dialogue on genome editing: UK country report (March 2021)"
+  sha256: 723ea9fba90320cbdd4b72178bd6bf85ef2e3bdde1134b53266eaf73b41bdbe2
+  notes: "Same title and 65 pages; local is larger (2118069 vs 1248017 bytes). ORION-hosted URL https://www.orion-openscience.eu/public/2021-03/Genome%20Editing%20Dialogue%20-%20UK.pdf currently serves an unrelated DECC evaluation PDF; Zenodo copy (doi:10.5281/zenodo.5661683) returned 403 to curl, so the local file may be the ORION/Zenodo variant."
+
+- Name: 2022_AdaLovelaceInstitute_datainpandemics
+  filename: 2022_AdaLovelaceInstitute_datainpandemics.pdf
+  kind: pdf
+  source_url: "https://www.adalovelaceinstitute.org/wp-content/uploads/2022/07/The-rule-of-trust-Ada-Lovelace-Institute-July-2022.pdf"
+  verification: exact
+  publisher: "Ada Lovelace Institute"
+  title: "The rule of trust: Findings from citizens' juries on the good governance of data in pandemics (July 2022)"
+  sha256: d6bbca42a84495ee378becab6414c25dbce74ff30787cea81825ed4bd5d84845
+  notes: ""
+
+- Name: 2022_BEIS_AttitudesTracker
+  filename: 2022_BEIS_AttitudesTracker.pdf
+  kind: pdf
+  source_url: "https://assets.publishing.service.gov.uk/media/6329babc8fa8f53cb65ec437/BEIS_PAT_Summer_2022_Artificial_Intelligence.pdf"
+  verification: exact
+  publisher: "Department for Business, Energy & Industrial Strategy"
+  title: "BEIS Public Attitudes Tracker: Artificial Intelligence, Summer 2022, UK"
+  sha256: e9841734316ffcd70c706190e86f25e0c9ac795884ee09b630d149ddaf81f767
+  notes: "Survey statistics, not a dialogue."
+
+- Name: 2022_BritainThinksCDEI_AIGovernance
+  filename: 2022_BritainThinksCDEI_AIGovernance.pdf
+  kind: pdf
+  source_url: "https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/1177293/Britainthinks_Report_-_CDEI_AI_Governance.pdf"
+  verification: exact
+  publisher: "BritainThinks for Centre for Data Ethics and Innovation"
+  title: "CDEI AI Governance: Full report (April 2022)"
+  sha256: 16ca2ebda93a885e83e73b986b7fc06103ee1836e8c24339e7c1ce933c3f7e97
+  notes: "Published on GOV.UK 29 March 2023 as \"Qualitative research report: Public expectations for AI governance\"."
+
+- Name: 2022_CDEI_TrackerWave1
+  filename: 2022_CDEI_TrackerWave1.pdf
+  kind: pdf
+  source_url: "https://assets.publishing.service.gov.uk/media/62d6a7998fa8f50c0068506f/Public_Attitudes_to_Data_and_AI_-_Tracker_Survey.pdf"
+  verification: exact
+  publisher: "Centre for Data Ethics and Innovation (with Savanta)"
+  title: "Public Attitudes to Data and AI Tracker Survey, Wave 1 (December 2021): Final report"
+  sha256: a93b6d97903ffc7fba74f7455152a260ca7513ef62c8c0f1504585bb21dfb781
+  notes: ""
+
+- Name: 2022_CDEI_trackerwave2
+  filename: 2022_CDEI_trackerwave2.pdf
+  kind: html_print
+  source_url: "https://www.gov.uk/government/publications/public-attitudes-to-data-and-ai-tracker-survey-wave-2/public-attitudes-to-data-and-ai-tracker-survey-wave-2"
+  verification: title_only
+  publisher: "Centre for Data Ethics and Innovation / DSIT"
+  title: "Public attitudes to data and AI: Tracker survey (Wave 2) (published 2 November 2022)"
+  sha256: d2ea5d2fadc33d961feea27c61ae32dd494a3e48d389bc91c9b3fffa3cba52ad
+  notes: "Local file is a browser print-to-PDF of the GOV.UK HTML page (header dated 24/06/2025, 74 pp). The original is HTML only; no PDF version of the full report exists (the only PDF attachment is a one-page dashboard)."
+
+- Name: 2022_NHSAILab_datastewardshipdialogue
+  filename: 2022_NHSAILab_datastewardshipdialogue.pdf
+  kind: pdf
+  source_url: "https://www.ipsos.com/sites/default/files/ct/news/documents/2022-11/22-033229-01%20NHS%20AI%20Lab%20Data%20Stewardship%20Dialogue%20-%20Report_0.pdf"
+  verification: exact
+  publisher: "Ipsos (with ODI and Imperial College Health Partners) for NHS AI Lab / Sciencewise"
+  title: "NHS AI Lab Public Dialogue on Data Stewardship: Final report (November 2022)"
+  sha256: ebe3e0a66f654956ec5c4087743b85c8f12f075880e219d1cb4b24415f6d16bc
+  notes: "Sciencewise mirror exists (https://sciencewise.org.uk/wp-content/uploads/2022/11/22-033229-01-NHS-AI-Lab-Data-Stewardship-Dialogue-Report_0.pdf) but is blocked by a bot check for curl."
+
+- Name: 2022_NHSHRA_thinkethics
+  filename: 2022_NHSHRA_thinkethics.pdf
+  kind: pdf
+  source_url: "https://s3.eu-west-2.amazonaws.com/www.hra.nhs.uk/media/documents/HVM_HRA_Think_Ethics_Report_final2.pdf"
+  verification: exact
+  publisher: "Hopkins Van Mil for Health Research Authority"
+  title: "Think Ethics Public Dialogue Findings Report (February 2022)"
+  sha256: 9191a7af4ee915dcf3380c4f10aa50741bbdd8912bb7337d42721391655815c0
+  notes: ""
+
+- Name: 2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals
+  filename: 2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals.pdf
+  kind: pdf
+  source_url: "https://cdn.nuffieldbioethics.org/wp-content/uploads/NCOB-BBSRC-Sciencewise-dialogue-on-genome-editing-in-farmed-animals-Executive-summary-Oct-2022.pdf"
+  verification: same_document
+  publisher: "Nuffield Council on Bioethics / BBSRC (UKRI) with Sciencewise"
+  title: "Public dialogue on genome editing in farmed animals: Executive summary (October 2022)"
+  sha256: a8d76e6593c87d7c71b99435ecf61ade121294dd789a726eea446825f06d67f4
+  notes: "Local file is the 4-page executive summary only. Same title and page count; bytes differ (488510 vs 811162). Sciencewise copy (https://sciencewise.org.uk/wp-content/uploads/2022/10/Nuffield-BBSRC-Sciencewise-dialogue-on-genome-editing-in-farmed-animals-Executive-summary-Oct-2022.pdf) blocked by a bot check, so could not be compared. Full report: https://www.ukri.org/wp-content/uploads/2022/10/BBSRC-271022-NuffieldBBSRCSciencewiseDialogueGenomeEditingFarmedAnimalsOct2022.pdf"
+
+- Name: 2022_Wellcome_Genome_Editing_Human_Embryos
+  filename: 2022_Wellcome_Genome_Editing_Human_Embryos.pdf
+  kind: pdf
+  source_url: "https://www.wellcomeconnectingscience.org/wp-content/uploads/2023/07/Citizens-Jury-Embryo-Editing-Report-Final-2.pdf"
+  verification: exact
+  publisher: "Wellcome Connecting Science (collated by Involve)"
+  title: "Report of the UK Citizens Jury on Human Embryo Editing, 13-16 September 2022"
+  sha256: c23826a444b47cda085fd8233ae56007b7c290eba822f9ea2c73d9a81cd464d2
+  notes: "Involve mirror at https://www.involve.org.uk/sites/default/files/uploads/document/Citizens%20Jury%20Embryo%20Editing%20Report.pdf (blocked by a bot check for curl)."
+
+- Name: 2023_AdaLovelaceInstituteATI_feelaboutAI
+  filename: 2023_AdaLovelaceInstituteATI_feelaboutAI.pdf
+  kind: pdf
+  source_url: "https://www.adalovelaceinstitute.org/wp-content/uploads/2023/06/Ada-Lovelace-Institute-The-Alan-Turing-Institute-How-do-people-feel-about-AI.pdf"
+  verification: exact
+  publisher: "Ada Lovelace Institute and The Alan Turing Institute"
+  title: "How do people feel about AI? A nationally representative survey of public attitudes to artificial intelligence in Britain (June 2023)"
+  sha256: 8be1fb306518dae5a488645c238cd2331c8203bcf8657c3e9c915db25f159d92
+  notes: "Survey, not a dialogue."
+
+- Name: 2023_AdaLovelaceInstitute_ICObiometricsapproach
+  filename: 2023_AdaLovelaceInstitute_ICObiometricsapproach.pdf
+  kind: pdf
+  source_url: "https://www.adalovelaceinstitute.org/wp-content/uploads/2023/09/Ada_Listening-to-the-Public-Report_WEB.pdf"
+  verification: exact
+  publisher: "Ada Lovelace Institute"
+  title: "Listening to the public: Views from the Citizens' Biometrics Council on the ICO's proposed approach to biometrics"
+  sha256: a74a746c8c55c33090aaf1c35843a37de8f15a81b49221f36e1ab68929be9f91
+  notes: "sha256 match; Aug 2023, 45 pp; site links it with a ?v=1695825931 cache-buster"
+
+- Name: 2023_CliffordMilltown_ResponsibleAI
+  filename: 2023_CliffordMilltown_ResponsibleAI.pdf
+  kind: pdf
+  source_url: "https://www.cliffordchance.com/content/dam/cliffordchance/hub/TechGroup/responsible-ai-in-practice-report-2023.pdf"
+  verification: exact
+  publisher: "Clifford Chance / Milltown Partners"
+  title: "Responsible AI in Practice: Public Expectations of Approaches to Developing and Deploying AI"
+  sha256: 764b04f1cf9fa08926d0f72410438f7b9392a72941f85cfcce5f6df5a21606c0
+  notes: "sha256 match; Sept 2023, 19 pp"
+
+- Name: 2023_DSITCDEI_Trackerwave3
+  filename: 2023_DSITCDEI_Trackerwave3.pdf
+  kind: html_print
+  source_url: "https://www.gov.uk/government/publications/public-attitudes-to-data-and-ai-tracker-survey-wave-3/public-attitudes-to-data-and-ai-tracker-survey-wave-3"
+  verification: title_only
+  publisher: "CDEI / DSIT (GOV.UK)"
+  title: "Public attitudes to data and AI: Tracker survey (Wave 3)"
+  sha256: 55c215371be605e2cf2ab28cc9aff231489cc75979260037717754935bdfd5d2
+  notes: "Local file is a browser print (24/06/2025) of the GOV.UK HTML page, 56 pp; no full-report PDF published (collection only has an infographic PDF: https://assets.publishing.service.gov.uk/media/656f31539462260721c5693d/CDEI_PADAI_Tracker_-_Wave_3_-_Infographic.pdf)"
+
+- Name: 2023_DSITThinks_PerceptionsFoundationModels
+  filename: 2023_DSITThinks_PerceptionsFoundationModels.pdf
+  kind: pdf
+  source_url: "https://assets.publishing.service.gov.uk/media/650192e3572780000d251a9d/Thinks_CDEI_Public_perceptions_of_foundation_models.pdf"
+  verification: exact
+  publisher: "Thinks Insight & Strategy for CDEI (GOV.UK)"
+  title: "Public perceptions of foundation models"
+  sha256: c39298c0d22698707a32830dd125991fbc35cc8d8def021d84dafee774401d56
+  notes: "sha256 match; 4 Sept 2023, 22 pp"
+
+- Name: 2023_HDBI_Embryos_in_Research
+  filename: 2023_HDBI_Embryos_in_Research.pdf
+  kind: pdf
+  source_url: "https://www.hopkinsvanmil.co.uk/s/HVM-HDBI-public-dialogue-report-231023-FINAL.pdf"
+  verification: same_document
+  publisher: "Hopkins Van Mil for HDBI / UKRI Sciencewise"
+  title: "Public dialogue on research involving early human embryos"
+  sha256: 52df96e22505317aea549a3fafd19393920b5c1a4616d077f44180a13e6a295b
+  notes: "Same title and 125 pp, but different bytes (2228670 vs local 2093639). Sciencewise original (https://sciencewise.org.uk/wp-content/uploads/2023/10/HVM-HDBI-public-dialogue-report-231023-FINAL.pdf) is Cloudflare-blocked; Wayback snapshot 20231220005514 is also a different hash. Zenodo copy returned 403"
+
+- Name: 2023_IpsosMORI_AttitudestoAI
+  filename: 2023_IpsosMORI_AttitudestoAI.pdf
+  kind: pdf
+  source_url: "https://www.ipsos.com/sites/default/files/ct/publication/documents/2023-11/Public%20Perceptions%20of%20AI%20charts.pdf"
+  verification: exact
+  publisher: "Ipsos"
+  title: "Public attitudes to AI"
+  sha256: 66c8967e8b387a409d2565f90e566efa92d846b50004dfdde7e41887f17d7d4b
+  notes: "sha256 match; Nov 2023, 23 pp"
+
+- Name: 2023_NHSAILabSciencewise_datastewardshipevalution
+  filename: 2023_NHSAILabSciencewise_datastewardshipevalution.pdf
+  kind: pdf
+  source_url: "https://sciencewise.org.uk/wp-content/uploads/2023/11/NHS-AI-lab_data-stewardship-dialogue_-evaluation-report-FINAL.pdf"
+  verification: same_document
+  publisher: "URSUS Consulting for NHS AI Lab / UKRI Sciencewise"
+  title: "Public Dialogue on Data Stewardship for AI Research – Evaluation report"
+  sha256: 39de702500aa75fc68748382a659f5e1b1f2adac31a81a13d7c2a57d4aa24b7e
+  notes: "Publisher URL is Cloudflare-blocked to curl; sha256 match checked via Wayback snapshot https://web.archive.org/web/20240813120943id_/https://sciencewise.org.uk/wp-content/uploads/2023/11/NHS-AI-lab_data-stewardship-dialogue_-evaluation-report-FINAL.pdf; Oct 2023, 38 pp"
+
+- Name: 2023_ONS_AwarenessAndExpectations
+  filename: 2023_ONS_AwarenessAndExpectations.pdf
+  kind: pdf
+  source_url: "https://www.ons.gov.uk/businessindustryandtrade/itandinternetindustry/articles/publicawarenessopinionsandexpectationsaboutartificialintelligence/julytooctober2023/pdf"
+  verification: exact
+  publisher: "Office for National Statistics"
+  title: "Public awareness, opinions and expectations about artificial intelligence: July to October 2023"
+  sha256: 584db0636fd3b416e356825d6889c579181347006834dc46d0d1da991a72c409
+  notes: "sha256 match; 30 Oct 2023, 23 pp; PDF is generated on demand by ONS; a backup.ons.gov.uk copy differs (745225 bytes)"
+
+- Name: 2023_ONS_UptakeAndSentiment
+  filename: 2023_ONS_UptakeAndSentiment.pdf
+  kind: pdf
+  source_url: "https://www.ons.gov.uk/businessindustryandtrade/itandinternetindustry/articles/understandingaiuptakeandsentimentamongpeopleandbusinessesintheuk/june2023/pdf"
+  verification: exact
+  publisher: "Office for National Statistics"
+  title: "Understanding AI uptake and sentiment among people and businesses in the UK: June 2023"
+  sha256: 17eb0484959b65d7251553457ef06575dbb0fe806c56685da4d0e958dc401269
+  notes: "sha256 match; 16 June 2023 (with 31 July 2024 correction), 13 pp; PDF is generated on demand by ONS"
+
+- Name: 2023_PublicFirst_PublicThinks
+  filename: 2023_PublicFirst_PublicThinks.pdf
+  kind: html_print
+  source_url: "https://publicfirst.co.uk/ai/"
+  verification: title_only
+  publisher: "Public First"
+  title: "What does the public think about AI? UK, 2023"
+  sha256: d2aa3f2fda0b05c01ddaaa65d26684f71adfb5a1b9a985ff132f83414add29b8
+  notes: "Local file (4 pp, 43,986,444 bytes) appears to be a print of the web page; the HTML page title matches but no PDF link was found"
+
+- Name: 2024_AICAM_missionsgovernment
+  filename: 2024_AICAM_missionsgovernment.pdf
+  kind: pdf
+  source_url: "https://www.ai.cam.ac.uk/assets/images/uploads/ai-and-this-missions-for-government-public-dialogue-report.pdf"
+  verification: exact
+  publisher: "Hopkins Van Mil for ai@cam (University of Cambridge)"
+  title: "AI and the Missions for Government: insights from a public dialogue"
+  sha256: 4b5be882b35b7422d073d043f553e5efdd1c02bffc66998f3c2255c9a0d9b33e
+  notes: "sha256 match; Oct 2024, 40 pp"
+
+- Name: 2024_ConnectedByData_PeoplesPanel
+  filename: 2024_ConnectedByData_PeoplesPanel.pdf
+  kind: pdf
+  source_url: "https://connectedbydata.org/assets/projects/peoplespanel/2024%20-%20Peoples%20Panel%20on%20AI%20-%20Final%20Report%20(10%20Pages).pdf"
+  verification: exact
+  publisher: "Connected by Data"
+  title: "Involving the public in AI policymaking: Experiences from the People's Panel on AI (Feb 2024)"
+  sha256: 7d92b8857914a5a4dfcd086c9a3e12b24820dd1e366440d7bc01d474e1904b4a
+  notes: "sha256 match, 10 pages. Landing page: https://connectedbydata.org/resources/involving-the-public-in-ai-policymaking"
+
+- Name: 2024_DSITCDEI_TrackerWave4
+  filename: 2024_DSITCDEI_TrackerWave4.pdf
+  kind: html_print
+  source_url: "https://www.gov.uk/government/publications/public-attitudes-to-data-and-ai-tracker-survey-wave-4/public-attitudes-to-data-and-ai-tracker-survey-wave-4-report"
+  verification: title_only
+  publisher: "Department for Science, Innovation & Technology"
+  title: "Public attitudes to data and AI: Tracker survey (Wave 4) report (16 Dec 2024)"
+  sha256: 21682484629d23f76776ad82574216249ca3bad0678ad63c752daf93ba116e90
+  notes: "Local file is a browser print (24/06/2025) of the GOV.UK HTML publication; URL taken from the print header and returns HTTP 200. No publisher PDF of the report found on the page."
+
+- Name: 2024_DSIT_digitalidentity
+  filename: 2024_DSIT_digitalidentity.pdf
+  kind: html_print
+  source_url: "https://www.gov.uk/government/publications/public-dialogue-on-trust-in-digital-identity-services/public-dialogue-on-trust-in-digital-identity-services-a-findings-report"
+  verification: title_only
+  publisher: "DSIT / Office for Digital Identities & Attributes"
+  title: "Public dialogue on trust in digital identity services: a findings report (updated 28 Feb 2024)"
+  sha256: 6651c5f14938f5e93cc941f715cc1376818e8ed68b47929ff084d24c30554d04
+  notes: "Local file is a browser print (24/06/2025) of the GOV.UK HTML publication; URL taken from the print header and returns HTTP 200. No PDF attachment on the page."
+
+- Name: 2024_UoCUKRI_Governance_Embryos_Research
+  filename: 2024_UoCUKRI_Governance_Embryos_Research.pdf
+  kind: pdf
+  source_url: "https://sciencewise.org.uk/wp-content/uploads/2024/04/StemCellBasedEmbryoModels_Report_Appendices.pdf"
+  verification: exact
+  publisher: "Hopkins Van Mil for Cambridge Reproduction (University of Cambridge), UKRI Sciencewise and BBSRC"
+  title: "Addressing the governance gap: A public dialogue on the governance of research involving stem cell-based embryo models, Full report (April 2024)"
+  sha256: 0c00e069c7ddf7a651f6be1914f75ac3ad524e30a4acdaa49f5d6053dbb7f70b
+  notes: "sciencewise.org.uk sits behind a Cloudflare challenge for curl; sha256 match confirmed via https://web.archive.org/web/2025id_/https://sciencewise.org.uk/wp-content/uploads/2024/04/StemCellBasedEmbryoModels_Report_Appendices.pdf"
+
+- Name: 2025_AICAM_AIforlocalgovernment
+  filename: 2025_AICAM_AIforlocalgovernment.pdf
+  kind: pdf
+  source_url: "https://www.ai.cam.ac.uk/assets/images/uploads/summary-report-public-dialogue-on-ai-in-local-government-v4-compressed.pdf"
+  verification: same_document
+  publisher: "ai@cam (University of Cambridge) with Hopkins Van Mil"
+  title: "Public dialogue on AI in local government: interim results, Summary Report (Dec 2025)"
+  sha256: 1b1ad10d0cf896992676703797c6f83d0e666851b8bb235b3ddce5b07de54381
+  notes: "Same 38 pages and first-page text; bytes differ (remote 3,924,693 bytes, modified 2026-01-06; local 4,076,579 bytes, modified 2025-11-26). The live file looks like a later re-export. Landing page: https://www.ai.cam.ac.uk/reports/public-dialogue-on-ai-in-local-government-interim-results/"
+
+- Name: 2025_ALI_Making_good
+  filename: 2025_ALI_Making_good.pdf
+  kind: pdf
+  source_url: "https://www.adalovelaceinstitute.org/wp-content/uploads/2025/03/Making-good-Ada-Lovelace-Institute-150725.pdf"
+  verification: exact
+  publisher: "Ada Lovelace Institute"
+  title: "Making good: Insights on AI and public good from diverse UK communities (March 2025)"
+  sha256: c5c6a122bafd35adae2bc7441778c3d5a4029587002c807a9e21fd226edc99a5
+  notes: "sha256 match. An alternative version at .../2025/06/BW1551_Making-Good-Public-Good-AI_02.pdf differs (705,120 bytes). Landing page: https://www.adalovelaceinstitute.org/report/ai-public-good/"
+
+- Name: 2025_AdaLovelaceInstituteATI_FeelAboutAI
+  filename: 2025_AdaLovelaceInstituteATI_FeelAboutAI.pdf
+  kind: html_print
+  source_url: "https://attitudestoai.uk/findings-2025"
+  verification: title_only
+  publisher: "Ada Lovelace Institute and The Alan Turing Institute"
+  title: "How do people feel about AI? (Wave two, 2025): web findings introduction"
+  sha256: 9d9c3331060f28431f22b981b4ab8bb150e9eb00cbb49dba481c9bdbd4a53f37
+  notes: "Local file is a single tall page (1357x10386 pt) printed from the attitudestoai.uk website, not the report PDF; the page returns HTTP 200 and contains the same opening text. The full 74-page report PDF is at https://attitudestoai.uk/assets/documents/How-do-people-feel-about-AI-2025-Ada-Lovelace-Institute.pdf (identical copy on turing.ac.uk)."
+
+- Name: 2025_AdaLovelaceInstitute_AIpublicservices
+  filename: 2025_AdaLovelaceInstitute_AIpublicservices.pdf
+  kind: html_print
+  source_url: "https://www.adalovelaceinstitute.org/policy-briefing/licence-to-build/"
+  verification: title_only
+  publisher: "Ada Lovelace Institute"
+  title: "Licence to build: Public attitudes to public sector AI (policy briefing, 24 June 2025)"
+  sha256: 5b0408ab3beb8087f1f82fd736dd084b765415f05beda6837bfd03044433056e
+  notes: "Local file is a 41-page browser print (25/06/2025) of the HTML page; URL taken from the print header. The publisher PDF (45 pages, same title) is at https://www.adalovelaceinstitute.org/wp-content/uploads/pdfs/31179/licence-to-build.pdf"
+
+- Name: 2025_HomeOffice_AIinpolicing
+  filename: 2025_HomeOffice_AIinpolicing.pdf
+  kind: pdf
+  source_url: "https://sciencewise.org.uk/wp-content/uploads/2025/07/HO-CoLab-AI-in-Policing-report-summary-Copy.pdf"
+  verification: exact
+  publisher: "Home Office with UKRI Sciencewise (Thinks Insight & Strategy)"
+  title: "A public dialogue on Artificial Intelligence in Policing: summary report (May 2025)"
+  sha256: e12fd7899b6567a05ac9c24870837844c7a2c0270565a5af2e52888cbb7bfe82
+  notes: "Cloudflare blocks direct curl; sha256 match confirmed via web.archive.org (id_ capture). The later .../2025/08/HO-CoLab-AI-in-Policing-report-summary.pdf differs slightly (677,434 bytes). Full report: .../2025/07/HO-CoLab-AI-in-Policing-Full-Report.pdf"
+
+- Name: 2025_RoyalCollegeRadiologists_AIinRadiology
+  filename: 2025_RoyalCollegeRadiologists_AIinRadiology.pdf
+  kind: pdf
+  source_url: "https://www.rcr.ac.uk/media/poelyzlz/rcr-reports-the-future-of-ai-in-healthcare-public-perceptions-of-ai-in-radiology.pdf"
+  verification: exact
+  publisher: "The Royal College of Radiologists (polling by J.L. Partners)"
+  title: "The Future of AI in Healthcare: Public perceptions of AI in Radiology (April 2025)"
+  sha256: 43f54780aea91e60fd4176f0e5dae1d923db0bff59916fc6d0224e71335d0142
+  notes: "sha256 match, 22 pages."
+
+- Name: 2025_SmartDataResearchUK_SmartDataResearch
+  filename: 2025_SmartDataResearchUK_SmartDataResearch.pdf
+  kind: pdf
+  source_url: "https://www.sdruk.ukri.org/wp-content/uploads/2025/05/SDR-UK-Public-Dialogue-report-2025-1.pdf"
+  verification: exact
+  publisher: "Smart Data Research UK (UKRI/ESRC) with Sciencewise (Thinks Insight & Strategy)"
+  title: "Smart Data Research UK Public Dialogue 2025"
+  sha256: b199e0249dbaaf836bdf202ce96beff5cbacde6eea307ae4a5d6e9accb5b3b44
+  notes: "sha256 match. The Sciencewise copy (.../2025/05/250325-SDRUK-Public-dialogue-report.pdf, 3,964,849 bytes via archive.org) is a different build."

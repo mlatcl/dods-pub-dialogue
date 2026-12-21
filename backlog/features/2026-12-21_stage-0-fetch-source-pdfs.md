@@ -1,0 +1,69 @@
+---
+id: "2026-12-21_stage-0-fetch-source-pdfs"
+title: "Stage 0: fetch the corpus PDFs from their original sources"
+status: "Proposed"
+priority: "Medium"
+created: "2026-12-21"
+last_updated: "2026-12-21"
+owner: "Neil Lawrence"
+github_issue: ""
+dependencies: []
+tags: ["access", "corpus", "reproducibility"]
+---
+
+# Task: Stage 0 — fetch the corpus PDFs from their original sources
+
+## Description
+
+The analysis starts at `01_chunk`, which reads `files/pdfs/`. That directory is gitignored, and nothing in the repo says where the 66 PDFs came from. Someone cloning the repository cannot reproduce the analysis.
+
+This task adds a stage 0 (`00_fetch`) that obtains the PDFs from their original publishers. It is an *access* stage in the Fynesse sense: it fetches bytes and records provenance. It does not clean, filter or interpret.
+
+Work already done (uncommitted until this task is picked up):
+
+- `_data/corpus/sources.yml` — one entry per corpus file: `source_url`, `kind` (`pdf` or `html_print`), `verification`, `publisher`, `title`, `sha256` of the copy the analysis ran on, and notes.
+- `scripts/fetch_pdfs.py` — standalone downloader. It reads `sources.yml`, downloads to `files/pdfs/`, falls back to the Internet Archive raw copy (`https://web.archive.org/web/2025id_/<url>`) when a publisher blocks plain downloads, retries on HTTP 429, and compares sha256 with the recorded hash.
+
+Verification state of the 66 entries (tested by fetching all of them into a scratch directory):
+
+| Category | Count | Meaning |
+|---|---|---|
+| `exact` | 39 | Downloaded bytes match the analysed copy |
+| `same_document` | 19 | Same report, but the publisher has re-exported the PDF, so bytes differ |
+| `title_only` | 8 | 7 browser prints of HTML pages plus the FSA GM report (matched by title) |
+
+## Acceptance Criteria
+
+- [ ] `00_fetch.md` referia stage exists, with `_data/00_fetch/parameters.yml`, reading `_data/corpus/sources.yml` and writing a fetch log (url used, bytes, sha256, hash-match status) to the stage output store.
+- [ ] A `@candidate` compute function in `_compute/` wraps the logic in `scripts/fetch_pdfs.py` (one implementation, two entry points).
+- [ ] `01_chunk` can run on a fresh clone after `00_fetch` without manual copying.
+- [ ] `html_print` entries are handled explicitly: either fetched with a headless browser print, or reported as needing manual capture. No silent skip.
+- [ ] `same_document` hash differences are reported but do not fail the stage; the downstream chunk stage records which sha256 it ran on, so results can be tied to a specific byte version.
+- [ ] `tests/test_configs_smoke.py` `STAGES` includes the new stage; README documents it.
+
+## Implementation Notes
+
+- Keep the stage in access: no text extraction, no filtering by technology or year.
+- Publisher sites behind Cloudflare return 403 or a JavaScript challenge to non-browser clients (Sciencewise, Academy of Medical Sciences). The Wayback fallback handles this, but a Wayback snapshot may not be byte-identical to the live file.
+- Link rot is the long-term risk. Consider depositing the exact analysed bytes (for example a Zenodo record) as a second fallback, subject to the publishers' licences. Many are government or Sciencewise documents under open licences; check each before depositing.
+- `sources.yml` is the only corpus file allowed through `.gitignore` apart from the metadata spreadsheets, because it is metadata about public documents, not the documents themselves.
+
+## Corpus-quality flags found while locating sources
+
+These are not fetch problems, but the source search exposed them. They should be settled in `tech_metadata.xlsx` before the next full run:
+
+- `2016_EA_Nanotechnology_and_Environment` is dated 2016 in the filename but the report is from 2006.
+- `2016_DECC_Nuclear_Disposal_Facilities` is the URSUS *evaluation* report, not the dialogue report itself.
+- `2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals` is the executive summary only; the Nuffield and FSA GM files are partial documents.
+- Several files are attitude surveys or trackers, not dialogues (for example the CDEI/DSIT tracker waves and `2019_BEIS_Attitudestoscience`).
+- Seven files are browser prints of web pages (`kind: html_print`), so the PDF layout reflects the print stylesheet, not a publisher-designed document.
+
+## Related
+
+- Fynesse tenet: access / assess / address separation (`.cursor/rules/project_tenet_access-assess-address.mdc`)
+- `scripts/build_documents_from_metadata.py` builds `_data/corpus/documents.yml` from `tech_metadata.xlsx`
+
+## Progress Updates
+
+### 2026-12-21
+Task created with Proposed status. `sources.yml` and `scripts/fetch_pdfs.py` written and tested against all 66 entries in a scratch directory: 58 fetched on the first pass, 7 `html_print` skipped, and one transient HTTP 429 (Bristows), which now retries and succeeds.

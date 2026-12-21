@@ -29,6 +29,7 @@ _data/corpus/*
 !_data/corpus/constants.yml
 !_data/corpus/documents.example.yml
 !_data/corpus/pipeline.yml
+!_data/corpus/sources.yml
 !_data/corpus/tech_metadata.xlsx
 !_data/corpus/tech_metadata_data_split.xlsx
 
@@ -43,3 +44,6 @@ _data/corpus/*
 ~$*
 *~
 *.textClipping
+
+# Scratch from source-URL search
+.url_search/
