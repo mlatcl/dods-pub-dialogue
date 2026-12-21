@@ -1,7 +1,7 @@
 ---
 id: "2026-12-21_cip0001-mixed-corpus-chunking"
 title: "Check that 01_chunk and later stages handle a mixed PDF and markdown corpus"
-status: "Ready"
+status: "Completed"
 priority: "High"
 created: "2026-12-21"
 last_updated: "2026-12-21"
@@ -20,9 +20,9 @@ Run segmentation (`pub_dialogue.v1`, `body_chunks`) over the seven markdown docu
 
 ## Acceptance Criteria
 
-- [ ] Each of the seven yields chunks with unique `unit_id`s and the same fields as the PDF chunks.
-- [ ] A grep and read of `_compute/` and the stage configs lists every use of page position, and each is shown to tolerate absence.
-- [ ] A test covers segmentation of one markdown fixture through `lynguine.access.documents.segment`.
+- [x] Each of the seven yields chunks with unique `unit_id`s and the same fields as the PDF chunks.
+- [x] A grep and read of `_compute/` and the stage configs lists every use of page position, and each is shown to tolerate absence.
+- [x] A test covers segmentation of one markdown fixture through `lynguine.access.documents.segment`.
 
 ## Related
 
@@ -33,3 +33,6 @@ Run segmentation (`pub_dialogue.v1`, `body_chunks`) over the seven markdown docu
 
 ### 2026-12-21
 Task created from accepted CIP-0001 with Ready status.
+
+### 2026-12-21
+Implemented on branch `cip0001-html-ingestion`; see the CIP for the measured comparison. Status set to Completed pending user validation.

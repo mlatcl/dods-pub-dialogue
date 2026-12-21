@@ -1,7 +1,7 @@
 ---
 id: "2026-12-21_cip0001-sources-and-catalog-for-html"
 title: "Switch the seven web-published documents to `kind: html` in sources.yml and the document catalog"
-status: "Ready"
+status: "Completed"
 priority: "High"
 created: "2026-12-21"
 last_updated: "2026-12-21"
@@ -20,10 +20,10 @@ Change the seven `html_print` entries in `_data/corpus/sources.yml` to `kind: ht
 
 ## Acceptance Criteria
 
-- [ ] The seven entries are `kind: html` with `retrieved` and hashes filled in.
-- [ ] `documents.yml` and `documents.example.yml` list the seven with `reader: markdown`; the other 59 are unchanged.
-- [ ] `doc_id` is identical to the previous value for all 66 documents.
-- [ ] `files_glob` in `constants.yml` covers the html directory, or the catalog is shown not to depend on it.
+- [x] The seven entries are `kind: html` with `retrieved` and hashes filled in.
+- [x] `documents.yml` and `documents.example.yml` list the seven with `reader: markdown`; the other 59 are unchanged.
+- [x] `doc_id` is identical to the previous value for all 66 documents.
+- [x] `files_glob` in `constants.yml` is shown to be unused by any stage, so it needs no change.
 
 ## Related
 
@@ -34,3 +34,6 @@ Change the seven `html_print` entries in `_data/corpus/sources.yml` to `kind: ht
 
 ### 2026-12-21
 Task created from accepted CIP-0001 with Ready status.
+
+### 2026-12-21
+Implemented on branch `cip0001-html-ingestion`; see the CIP for the measured comparison. Status set to Completed pending user validation.

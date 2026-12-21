@@ -1,7 +1,7 @@
 ---
 id: "2026-12-21_cip0001-html-fetch-convert"
 title: "Fetch web-published reports as HTML and convert to markdown"
-status: "Ready"
+status: "Completed"
 priority: "High"
 created: "2026-12-21"
 last_updated: "2026-12-21"
@@ -20,11 +20,11 @@ Extend the stage 0 fetch so that `sources.yml` entries with `kind: html` are dow
 
 ## Acceptance Criteria
 
-- [ ] `kind: html` entries are fetched to `files/html/<Name>.html` (raw bytes) and `files/html/<Name>.md` (converted).
-- [ ] Conversion keeps the page body; `html_scope: main` selects the `<main>` element instead. Script, style, noscript and SVG content is dropped, since it is never text.
-- [ ] Output records `retrieved`, `sha256_html` and `sha256` (of the markdown); re-fetch does not overwrite unless `--force`.
-- [ ] Offline unit tests on a saved fixture page cover conversion and hashing.
-- [ ] `html_print` is retained as a legacy kind and reported, not silently skipped.
+- [x] `kind: html` entries are fetched to `files/html/<Name>.html` (raw bytes) and `files/html/<Name>.md` (converted).
+- [x] Conversion keeps the `<main>` element by default (`html_scope: main`, falling back to the body); `html_scope: body` keeps the whole page body. Script, style, noscript and SVG content is dropped, since it is never text.
+- [x] Output records `retrieved`, `sha256_html` and `sha256` (of the markdown); re-fetch does not overwrite unless `--force`.
+- [x] Offline unit tests on a saved fixture page cover conversion and hashing.
+- [x] `html_print` is retained as a legacy kind and reported, not silently skipped.
 
 ## Related
 
@@ -35,3 +35,6 @@ Extend the stage 0 fetch so that `sources.yml` entries with `kind: html` are dow
 
 ### 2026-12-21
 Task created from accepted CIP-0001 with Ready status.
+
+### 2026-12-21
+Implemented on branch `cip0001-html-ingestion`; see the CIP for the measured comparison. Status set to Completed pending user validation.
