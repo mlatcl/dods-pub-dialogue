@@ -644,18 +644,15 @@
   notes: "sha256 match. An alternative version at .../2025/06/BW1551_Making-Good-Public-Good-AI_02.pdf differs (705,120 bytes). Landing page: https://www.adalovelaceinstitute.org/report/ai-public-good/"
 
 - Name: 2025_AdaLovelaceInstituteATI_FeelAboutAI
-  filename: html/2025_AdaLovelaceInstituteATI_FeelAboutAI.md
-  kind: html
-  html_scope: main
-  source_url: "https://attitudestoai.uk/findings-2025"
-  verification: html_source
+  filename: 2025_AdaLovelaceInstituteATI_FeelAboutAI.pdf
+  kind: pdf
+  source_url: "https://attitudestoai.uk/assets/documents/How-do-people-feel-about-AI-2025-Ada-Lovelace-Institute.pdf"
+  verification: title_only
   publisher: "Ada Lovelace Institute and The Alan Turing Institute"
-  title: "How do people feel about AI? (Wave two, 2025): web findings introduction"
+  title: "How do people feel about AI? Wave two of a nationally representative survey of UK attitudes to AI (March 2025)"
+  sha256: 505a377a2881ee71ab4bae47fdd9e51a67135dc15763bd94fadcc3e54a2718c7
   sha256_print: 9d9c3331060f28431f22b981b4ab8bb150e9eb00cbb49dba481c9bdbd4a53f37
-  notes: "Switched to the HTML page itself on 2026-12-21 (CIP-0001); sha256_print is the browser print the earlier analysis used. Earlier note: Local file is a single tall page (1357x10386 pt) printed from the attitudestoai.uk website, not the report PDF; the page returns HTTP 200 and contains the same opening text. The full 74-page report PDF is at https://attitudestoai.uk/assets/documents/How-do-people-feel-about-AI-2025-Ada-Lovelace-Institute.pdf (identical copy on turing.ac.uk)."
-  retrieved: "2026-12-21"
-  sha256_html: 1fddec8f5121b50cda6e4c7d73e453a262253b513467dc7498980edf871a9870
-  sha256: 40499f536ed18fabd3f05dbdaaaade751b2a84bd719fa2a3be80ecf4d7164d4c
+  notes: "Switched to the full 74-page report PDF on 2026-12-21 (CIP-0001; 1,947,261 bytes, identical copy on turing.ac.uk). The web page https://attitudestoai.uk/findings-2025 is only an introduction (about 2,300 words) with five child pages; sha256_print is the browser print of that introduction which the earlier analysis used, so results from before this date saw a truncated text."
 
 - Name: 2025_AdaLovelaceInstitute_AIpublicservices
   filename: html/2025_AdaLovelaceInstitute_AIpublicservices.md

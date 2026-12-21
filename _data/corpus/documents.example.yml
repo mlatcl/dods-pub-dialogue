@@ -542,8 +542,8 @@
 
 - Name: 2025_AdaLovelaceInstituteATI_FeelAboutAI
   title: 2025_AdaLovelaceInstituteATI_FeelAboutAI
-  filename: html/2025_AdaLovelaceInstituteATI_FeelAboutAI.md
-  reader: markdown
+  filename: pdfs/2025_AdaLovelaceInstituteATI_FeelAboutAI.pdf
+  reader: pdf
   strategy: pub_dialogue.v1
   year: 2025
   technology: AI
