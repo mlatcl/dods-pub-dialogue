@@ -224,6 +224,53 @@ def local_file(
     return ""
 
 
+_PDF_DATE = re.compile(r"D:(\d{4})(\d{2})?(\d{2})?")
+_HTML_DATE = re.compile(
+    r'(?:datePublished"?\s*[:=]\s*"?|article:published_time"\s+content="|<time[^>]*datetime=")(\d{4}-\d{2}-\d{2})'
+)
+
+
+def year_hint(
+    entry: Mapping[str, Any], files_root: Path, *, pdf_dir: Path | None = None
+) -> str:
+    """A date the downloaded file gives for itself, to check the recorded year.
+
+    Access only: it reports what the file says and decides nothing. For a PDF
+    it is the creation date in the document info; for a web page the
+    published date in its markup, when there is one. Returns e.g.
+    ``"2007-06-25 (PDF created)"``, or ``""`` when the file is absent or
+    carries no date. A creation date is often later than the publication
+    date, so it is a hint to compare with ``year``, not a replacement.
+    """
+    local = local_file(entry, files_root, pdf_dir=pdf_dir)
+    if not local:
+        return ""
+    path = files_root / local
+    if path.suffix.lower() == ".pdf":
+        try:
+            import pymupdf as fitz  # type: ignore
+        except ImportError:  # older PyMuPDF
+            try:
+                import fitz  # type: ignore
+            except ImportError:
+                return ""
+        try:
+            with fitz.open(path) as doc:
+                raw = (doc.metadata or {}).get("creationDate") or ""
+        except Exception:
+            return ""
+        match = _PDF_DATE.match(raw)
+        if not match:
+            return ""
+        year, month, day = match.groups()
+        date = "-".join(part for part in (year, month, day) if part)
+        return f"{date} (PDF created)"
+    if path.suffix.lower() == ".html":
+        match = _HTML_DATE.search(path.read_text(errors="ignore"))
+        return f"{match.group(1)} (page published)" if match else ""
+    return ""
+
+
 def fetch_html_entry(entry: Mapping[str, Any], files_root: Path, force: bool = False) -> dict[str, Any]:
     """Fetch and convert one ``kind: html`` entry under ``files_root``."""
     markdown_path = files_root / entry["filename"]

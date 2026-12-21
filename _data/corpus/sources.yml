@@ -151,7 +151,7 @@
   publisher: "Environment Agency (with Demos)"
   title: "A people's inquiry on nanotechnology and the environment (Science Report SCHO0607BMUJ-E-P)"
   sha256: 6d6e5e8ae403b27d3313245075a35c768dcb4db306ebcd08b85f1e0c37f5c96a
-  notes: "Filename year 2016 is wrong: report is dated June 2006 (PDF created 2007, GOV.UK page dated 2009). The filename is kept as the identifier (doc_id); the metadata year is corrected to 2006 in tech_metadata*.xlsx and documents.yml."
+  notes: "Filename year 2016 is wrong: report is dated June 2006 (PDF created 2007, GOV.UK page dated 2009). The filename is kept as the identifier (doc_id); the metadata year is corrected to 2006 in corpus_metadata.yml and documents.yml."
 
 - Name: 2016_IpsosMORI_datascienceingovernment
   filename: 2016_IpsosMORI_datascienceingovernment.pdf

@@ -2,4 +2,5 @@
   min_phrases_per_report: "20,50,100"
   relative_prominence_fractions: "0.25,0.5,0.75"
   min_reports_per_tech: 3
-  data_split_metadata: tech_metadata_data_split.xlsx
+  technology_field: technology
+  data_split_technology_field: technology_data_split

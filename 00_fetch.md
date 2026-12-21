@@ -9,7 +9,7 @@ permalink: /00_fetch/
 # ------
 #   parameters    _data/00_fetch/parameters.yml
 #   input         _data/corpus/sources.yml        (one row per corpus file)
-#   output        _data/corpus/fetch_log.yml      (what Fetch did, per file)
+#   output        _data/corpus/corpus_metadata.yml (year, technology; what Fetch did)
 #
 # Access only (Fynesse): fetches bytes and records provenance. No cleaning,
 # filtering or interpretation. PDFs are saved to files/pdfs/; web pages
@@ -54,12 +54,16 @@ input:
 
 output:
   type: yaml
-  filename: fetch_log.yml
+  filename: corpus_metadata.yml
   directory: _data/corpus
   index: Name
   strict_columns: false
   columns:
     - Name
+    - year
+    - technology
+    - technology_data_split
+    - year_hint
     - filename
     - kind
     - status
@@ -80,7 +84,13 @@ viewer:
       **Access.** `_data/corpus/sources.yml` lists the original URL of each of
       the 66 corpus files, with the sha256 of the copy the analysis ran on.
       **Fetch** saves the file under `files/` and records what happened in
-      `_data/corpus/fetch_log.yml`.
+      `_data/corpus/corpus_metadata.yml`, the same file that holds each
+      document's `year`, `technology` and `technology_data_split`. Check those
+      three against the document here; **Year per file** shows the date the
+      file itself carries (PDF creation date or page publication date) so a
+      wrong filename year is visible. It is a hint, not a decision: the
+      `year` you set is the one the analysis uses. The `Name` stays the
+      identifier whatever the year.
 
       **Assess.** None here beyond comparing hashes. `hash_status` is
       `identical`, `differs` (publishers re-export PDFs and edit pages, so
@@ -117,6 +127,7 @@ review:
         field:
           - local_file
           - fetched
+          - year_hint
         refresh: true
         row_args:
           filename: filename
@@ -145,6 +156,7 @@ review:
           - note
           - local_file
           - fetched
+          - year_hint
           - refresh
         refresh: true
         row_args:
@@ -163,6 +175,50 @@ review:
     args:
       description: Refresh (re-download although present)
 
+  - type: BoundedIntText
+    field: year
+    args:
+      description: Year
+      min: 1900
+      max: 2100
+  - type: Text
+    field: year_hint
+    args:
+      description: "Year per file (recomputed; do not edit)"
+  - type: Dropdown
+    field: technology
+    args:
+      description: Technology
+      options:
+        - AI
+        - Carbon capture
+        - Drones
+        - GM
+        - Gene editing
+        - Genetic technology
+        - Geoengineering
+        - Nanotechnology
+        - Neuraltech
+        - Nuclear
+        - Quantum
+  - type: Dropdown
+    field: technology_data_split
+    args:
+      description: Technology (data split)
+      options:
+        - AI
+        - Data
+        - Carbon capture
+        - Drones
+        - GM
+        - Gene editing
+        - Genetic technology
+        - Geoengineering
+        - Nanotechnology
+        - Neuraltech
+        - Nuclear
+        - Quantum
+
   - type: SaveButton
 ---
 
@@ -170,4 +226,5 @@ review:
 
 Access. Fetch the 66 corpus files from their original publishers into
 `files/`, converting the seven web-published reports to markdown. Logs to
-`_data/corpus/fetch_log.yml`.
+`_data/corpus/corpus_metadata.yml`, which also holds the editable year and
+technology of each document.

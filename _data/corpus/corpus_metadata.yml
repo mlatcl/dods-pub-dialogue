@@ -1,0 +1,335 @@
+# Editable per-document corpus metadata, written by stage 00_fetch (replaces
+# tech_metadata.xlsx and tech_metadata_data_split.xlsx). The Name is the identifier;
+# doc_id is <Name>.pdf throughout. technology_data_split is the AI/Data relabelling
+# used by the data-split sensitivity analysis. year_hint, status, sha256_fetched etc.
+# are added by Fetch and are read-only context.
+
+- Name: 2004_RoyalSociety_Nanotechnology
+  year: 2004
+  technology: Nanotechnology
+  technology_data_split: Nanotechnology
+
+- Name: 2007_Demos_Nanodialoguespdf
+  year: 2007
+  technology: Nanotechnology
+  technology_data_split: Nanotechnology
+
+- Name: 2007_HFEA_Hybrid_Chimera_Embryos
+  year: 2007
+  technology: Genetic technology
+  technology_data_split: Genetic technology
+
+- Name: 2008_MRCBBSRCSciencewise_Stem_Cell_Dialogue
+  year: 2008
+  technology: Genetic technology
+  technology_data_split: Genetic technology
+
+- Name: 2009_BERR_Industrial_Biotechnology
+  year: 2009
+  technology: GM
+  technology_data_split: GM
+
+- Name: 2009_FSA_GM_Food
+  year: 2009
+  technology: GM
+  technology_data_split: GM
+
+- Name: 2010_BBSRC_SynBio
+  year: 2010
+  technology: Genetic technology
+  technology_data_split: Genetic technology
+
+- Name: 2010_Ipsos_MORI_Geoengineering
+  year: 2010
+  technology: Geoengineering
+  technology_data_split: Geoengineering
+
+- Name: 2015_DEFRA_Nanotechnologies
+  year: 2015
+  technology: Nanotechnology
+  technology_data_split: Nanotechnology
+
+- Name: 2015_NRWONREA_Nuclear_Power_Station_Design
+  year: 2015
+  technology: Nuclear
+  technology_data_split: Nuclear
+
+- Name: 2016_DECC_Nuclear_Disposal_Facilities
+  year: 2016
+  technology: Nuclear
+  technology_data_split: Nuclear
+
+- Name: 2016_DfTMoD_Drones
+  year: 2016
+  technology: Drones
+  technology_data_split: Drones
+
+- Name: 2016_EA_Nanotechnology_and_Environment
+  year: 2006
+  technology: Nanotechnology
+  technology_data_split: Nanotechnology
+
+- Name: 2017_RoyalSociety_Genetic_Technologies
+  year: 2017
+  technology: Gene editing
+  technology_data_split: Gene editing
+
+- Name: 2018_EPSRC_Quantum_Technologies
+  year: 2018
+  technology: Quantum
+  technology_data_split: Quantum
+
+- Name: 2019_GenomicsEngland_Genomic_Medicine
+  year: 2019
+  technology: Genetic technology
+  technology_data_split: Genetic technology
+
+- Name: 2019_RoyalSociety_Neural_Interfacespdf
+  year: 2019
+  technology: Neuraltech
+  technology_data_split: Neuraltech
+
+- Name: 2021_BEIS_Advanced_Nuclear_Technologies
+  year: 2021
+  technology: Nuclear
+  technology_data_split: Nuclear
+
+- Name: 2021_BEIS_Carbon_Capture_Storage
+  year: 2021
+  technology: Carbon capture
+  technology_data_split: Carbon capture
+
+- Name: 2021_GenomicsEngland_newborn_genome_sequencing
+  year: 2021
+  technology: Genetic technology
+  technology_data_split: Genetic technology
+
+- Name: 2021_ORION_Genome_Editing
+  year: 2021
+  technology: Gene editing
+  technology_data_split: Gene editing
+
+- Name: 2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals
+  year: 2022
+  technology: Gene editing
+  technology_data_split: Gene editing
+
+- Name: 2022_Wellcome_Genome_Editing_Human_Embryos
+  year: 2022
+  technology: Gene editing
+  technology_data_split: Gene editing
+
+- Name: 2023_HDBI_Embryos_in_Research
+  year: 2023
+  technology: Genetic technology
+  technology_data_split: Genetic technology
+
+- Name: 2024_UoCUKRI_Governance_Embryos_Research
+  year: 2024
+  technology: Genetic technology
+  technology_data_split: Genetic technology
+
+- Name: 2015_ESRCHvM_privatesectordata
+  year: 2015
+  technology: AI
+  technology_data_split: Data
+
+- Name: 2016_IpsosMORI_datascienceingovernment
+  year: 2016
+  technology: AI
+  technology_data_split: Data
+
+- Name: 2017_ConnectedHealthCities_JuriesReport
+  year: 2017
+  technology: AI
+  technology_data_split: Data
+
+- Name: 2017_IpsosMORIRoyalSociety_DigitalNativesML
+  year: 2017
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2017_IpsosMORIRoyalSociety_PublicViewsML
+  year: 2017
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2018_Bristows_Publicperceptiontrust
+  year: 2018
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2018_DfT_futureroads
+  year: 2018
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2018_IpsosMORIAMS_datadriventechandpatients
+  year: 2018
+  technology: AI
+  technology_data_split: Data
+
+- Name: 2018_RSADeepMind_RealPublicEngagement
+  year: 2018
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2019_BEIS_Attitudestoscience
+  year: 2019
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2020_Doteveryone_DigitalAttitudesReport
+  year: 2020
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2021_AdaLovelaceInstitute_biometricscouncil
+  year: 2021
+  technology: AI
+  technology_data_split: Data
+
+- Name: 2021_GeospatialCommission_locationdataethics
+  year: 2021
+  technology: AI
+  technology_data_split: Data
+
+- Name: 2022_AdaLovelaceInstitute_datainpandemics
+  year: 2022
+  technology: AI
+  technology_data_split: Data
+
+- Name: 2022_BEIS_AttitudesTracker
+  year: 2022
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2022_BritainThinksCDEI_AIGovernance
+  year: 2022
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2022_CDEI_TrackerWave1
+  year: 2022
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2022_CDEI_trackerwave2
+  year: 2022
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2022_NHSAILab_datastewardshipdialogue
+  year: 2022
+  technology: AI
+  technology_data_split: Data
+
+- Name: 2022_NHSHRA_thinkethics
+  year: 2022
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2023_AdaLovelaceInstitute_ICObiometricsapproach
+  year: 2023
+  technology: AI
+  technology_data_split: Data
+
+- Name: 2023_AdaLovelaceInstituteATI_feelaboutAI
+  year: 2023
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2023_CliffordMilltown_ResponsibleAI
+  year: 2023
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2023_DSITCDEI_Trackerwave3
+  year: 2023
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2023_DSITThinks_PerceptionsFoundationModels
+  year: 2023
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2023_IpsosMORI_AttitudestoAI
+  year: 2023
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2023_NHSAILabSciencewise_datastewardshipevalution
+  year: 2023
+  technology: AI
+  technology_data_split: Data
+
+- Name: 2023_ONS_AwarenessAndExpectations
+  year: 2023
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2023_ONS_UptakeAndSentiment
+  year: 2023
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2023_PublicFirst_PublicThinks
+  year: 2023
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2024_AICAM_missionsgovernment
+  year: 2024
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2024_ConnectedByData_PeoplesPanel
+  year: 2024
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2024_DSIT_digitalidentity
+  year: 2024
+  technology: AI
+  technology_data_split: Data
+
+- Name: 2024_DSITCDEI_TrackerWave4
+  year: 2024
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2025_AdaLovelaceInstitute_AIpublicservices
+  year: 2025
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2025_AdaLovelaceInstituteATI_FeelAboutAI
+  year: 2025
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2025_ALI_Making_good
+  year: 2025
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2025_RoyalCollegeRadiologists_AIinRadiology
+  year: 2025
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2025_SmartDataResearchUK_SmartDataResearch
+  year: 2025
+  technology: AI
+  technology_data_split: Data
+
+- Name: 2025_AICAM_AIforlocalgovernment
+  year: 2025
+  technology: AI
+  technology_data_split: AI
+
+- Name: 2025_HomeOffice_AIinpolicing
+  year: 2025
+  technology: AI
+  technology_data_split: AI

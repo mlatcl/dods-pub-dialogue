@@ -1,59 +1,20 @@
 #!/usr/bin/env python3
-"""Build _data/corpus/documents.yml from tech_metadata.xlsx and sources.yml.
+"""Build _data/corpus/documents.yml from corpus_metadata.yml and sources.yml.
 
-The spreadsheet gives each document's filename, technology and year. Documents
+``corpus_metadata.yml`` (edited on the 00_fetch page) gives each document's
+Name, technology and year; ``doc_id`` is ``<Name>.pdf``. Documents
 whose ``sources.yml`` entry has ``kind: html`` (CIP-0001) are read from the
 converted markdown instead of a PDF, so they get that entry's ``filename`` and
-``reader: markdown``. Their ``doc_id`` is still the spreadsheet filename, so
-joins on ``doc_id`` are unchanged.
+``reader: markdown``. Their ``doc_id`` is still ``<Name>.pdf``, so joins on
+``doc_id`` are unchanged.
 """
 
 from __future__ import annotations
 
 import argparse
-import re
 from pathlib import Path
-from zipfile import ZipFile
-from xml.etree import ElementTree as ET
 
 import yaml
-
-NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-
-
-def read_xlsx_rows(path: Path):
-    with ZipFile(path) as z:
-        ss = ET.fromstring(z.read("xl/sharedStrings.xml"))
-        strings = []
-        for si in ss.findall("m:si", NS):
-            texts = [
-                t.text or ""
-                for t in si.iter(
-                    "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t"
-                )
-            ]
-            strings.append("".join(texts))
-        sheet = ET.fromstring(z.read("xl/worksheets/sheet1.xml"))
-
-    def cell_val(c):
-        t = c.attrib.get("t")
-        v = c.find("m:v", NS)
-        if v is None or v.text is None:
-            return None
-        if t == "s":
-            return strings[int(v.text)]
-        return v.text
-
-    rows = []
-    for row in sheet.findall("m:sheetData/m:row", NS):
-        vals = {}
-        for c in row.findall("m:c", NS):
-            ref = c.attrib["r"]
-            col = re.match(r"[A-Z]+", ref).group(0)
-            vals[col] = cell_val(c)
-        if vals:
-            rows.append(vals)
-    return rows
 
 
 def load_sources(path: Path) -> dict[str, dict]:
@@ -76,7 +37,7 @@ def main() -> None:
     ap.add_argument(
         "--metadata",
         type=Path,
-        default=Path("_data/corpus/tech_metadata.xlsx"),
+        default=Path("_data/corpus/corpus_metadata.yml"),
     )
     ap.add_argument(
         "--out",
@@ -92,26 +53,18 @@ def main() -> None:
     args = ap.parse_args()
 
     sources = load_sources(args.sources)
-    rows = read_xlsx_rows(args.metadata)
-    header = rows[0]
-    inv = {str(v).strip().lower(): k for k, v in header.items() if v}
-    fn_col = inv["filename"]
-    tech_col = inv["technology"]
-    year_col = inv["year"]
+    rows = yaml.safe_load(args.metadata.read_text())
 
     lines = [
-        "# Generated from tech_metadata.xlsx. filename relative to files/.",
+        "# Generated from corpus_metadata.yml. filename relative to files/.",
         "",
     ]
     n = 0
-    for r in rows[1:]:
-        fn = r.get(fn_col)
-        if not fn:
-            continue
-        name = Path(str(fn)).stem
-        year = r.get(year_col)
-        year_i = int(float(year)) if year is not None else None
-        tech = r.get(tech_col)
+    for r in rows:
+        name = r["Name"]
+        fn = f"{name}.pdf"
+        year_i = int(r["year"]) if r.get("year") is not None else None
+        tech = r.get("technology")
         location, reader = document_location(name, sources)
         lines.extend(
             [

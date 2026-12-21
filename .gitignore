@@ -32,8 +32,7 @@ _data/corpus/*
 !_data/corpus/documents.example.yml
 !_data/corpus/pipeline.yml
 !_data/corpus/sources.yml
-!_data/corpus/tech_metadata.xlsx
-!_data/corpus/tech_metadata_data_split.xlsx
+!_data/corpus/corpus_metadata.yml
 
 # Per-stage caches
 **/_chunk_cache.yml.gz

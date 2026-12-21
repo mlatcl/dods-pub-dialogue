@@ -89,13 +89,14 @@ review:
         refresh: true
         args:
           assignments_path: _data/corpus/cluster_assignments.parquet
-          metadata_path: _data/corpus/tech_metadata.xlsx
-          data_split_path: _data/corpus/tech_metadata_data_split.xlsx
+          metadata_path: _data/corpus/corpus_metadata.yml
           output_path: _data/corpus/corpus_sensitivity.yml
         row_args:
           min_phrases_per_report: min_phrases_per_report
           relative_prominence_fractions: relative_prominence_fractions
           min_reports_per_tech: min_reports_per_tech
+          technology_field: technology_field
+          data_split_technology_field: data_split_technology_field
   - type: ReloadButton
     field: reload_corpus_sensitivity
     args:

@@ -134,10 +134,10 @@ def test_presence_greys_fetch_unless_refresh(tmp_path):
     from _compute import source_presence
 
     args = dict(filename="a.pdf", kind="pdf", root=str(tmp_path))
-    assert source_presence(**args, refresh=None) == {"local_file": "", "fetched": ""}
+    assert source_presence(**args, refresh=None) == {"local_file": "", "fetched": "", "year_hint": ""}
     (tmp_path / "pdfs").mkdir()
     (tmp_path / "pdfs/a.pdf").write_bytes(b"%PDF")
-    assert source_presence(**args, refresh=None) == {"local_file": "pdfs/a.pdf", "fetched": "yes"}
+    assert source_presence(**args, refresh=None) == {"local_file": "pdfs/a.pdf", "fetched": "yes", "year_hint": ""}
     assert source_presence(**args, refresh=True)["fetched"] == ""
     (tmp_path / "html").mkdir()
     (tmp_path / "html/x.md").write_text("md")
@@ -145,6 +145,36 @@ def test_presence_greys_fetch_unless_refresh(tmp_path):
     assert source_presence(**html)["local_file"] == ""
     (tmp_path / "html/x.html").write_bytes(FIXTURE)
     assert source_presence(**html)["local_file"] == "html/x.html"
+
+
+def test_year_hint_reads_the_file_not_the_filename(tmp_path):
+    import fitz
+
+    entry = {"Name": "a", "filename": "a.pdf", "kind": "pdf"}
+    assert fetch_sources.year_hint(entry, tmp_path) == ""
+    (tmp_path / "pdfs").mkdir()
+    doc = fitz.open()
+    doc.new_page()
+    doc.set_metadata({"creationDate": "D:20070315120000"})
+    doc.save(tmp_path / "pdfs/a.pdf")
+    assert fetch_sources.year_hint(entry, tmp_path) == "2007-03-15 (PDF created)"
+    page = b'<html><head><meta property="article:published_time" content="2009-05-01T00:00:00Z"></head></html>'
+    (tmp_path / "html").mkdir()
+    (tmp_path / "html/x.md").write_text("md")
+    (tmp_path / "html/x.html").write_bytes(page)
+    html = {"Name": "x", "filename": "html/x.md", "kind": "html"}
+    assert fetch_sources.year_hint(html, tmp_path) == "2009-05-01 (page published)"
+
+
+def test_corpus_metadata_covers_every_source_once():
+    meta = yaml.safe_load((ROOT / "_data/corpus/corpus_metadata.yml").read_text())
+    sources = yaml.safe_load((ROOT / "_data/corpus/sources.yml").read_text())
+    names = [m["Name"] for m in meta]
+    assert len(names) == len(set(names)) == 66
+    assert set(names) == {s["Name"] for s in sources}
+    assert all(isinstance(m["year"], int) and m["technology"] for m in meta)
+    by_name = {m["Name"]: m for m in meta}
+    assert by_name["2016_EA_Nanotechnology_and_Environment"]["year"] == 2006
 
 
 def test_command_line_wrapper_dry_run(tmp_path, capsys):

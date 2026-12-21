@@ -6,7 +6,7 @@
 
 This note restates the write-up Methods as referia stages. Estimators follow
 the paper text. Prompts and the tech roster are taken from prior study
-*assets* (`tech_metadata.xlsx`, A/B/C prompts); analysis code is rewritten
+*assets* (`corpus_metadata.yml`, A/B/C prompts); analysis code is rewritten
 here, not ported from `pub-dialogue` Python.
 
 | Column | Meaning |
@@ -21,7 +21,7 @@ here, not ported from `pub-dialogue` Python.
 
 | Write-up | This stage | Grain target |
 |----------|------------|--------------|
-| 66 UK dialogue PDFs; 11 technology categories from metadata | `01_chunk` + `documents.yml` / `tech_metadata.xlsx` | 66 reports; AI 41, … |
+| 66 UK dialogue PDFs; 11 technology categories from metadata | `01_chunk` + `documents.yml` / `corpus_metadata.yml` | 66 reports; AI 41, … |
 | Paragraph chunks; split/repack >500 words; drop <40 words / <80 chars; sparse sentence fallback | `01_chunk` (`document_segment`, `pub_dialogue.v1`) | 10,047 chunks; 47.6% AI |
 
 ---

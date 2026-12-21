@@ -5,6 +5,10 @@ also calls, so the stage and the command line share one implementation. These
 wrappers own the Specs and the coercion of store values (an unpopulated
 ``str`` column arrives as ``None`` or ``NaN``).
 
+``year_hint`` is what the file says about its own date (PDF creation date or
+page published date), shown beside the editable ``year`` so a wrong year can
+be caught when the file is fetched.
+
 ``fetched`` is ``"yes"`` when the file is on disk and the row is not marked
 for refresh. It is the Fetch button's target, so a present file greys the
 button and Fetch all skips it; ticking ``refresh`` clears it.
@@ -44,7 +48,7 @@ def _entry(filename, source_url, kind, html_scope, sha256, sha256_html, verifica
     "source_presence",
     Spec(
         inputs={"filename": "str", "kind": "str", "root": "str", "refresh": "bool"},
-        outputs={"local_file": "str", "fetched": "str"},
+        outputs={"local_file": "str", "fetched": "str", "year_hint": "str"},
         effect="read-io",
     ),
     note="Which corpus files are already on disk; no network.",
@@ -55,7 +59,11 @@ def source_presence(
     """Return the local copy (relative to ``root``) and whether Fetch is done."""
     entry = {"filename": clean_str(filename), "kind": clean_str(kind, "pdf")}
     local = source_fetch.local_file(entry, Path(clean_str(root, "files")))
-    return {"local_file": local, "fetched": "yes" if local and not _flag(refresh) else ""}
+    return {
+        "local_file": local,
+        "fetched": "yes" if local and not _flag(refresh) else "",
+        "year_hint": source_fetch.year_hint(entry, Path(clean_str(root, "files"))),
+    }
 
 
 @candidate(
@@ -82,6 +90,7 @@ def source_presence(
             "note": "str",
             "local_file": "str",
             "fetched": "str",
+            "year_hint": "str",
             "refresh": "bool",
         },
         effect="external",
@@ -118,5 +127,6 @@ def fetch_source(
         "note": result["note"],
         "local_file": local,
         "fetched": "yes" if local else "",
+        "year_hint": source_fetch.year_hint(entry, files_root),
         "refresh": False,
     }
