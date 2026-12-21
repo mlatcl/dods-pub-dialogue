@@ -90,7 +90,9 @@ def test_fetch_source_pdf_reports_hash_status(tmp_path, monkeypatch):
     result = fetch_sources.fetch_source(entry, tmp_path)
     assert (tmp_path / "pdfs/a.pdf").read_bytes() == data
     assert result["status"] == "fetched" and result["hash_status"] == "identical"
-    assert fetch_sources.fetch_source(entry, tmp_path)["status"] == "present"
+    present = fetch_sources.fetch_source(entry, tmp_path)
+    assert present["status"] == "present" and present["hash_status"] == "identical"
+    assert present["bytes"] == len(data)
     changed = dict(entry, sha256="0" * 64)
     forced = fetch_sources.fetch_source(changed, tmp_path, force=True)
     assert forced["hash_status"] == "differs"
@@ -118,12 +120,31 @@ def test_candidate_wraps_the_library_and_coerces_missing_values(tmp_path, monkey
     out = fetch_source(
         filename="html/x.md", source_url="https://example.org/x", kind="html",
         html_scope=float("nan"), sha256=None, sha256_html=None, verification=None,
-        root=str(tmp_path), force=False,
+        root=str(tmp_path), refresh=float("nan"),
     )
     assert out["status"] == "fetched" and out["bytes"] == len(FIXTURE)
+    assert out["local_file"] == "html/x.html" and out["fetched"] == "yes"
+    assert out["refresh"] is False
     assert out["hash_status"] == "unrecorded" and out["retrieved"]
     assert (tmp_path / "html/x.md").is_file()
     assert set(out) == set(fetch_source.__candidate__["spec"].outputs)
+
+
+def test_presence_greys_fetch_unless_refresh(tmp_path):
+    from _compute import source_presence
+
+    args = dict(filename="a.pdf", kind="pdf", root=str(tmp_path))
+    assert source_presence(**args, refresh=None) == {"local_file": "", "fetched": ""}
+    (tmp_path / "pdfs").mkdir()
+    (tmp_path / "pdfs/a.pdf").write_bytes(b"%PDF")
+    assert source_presence(**args, refresh=None) == {"local_file": "pdfs/a.pdf", "fetched": "yes"}
+    assert source_presence(**args, refresh=True)["fetched"] == ""
+    (tmp_path / "html").mkdir()
+    (tmp_path / "html/x.md").write_text("md")
+    html = dict(filename="html/x.md", kind="html", root=str(tmp_path))
+    assert source_presence(**html)["local_file"] == ""
+    (tmp_path / "html/x.html").write_bytes(FIXTURE)
+    assert source_presence(**html)["local_file"] == "html/x.html"
 
 
 def test_command_line_wrapper_dry_run(tmp_path, capsys):

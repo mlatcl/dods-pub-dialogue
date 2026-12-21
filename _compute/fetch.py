@@ -1,18 +1,61 @@
-"""Candidate: fetch one corpus source (stage ``00_fetch``, access only).
+"""Candidates for stage ``00_fetch`` (access only).
 
 The logic lives in ``analysis.source_fetch``, which ``scripts/fetch_sources.py``
-also calls, so the stage and the command line share one implementation. This
-wrapper owns the Spec and the coercion of store values (an unpopulated ``str``
-column arrives as ``None`` or ``NaN``).
+also calls, so the stage and the command line share one implementation. These
+wrappers own the Specs and the coercion of store values (an unpopulated
+``str`` column arrives as ``None`` or ``NaN``).
+
+``fetched`` is ``"yes"`` when the file is on disk and the row is not marked
+for refresh. It is the Fetch button's target, so a present file greys the
+button and Fetch all skips it; ticking ``refresh`` clears it.
 """
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any, Dict
 
 from _compute._candidate import Spec, candidate, clean_str
 from analysis import source_fetch
+
+
+def _flag(value: Any) -> bool:
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return False
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "1", "yes")
+    return bool(value)
+
+
+def _entry(filename, source_url, kind, html_scope, sha256, sha256_html, verification):
+    return {
+        "filename": clean_str(filename),
+        "source_url": clean_str(source_url),
+        "kind": clean_str(kind, "pdf"),
+        "html_scope": clean_str(html_scope, "main"),
+        "sha256": clean_str(sha256),
+        "sha256_html": clean_str(sha256_html),
+        "verification": clean_str(verification),
+    }
+
+
+@candidate(
+    "source_presence",
+    Spec(
+        inputs={"filename": "str", "kind": "str", "root": "str", "refresh": "bool"},
+        outputs={"local_file": "str", "fetched": "str"},
+        effect="read-io",
+    ),
+    note="Which corpus files are already on disk; no network.",
+)
+def source_presence(
+    filename: str, kind: str = "pdf", root: str = "files", refresh: bool = False
+) -> Dict[str, Any]:
+    """Return the local copy (relative to ``root``) and whether Fetch is done."""
+    entry = {"filename": clean_str(filename), "kind": clean_str(kind, "pdf")}
+    local = source_fetch.local_file(entry, Path(clean_str(root, "files")))
+    return {"local_file": local, "fetched": "yes" if local and not _flag(refresh) else ""}
 
 
 @candidate(
@@ -27,7 +70,7 @@ from analysis import source_fetch
             "sha256_html": "str",
             "verification": "str",
             "root": "str",
-            "force": "bool",
+            "refresh": "bool",
         },
         outputs={
             "status": "str",
@@ -37,12 +80,16 @@ from analysis import source_fetch
             "hash_status": "str",
             "retrieved": "str",
             "note": "str",
+            "local_file": "str",
+            "fetched": "str",
+            "refresh": "bool",
         },
         effect="external",
     ),
     note=(
         "Access only: downloads a PDF or a web page (converted to markdown) "
-        "and reports provenance. Never raises for a failed download."
+        "unless already present, and reports provenance. Never raises for a "
+        "failed download."
     ),
 )
 def fetch_source(
@@ -54,19 +101,13 @@ def fetch_source(
     sha256_html: str = "",
     verification: str = "",
     root: str = "files",
-    force: bool = False,
+    refresh: bool = False,
 ) -> Dict[str, Any]:
-    """Fetch one ``sources.yml`` entry under ``root`` and return its fetch log row."""
-    entry = {
-        "filename": clean_str(filename),
-        "source_url": clean_str(source_url),
-        "kind": clean_str(kind, "pdf"),
-        "html_scope": clean_str(html_scope, "main"),
-        "sha256": clean_str(sha256),
-        "sha256_html": clean_str(sha256_html),
-        "verification": clean_str(verification),
-    }
-    result = source_fetch.fetch_source(entry, Path(clean_str(root, "files")), force=bool(force))
+    """Fetch one ``sources.yml`` entry under ``root``; re-download if ``refresh``."""
+    entry = _entry(filename, source_url, kind, html_scope, sha256, sha256_html, verification)
+    files_root = Path(clean_str(root, "files"))
+    result = source_fetch.fetch_source(entry, files_root, force=_flag(refresh))
+    local = source_fetch.local_file(entry, files_root)
     return {
         "status": result["status"],
         "url_used": result["url_used"],
@@ -75,4 +116,7 @@ def fetch_source(
         "hash_status": result["hash_status"],
         "retrieved": result["record"].get("retrieved", ""),
         "note": result["note"],
+        "local_file": local,
+        "fetched": "yes" if local else "",
+        "refresh": False,
     }

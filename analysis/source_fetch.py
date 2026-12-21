@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import datetime
 import hashlib
+import os
 import re
 import time
 import urllib.error
@@ -189,12 +190,46 @@ def _compare(digest: str, recorded: str | None) -> str:
     return "identical" if digest == recorded else "differs"
 
 
+def _present(path: Path, recorded: str | None) -> dict[str, Any]:
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    return _result(
+        "present",
+        bytes=len(data),
+        sha256=digest,
+        hash_status=_compare(digest, recorded),
+        note="already present; not downloaded",
+    )
+
+
+def local_file(
+    entry: Mapping[str, Any], files_root: Path, *, pdf_dir: Path | None = None
+) -> str:
+    """Path, relative to ``files_root``, of the viewable local copy, or ``""``.
+
+    For ``kind: html`` this is the raw page, and the converted markdown must
+    also exist; for ``kind: pdf`` it is the PDF.
+    """
+    kind = entry.get("kind") or "pdf"
+    if kind == "html":
+        markdown_path = files_root / entry["filename"]
+        raw_path = markdown_path.with_suffix(".html")
+        if markdown_path.exists() and raw_path.exists():
+            return raw_path.relative_to(files_root).as_posix()
+        return ""
+    if kind == "pdf":
+        target = (pdf_dir or files_root / "pdfs") / entry["filename"]
+        if target.exists():
+            return Path(os.path.relpath(target, files_root)).as_posix()
+    return ""
+
+
 def fetch_html_entry(entry: Mapping[str, Any], files_root: Path, force: bool = False) -> dict[str, Any]:
     """Fetch and convert one ``kind: html`` entry under ``files_root``."""
     markdown_path = files_root / entry["filename"]
     raw_path = markdown_path.with_suffix(".html")
     if markdown_path.exists() and raw_path.exists() and not force:
-        return _result("present", note="already present")
+        return _present(raw_path, entry.get("sha256_html"))
     data, used = fetch_html(entry["source_url"])
     retrieved = datetime.date.today().isoformat()
     markdown = html_to_markdown(
@@ -235,7 +270,7 @@ def fetch_pdf_entry(
     """Download one ``kind: pdf`` entry into ``pdf_dir``."""
     target = pdf_dir / entry["filename"]
     if target.exists() and not force:
-        return _result("present", note="already present")
+        return _present(target, entry.get("sha256"))
     data, used = fetch_pdf(entry["source_url"])
     pdf_dir.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)

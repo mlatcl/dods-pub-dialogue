@@ -69,6 +69,9 @@ output:
     - hash_status
     - retrieved
     - note
+    - local_file
+    - fetched
+    - refresh
 
 viewer:
   - liquid: |
@@ -89,8 +92,10 @@ viewer:
   - liquid: |
       ## What this page is
 
-      Each **row is one corpus file**. **Fetch** downloads it if missing and
-      never overwrites unless `force: true` in `_data/00_fetch/parameters.yml`.
+      Each **row is one corpus file**. **Fetch** is greyed when the file
+      is already in `files/`; tick **Refresh** to re-download it. **Fetch all**
+      only fetches files that are missing or marked for refresh. When the
+      file is present, expand it under the row to read the PDF or page.
       Entries of kind `html` are web-published reports: the page is kept raw
       and converted to markdown. Entries of kind `html_print` are legacy
       browser prints and are reported as skipped. A failed download is
@@ -100,12 +105,34 @@ viewer:
       `python scripts/fetch_sources.py` (add `--record` to write html hashes
       back to `sources.yml`).
 
+localpdf:
+  - directory: files
+    field: local_file
+    visible_if: local_file
+
 review:
+  - type: precompute
+    specifications:
+      - function: source_presence
+        field:
+          - local_file
+          - fetched
+        refresh: true
+        row_args:
+          filename: filename
+          kind: kind
+          root: root
+          refresh: refresh
+
   - type: PopulateButton
     field: _fetch
     args:
       description: Fetch
-      target: status
+      target: fetched
+      once: true
+      once_blocked: Already in files/; tick Refresh to re-download.
+      refresh_if: refresh
+      batch: 5
       compute:
         function: fetch_source
         field:
@@ -116,6 +143,9 @@ review:
           - hash_status
           - retrieved
           - note
+          - local_file
+          - fetched
+          - refresh
         refresh: true
         row_args:
           filename: filename
@@ -126,7 +156,12 @@ review:
           sha256_html: sha256_html
           verification: verification
           root: root
-          force: force
+          refresh: refresh
+
+  - type: Checkbox
+    field: refresh
+    args:
+      description: Refresh (re-download although present)
 
   - type: SaveButton
 ---

@@ -57,3 +57,6 @@ def test_fetch_stage_uses_the_fetch_candidate():
     text = (ROOT / "00_fetch.md").read_text()
     assert "function: fetch_source" in text
     assert "sources.yml" in text and "fetch_log.yml" in text
+    assert "function: source_presence" in text
+    assert "refresh_if: refresh" in text and "once: true" in text
+    assert "visible_if: local_file" in text and "layout: inline_list" in text
