@@ -8,6 +8,11 @@ write-up (2026-12-17): 66 PDF reports, eleven technology categories,
 LLM phrase extraction, embedding + k-means themes, framing lenses, then
 shared-structure / AI-fingerprint / temporal / multiverse address stages.
 
+The corpus has since grown to 71 reports (five added on 2026-12-21, supplied by
+Jessica Montgomery) and a nine-category technology scheme with Data separate from
+AI; the figures above describe the write-up, not the current corpus.
+`_data/corpus/corpus_metadata.yml` is the current roster.
+
 ## What is public, what is not
 
 This repo holds the analysis: configs, prompts, parameters, methods map,

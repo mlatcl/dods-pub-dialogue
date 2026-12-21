@@ -28,7 +28,7 @@ HTML_NAMES = {e["Name"] for e in SOURCES if e["kind"] == "html"}
 
 def test_every_source_has_a_known_kind():
     assert {e["kind"] for e in SOURCES} <= {"pdf", "html"}
-    assert len(HTML_NAMES) == 6
+    assert len(HTML_NAMES) == 7
 
 
 def test_html_entries_record_provenance():
@@ -42,7 +42,7 @@ def test_html_entries_record_provenance():
 
 
 def test_catalog_reads_html_documents_as_markdown_with_stable_doc_id():
-    assert len(CATALOG) == 66
+    assert len(CATALOG) == 71
     for doc in CATALOG:
         if doc["Name"] in HTML_NAMES:
             assert doc["filename"] == f"html/{doc['Name']}.md"

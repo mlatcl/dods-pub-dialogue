@@ -593,3 +593,48 @@
   year: 2025
   technology: AI
   doc_id: 2025_HomeOffice_AIinpolicing.pdf
+
+- Name: 2026_AICAM_localgovernment
+  title: 2026_AICAM_localgovernment
+  filename: pdfs/2026_AICAM_localgovernment.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2026
+  technology: AI
+  doc_id: 2026_AICAM_localgovernment.pdf
+
+- Name: 2026_SolarRadiationModification_HVM
+  title: 2026_SolarRadiationModification_HVM
+  filename: pdfs/2026_SolarRadiationModification_HVM.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2026
+  technology: Geoengineering
+  doc_id: 2026_SolarRadiationModification_HVM.pdf
+
+- Name: 2026_AIskills_UKgovt
+  title: 2026_AIskills_UKgovt
+  filename: html/2026_AIskills_UKgovt.md
+  reader: markdown
+  strategy: pub_dialogue.v1
+  year: 2026
+  technology: AI
+  doc_id: 2026_AIskills_UKgovt.pdf
+
+- Name: 2021_Genome_edited_food_FSA
+  title: 2021_Genome_edited_food_FSA
+  filename: pdfs/2021_Genome_edited_food_FSA.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2021
+  technology: Gene editing
+  doc_id: 2021_Genome_edited_food_FSA.pdf
+
+- Name: 2026_HealthFoundation_AIregulationhealth
+  title: 2026_HealthFoundation_AIregulationhealth
+  filename: pdfs/2026_HealthFoundation_AIregulationhealth.pdf
+  reader: pdf
+  strategy: pub_dialogue.v1
+  year: 2026
+  technology: AI
+  doc_id: 2026_HealthFoundation_AIregulationhealth.pdf

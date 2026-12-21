@@ -31,7 +31,7 @@ def test_stage_markdown_and_parameters_exist():
 
 def test_documents_example_has_sixty_six():
     text = (ROOT / "_data/corpus/documents.example.yml").read_text()
-    assert text.count("- Name:") == 66
+    assert text.count("- Name:") == 71
 
 
 def test_extract_parameters_include_prompt_variants():

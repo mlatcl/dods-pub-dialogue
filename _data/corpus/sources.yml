@@ -697,3 +697,60 @@
   title: "Smart Data Research UK Public Dialogue 2025"
   sha256: b199e0249dbaaf836bdf202ce96beff5cbacde6eea307ae4a5d6e9accb5b3b44
   notes: "sha256 match. The Sciencewise copy (.../2025/05/250325-SDRUK-Public-dialogue-report.pdf, 3,964,849 bytes via archive.org) is a different build."
+
+# Added 2026-12-21: five reports supplied by Jessica Montgomery (email "Re: Happy Monday!"),
+# with the 71-row tech_metadata_log.xlsx. The local PDFs are the supplied copies; sha256 is
+# of those files. verification title_only: the supplied copy was matched to the URL by title.
+- Name: 2026_AICAM_localgovernment
+  filename: 2026_AICAM_localgovernment.pdf
+  kind: pdf
+  source_url: "https://www.ai.cam.ac.uk/assets/images/uploads/ai-cam-public-dialogue-report-2026.pdf"
+  verification: title_only
+  publisher: "ai@cam / Hopkins Van Mil"
+  title: "AI in Local Government: From principles to practice: insights from a public dialogue"
+  sha256: 11d9e96acac91d10513d19b5302dbc2e55685b670836951407f8afaa61c018dc
+  notes: "Supplied by Jessica Montgomery 2026-12-21; 32 pages, July 2026. ai@cam also publishes a separate Summary Report; this is the full report."
+
+- Name: 2026_SolarRadiationModification_HVM
+  filename: 2026_SolarRadiationModification_HVM.pdf
+  kind: pdf
+  source_url: "https://sciencewise.org.uk/wp-content/uploads/2026/06/Public-dialogue-on-SRM-Report-June26.pdf"
+  verification: title_only
+  publisher: "Hopkins Van Mil for NERC / Sciencewise"
+  title: "Solar radiation modification: a public dialogue. Public views on SRM research & potential deployment"
+  sha256: c2f957f11a66c10ef37bdcd64fd96b5e00f469b6cd8d25a9b244d549618dccf8
+  notes: "Supplied by Jessica Montgomery 2026-12-21; 84 pages, June 2026. UKRI hosts a May 2026 version of the same report (ukri.org/wp-content/uploads/2026/05/NERC_280526-PublicDialogueonSRM-Report.pdf)."
+
+- Name: 2026_AIskills_UKgovt
+  filename: html/2026_AIskills_UKgovt.md
+  kind: html
+  html_scope: main
+  source_url: "https://www.gov.uk/government/publications/ai-skills-for-life-and-work-public-dialogue/ai-skills-for-life-and-work-public-dialogue--2"
+  verification: html_source
+  publisher: "UK Government (GOV.UK)"
+  title: "AI Skills for Life and Work: Public dialogue"
+  sha256_print: c172f9b1cf212ad65fb5dec963435e48dfd81d24aacf394002400436beeaf951
+  notes: "Supplied by Jessica Montgomery 2026-12-21 as a browser print of the GOV.UK page (103 pages, printed 2026-10-10); sha256_print is that print. Read from the HTML page itself (CIP-0001)."
+  retrieved: "2026-12-21"
+  sha256_html: 74a8c7a6eb7c5237613ed5466893c7f8ff5dfb8212012cd203e20e3848607084
+  sha256: da7eb1dfdcd76a34d65df27d7a712ddb4c4b969ca2451ff0ebef9a03f5975582
+
+- Name: 2021_Genome_edited_food_FSA
+  filename: 2021_Genome_edited_food_FSA.pdf
+  kind: pdf
+  source_url: "https://science.food.gov.uk/api/v1/articles/138426-consumer-perceptions-of-genome-edited-food.pdf"
+  verification: title_only
+  publisher: "Food Standards Agency / Ipsos MORI"
+  title: "Consumer perceptions of genome edited food"
+  sha256: 6465f4571ab5636e2050e21927754b5de2eb38d798e3d396b90a8c021a112e87
+  notes: "Supplied by Jessica Montgomery 2026-12-21; 55 pages, July 2021 (doi 10.46756/sci.fsa.aya629)."
+
+- Name: 2026_HealthFoundation_AIregulationhealth
+  filename: 2026_HealthFoundation_AIregulationhealth.pdf
+  kind: pdf
+  source_url: "https://www.health.org.uk/sites/default/files/upload/publications/2026/Health%20Foundation%20The%20public%E2%80%99s%20views%20on%20the%20regulation%20of%20AI%20in%20health%20care.pdf"
+  verification: title_only
+  publisher: "The Health Foundation (research with Ipsos UK)"
+  title: "The public's views on the regulation of AI in health care"
+  sha256: 39a689319a2edc1ffa678237f8fc5f20dda00d0d56fab48a6af8440ea1607185
+  notes: "Supplied by Jessica Montgomery 2026-12-21; 54 pages, September 2026."

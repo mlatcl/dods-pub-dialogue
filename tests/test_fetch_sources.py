@@ -170,7 +170,7 @@ def test_corpus_metadata_covers_every_source_once():
     meta = yaml.safe_load((ROOT / "_data/corpus/corpus_metadata.yml").read_text())
     sources = yaml.safe_load((ROOT / "_data/corpus/sources.yml").read_text())
     names = [m["Name"] for m in meta]
-    assert len(names) == len(set(names)) == 66
+    assert len(names) == len(set(names)) == 71
     assert set(names) == {s["Name"] for s in sources}
     assert all(isinstance(m["year"], int) and m["technology"] for m in meta)
     by_name = {m["Name"]: m for m in meta}
