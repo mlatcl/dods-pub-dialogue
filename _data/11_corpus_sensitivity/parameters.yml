@@ -4,6 +4,6 @@
   min_reports_per_tech: 3
   technology_field: technology
   data_split_technology_field: technology_data_split
-  crosscut_tech_fraction: 0.5
-  ground_metric: cosine
-  n_permutations: 999
+  sensitivity_crosscut_tech_fraction: 0.5
+  sensitivity_ground_metric: cosine
+  sensitivity_n_permutations: 999

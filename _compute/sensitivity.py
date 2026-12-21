@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Sequence
 
 import numpy as np
-import yaml
 
 from _compute._candidate import Spec, candidate, clean_str, is_missing_scalar
 from _compute.clusters import as_matrix
@@ -25,31 +24,90 @@ def _doc_name(doc_id: str) -> str:
     return Path(str(doc_id)).stem
 
 
-def load_doc_labels(
-    metadata_path: str, fields: Sequence[str], doc_ids: Sequence[str]
+def build_doc_labels(
+    doc_ids: Sequence[str],
+    *,
+    primary_field: str = "technology",
+    split_field: str = "technology_data_split",
+    meta_names: Sequence[Any] = (),
+    meta_technologies: Sequence[Any] = (),
+    meta_technologies_data_split: Sequence[Any] = (),
+    technologies: Sequence[Any] = (),
+    technologies_data_split: Sequence[Any] = (),
 ) -> Dict[str, Dict[str, str]]:
-    """``labels[field][doc_id]`` from ``corpus_metadata.yml``, read at compute time.
+    """Build ``labels[field][doc_id]`` from declared DOA columns (no file I/O).
 
-    Labels come from the editable metadata rather than the technologies baked
-    into ``records.parquet``, so relabelling a report needs no re-extraction.
+    By default ``11_corpus_sensitivity`` passes per-record ``technologies`` and
+    ``technologies_data_split`` inherited through ``records.parquet`` (seeded
+    from ``00_fetch``'s ``corpus_metadata.yml``). Callers may also pass
+    explicit ``meta_names``, ``meta_technologies``, and
+    ``meta_technologies_data_split`` vectors when overriding report labels
+    in-memory without re-packing ``records.parquet``.
     """
-    rows = yaml.safe_load(Path(metadata_path).read_text(encoding="utf-8")) or []
-    by_name = {str(r["Name"]): r for r in rows if isinstance(r, Mapping) and r.get("Name")}
-    missing = sorted({_doc_name(d) for d in doc_ids} - set(by_name))
+    unique_docs = sorted({str(d) for d in doc_ids})
+    fields = [f for f in (primary_field, split_field) if f]
+    if not fields:
+        return {}
+
+    has_meta = (
+        not is_missing_scalar(meta_names)
+        and not is_missing_scalar(meta_technologies)
+        and len(meta_names) > 0
+    )
+    by_name: Dict[str, Dict[str, Any]] = {}
+    if has_meta:
+        split_seq = (
+            list(meta_technologies_data_split)
+            if not is_missing_scalar(meta_technologies_data_split)
+            and len(meta_technologies_data_split) == len(meta_names)
+            else [None] * len(meta_names)
+        )
+        for name, tech, tech_split in zip(meta_names, meta_technologies, split_seq):
+            if is_missing_scalar(name):
+                continue
+            row: Dict[str, Any] = {primary_field: tech}
+            if split_field:
+                row[split_field] = tech_split if not is_missing_scalar(tech_split) else tech
+            by_name[str(name)] = row
+    else:
+        if is_missing_scalar(technologies) or len(technologies) != len(doc_ids):
+            raise ValueError(
+                "run_corpus_sensitivity requires either series metadata columns "
+                "(meta_names, meta_technologies) or per-record technologies."
+            )
+        split_seq = (
+            list(technologies_data_split)
+            if not is_missing_scalar(technologies_data_split)
+            and len(technologies_data_split) == len(doc_ids)
+            else list(technologies)
+        )
+        for d, tech, tech_split in zip(doc_ids, technologies, split_seq):
+            name = _doc_name(str(d))
+            if name not in by_name:
+                row = {primary_field: tech}
+                if split_field:
+                    row[split_field] = tech_split if not is_missing_scalar(tech_split) else tech
+                by_name[name] = row
+
+    missing = sorted({_doc_name(d) for d in unique_docs} - set(by_name))
     if missing:
         raise ValueError(
             f"run_corpus_sensitivity: {len(missing)} reports are absent from "
-            f"{metadata_path}: {', '.join(missing[:5])}"
+            f"corpus metadata: {', '.join(missing[:5])}"
         )
+
     labels: Dict[str, Dict[str, str]] = {}
     for f in fields:
-        unlabelled = [d for d in doc_ids if is_missing_scalar(by_name[_doc_name(d)].get(f))]
+        unlabelled = [
+            d for d in unique_docs if is_missing_scalar(by_name[_doc_name(d)].get(f))
+            or not str(by_name[_doc_name(d)].get(f)).strip()
+        ]
         if unlabelled:
             raise ValueError(
                 f"run_corpus_sensitivity: field {f!r} is empty for "
                 f"{', '.join(sorted(_doc_name(d) for d in unlabelled)[:5])}"
             )
-        labels[f] = {d: str(by_name[_doc_name(d)][f]) for d in doc_ids}
+        labels[f] = {d: str(by_name[_doc_name(d)][f]).strip() for d in unique_docs}
     return labels
 
 
@@ -62,7 +120,11 @@ def load_doc_labels(
             "cluster_ids": "sequence",
             "concern_centroids": "array",
             "benefit_centroids": "array",
-            "metadata_path": "str",
+            "meta_names": "sequence",
+            "meta_technologies": "sequence",
+            "meta_technologies_data_split": "sequence",
+            "technologies": "sequence",
+            "technologies_data_split": "sequence",
             "technology_field": "str",
             "data_split_technology_field": "str",
             "min_phrases_per_report": "str",
@@ -77,12 +139,12 @@ def load_doc_labels(
             "corpus_sensitivity_table": "sequence",
             "corpus_sensitivity_parameters_used": "mapping",
         },
-        effect="read-io",
+        effect="pure-seeded",
     ),
     note=(
         "Write-up Robustness: phrase floors, prominence thresholds, thin "
-        "technologies and the alternative technology coding; labels read from "
-        "corpus_metadata.yml."
+        "technologies and the alternative technology coding; labels supplied "
+        "via DOA series/row columns with zero direct file I/O."
     ),
 )
 def run_corpus_sensitivity(
@@ -91,7 +153,11 @@ def run_corpus_sensitivity(
     cluster_ids: Sequence[Any],
     concern_centroids: Any,
     benefit_centroids: Any,
-    metadata_path: str = "_data/corpus/corpus_metadata.yml",
+    meta_names: Sequence[Any] = (),
+    meta_technologies: Sequence[Any] = (),
+    meta_technologies_data_split: Sequence[Any] = (),
+    technologies: Sequence[Any] = (),
+    technologies_data_split: Sequence[Any] = (),
     technology_field: str = "technology",
     data_split_technology_field: str = "technology_data_split",
     min_phrases_per_report: str = "20,50,100",
@@ -123,10 +189,15 @@ def run_corpus_sensitivity(
     split = clean_str(data_split_technology_field, allow_empty=True)
     metric = clean_str(ground_metric, "cosine")
     docs = sorted({str(d) for d in doc_ids})
-    labels = load_doc_labels(
-        clean_str(metadata_path, "_data/corpus/corpus_metadata.yml"),
-        [f for f in (primary, split) if f],
+    labels = build_doc_labels(
         docs,
+        primary_field=primary,
+        split_field=split,
+        meta_names=meta_names,
+        meta_technologies=meta_technologies,
+        meta_technologies_data_split=meta_technologies_data_split,
+        technologies=technologies,
+        technologies_data_split=technologies_data_split,
     )
 
     d_idx = {d: i for i, d in enumerate(docs)}
@@ -167,7 +238,6 @@ def run_corpus_sensitivity(
     return {
         "corpus_sensitivity_table": rows,
         "corpus_sensitivity_parameters_used": {
-            "metadata_path": clean_str(metadata_path),
             "technology_field": primary,
             "data_split_technology_field": split,
             "min_phrases_per_report": floors,

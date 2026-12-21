@@ -26,10 +26,9 @@ files/pdfs/*
 files/html/*
 !files/html/.gitkeep
 
-# Runtime corpus stores (keep constants + examples + pipeline + metadata templates)
+# Runtime corpus stores (keep constants + pipeline + source manifest + 00_fetch metadata)
 _data/corpus/*
 !_data/corpus/constants.yml
-!_data/corpus/documents.example.yml
 !_data/corpus/pipeline.yml
 !_data/corpus/sources.yml
 !_data/corpus/corpus_metadata.yml

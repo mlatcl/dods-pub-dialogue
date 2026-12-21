@@ -1,18 +1,12 @@
 # Frozen corpus facts (lynguine constants store). Not editable in the review UI.
-# Stage knobs live in each stage's parameters.yml.
+# Stage knobs live in each stage's parameters.yml and flow downstream via inherit.
 - index: pub-dialogue-v1
   files_directory: files
   files_glob: "pdfs/*.pdf"
   extract_sentinel_concern: NO_CONCERN
   extract_sentinel_benefit: NO_BENEFIT
-  extraction_text_char_cap: 8000
-  n_reports: 66
+  n_reports: 71
   n_technologies: 11
   primary_k: 75
   kmeans_seed: 42
-  kmeans_n_init: 10
-  embedding_model: text-embedding-3-large
-  extract_model: gpt-4o-mini
-  extract_temperature: 0
   temporal_windows: "2017-2020,2021-2023,2024-2026"
-  chatgpt_split: "2017-2022,2023-2026"

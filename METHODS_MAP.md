@@ -21,7 +21,7 @@ here, not ported from `pub-dialogue` Python.
 
 | Write-up | This stage | Grain target |
 |----------|------------|--------------|
-| 66 UK dialogue PDFs; 11 technology categories from metadata | `01_chunk` + `documents.yml` / `corpus_metadata.yml` | 66 reports; AI 41, … |
+| 66 UK dialogue PDFs; 11 technology categories from metadata | `00_fetch` (`sources.yml` → `corpus_metadata.yml`) inherited by `01_chunk` | 66 reports; AI 41, … |
 | Paragraph chunks; split/repack >500 words; drop <40 words / <80 chars; sparse sentence fallback | `01_chunk` (`document_segment`, `pub_dialogue.v1`) | 10,047 chunks; 47.6% AI |
 
 ---

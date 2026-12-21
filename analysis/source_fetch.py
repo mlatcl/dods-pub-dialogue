@@ -146,30 +146,6 @@ def html_to_markdown(
     return "---\n" + yaml.safe_dump(front, sort_keys=False, allow_unicode=True) + "---\n\n" + body
 
 
-def record_fields(text: str, name: str, fields: dict[str, str]) -> str:
-    """Set ``fields`` in the ``- Name: <name>`` block of sources.yml text.
-
-    Edits lines in place so comments and layout elsewhere are preserved.
-    """
-    lines = text.split("\n")
-    start = next(i for i, ln in enumerate(lines) if ln.strip() == f"- Name: {name}")
-    end = start + 1
-    while end < len(lines) and lines[end].startswith("  "):
-        end += 1
-    for key, value in fields.items():
-        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-            value = f'"{value}"'  # keep ISO dates as strings, not YAML dates
-        new = f"  {key}: {value}"
-        for i in range(start + 1, end):
-            if lines[i].startswith(f"  {key}:"):
-                lines[i] = new
-                break
-        else:
-            lines.insert(end, new)
-            end += 1
-    return "\n".join(lines)
-
-
 def _result(status: str, **extra: Any) -> dict[str, Any]:
     base = {
         "status": status,
@@ -345,8 +321,9 @@ def fetch_source(
 
     Returns ``status`` (``fetched``, ``present``, ``would_fetch``, ``skipped``
     or ``failed``), the URL actually used, bytes, sha256, ``hash_status``
-    (``identical``, ``differs`` or ``unrecorded``), a ``note``, and ``record``,
-    the fields to write back to ``sources.yml`` (html entries only).
+    (``identical``, ``differs`` or ``unrecorded``), a ``note``, and ``record``
+    (fetched date and hashes for HTML entries, persisted only to the output
+    store ``corpus_metadata.yml``, never back into ``sources.yml``).
     """
     kind = entry.get("kind") or "pdf"
     pdf_dir = pdf_dir or files_root / "pdfs"

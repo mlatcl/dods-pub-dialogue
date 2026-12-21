@@ -40,6 +40,7 @@ input:
   filename: records.parquet
   directory: _data/corpus
   index: Name
+  mapping: {}
 
 output:
   type: parquet

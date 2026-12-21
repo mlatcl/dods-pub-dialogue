@@ -36,4 +36,4 @@ Change the seven `html_print` entries in `_data/corpus/sources.yml` to `kind: ht
 Task created from accepted CIP-0001 with Ready status.
 
 ### 2026-12-21
-Implemented on branch `cip0001-html-ingestion`; see the CIP for the measured comparison. Status set to Completed pending user validation.
+Implemented on branch `cip0001-html-ingestion`; see the CIP for the measured comparison. Refactored to strict DOA input/output separation: `sources.yml` (`input` to `00_fetch`) holds static source provenance only, `corpus_metadata.yml` (`output` of `00_fetch`) holds updated/curated fields (`doc_id`, `year`, `technology`, `technology_data_split`, `retrieved`), and `01_chunk` inherits `00_fetch.md` directly via `segment_target` (`segment_path`, `segment_reader`), eliminating `scripts/build_documents_from_metadata.py` and `documents.yml`. Status set to Completed pending user validation.

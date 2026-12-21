@@ -10,15 +10,14 @@ description: >
 date: 2026-12-21
 seq: 70
 
+inherit:
+  directory: .
+  filename: 06_distance.md
+  ignore:
+    - viewer
+
 display:
   layout: side_by_side
-
-constants:
-  type: yaml
-  directory: _data/corpus
-  filename: constants.yml
-  index: index
-  select: pub-dialogue-v1
 
 parameters:
   type: yaml
@@ -26,42 +25,6 @@ parameters:
   filename: parameters.yml
   index: index
   select: pub-dialogue-v1
-
-input:
-  type: parquet
-  filename: records.parquet
-  directory: _data/corpus
-  index: Name
-  columns:
-    - doc_ids
-    - technologies
-    - kinds
-
-data:
-  type: hstack
-  index: Name
-  specifications:
-    - type: parquet
-      filename: codebook.parquet
-      directory: _data/corpus
-      index: Name
-      strict_columns: false
-      columns:
-        - cluster_ids
-        - concern_labels
-        - benefit_labels
-        - concern_sizes
-        - benefit_sizes
-    - type: yaml
-      filename: lenses.yml
-      directory: _data/corpus
-      index: Name
-      strict_columns: false
-      columns:
-        - concern_lens_names
-        - benefit_lens_names
-        - concern_soft_weights
-        - benefit_soft_weights
 
 output:
   type: yaml
@@ -79,7 +42,7 @@ output:
     - benefit_cluster_gap_table
     - lens_fingerprint_spec
     - cluster_fingerprint_spec
-    - notes
+    - fingerprint_notes
 
 viewer:
   - liquid: |
@@ -103,9 +66,7 @@ viewer:
 
       **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/07_fingerprint/parameters.yml{% endif %}`
 
-      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.size_human }}{% else %}absent — run 02_embed{% endif %}`
-
-      **Data** `codebook.parquet + lenses.yml`
+      **Upstream** `inherited from 06_distance (records.parquet + codebook.parquet + lenses.yml + shared_structure.yml + document_distance.yml)`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/ai_fingerprint.yml{% endif %}`
 
@@ -241,7 +202,7 @@ review:
         args:
           description: Target technology label
       - type: Textarea
-        field: notes
+        field: fingerprint_notes
         args:
           description: Fingerprint notes
 ---

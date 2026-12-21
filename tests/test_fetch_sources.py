@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
-import hashlib
-
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,20 +54,49 @@ def test_paragraphs_and_list_items_are_one_line_each():
 
 
 def test_unknown_scope_is_rejected():
-    try:
+    with pytest.raises(ValueError):
         fetch_sources.html_to_markdown(FIXTURE, scope="page")
-    except ValueError:
-        return
-    raise AssertionError("expected ValueError")
 
 
-def test_record_fields_edits_only_the_named_entry():
-    text = "# comment\n- Name: a\n  kind: html\n  sha256: old\n\n- Name: b\n  kind: pdf\n"
-    out = fetch_sources.record_fields(text, "a", {"sha256": "new", "retrieved": "2026-12-21"})
-    parsed = yaml.safe_load(out)
-    assert parsed[0]["sha256"] == "new" and parsed[0]["retrieved"] == "2026-12-21"
-    assert parsed[1] == {"Name": "b", "kind": "pdf"}
-    assert out.startswith("# comment\n")
+def test_merge_output_row_never_copies_input_only_fields(tmp_path):
+    import sys
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        import fetch_sources as cli
+    finally:
+        sys.path.pop(0)
+    entry = {
+        "Name": "a",
+        "filename": "a.pdf",
+        "kind": "pdf",
+        "source_url": "https://example.org/a.pdf",
+        "seed_year": 2020,
+        "seed_technology": "AI",
+        "seed_technology_data_split": "AI",
+    }
+    result = {
+        "status": "fetched",
+        "url_used": "https://example.org/a.pdf",
+        "bytes": 42,
+        "sha256": "abc",
+        "hash_status": "identical",
+        "note": "identical to analysed copy",
+        "record": {"retrieved": "2026-12-21"},
+    }
+    row = cli._merge_output_row(
+        {"year": 2021, "technology": "Nuclear", "fetch_notes": "checked"},
+        entry,
+        result,
+        tmp_path,
+        None,
+    )
+    assert row["Name"] == "a"
+    assert row["year"] == 2021 and row["technology"] == "Nuclear"
+    assert row["status"] == "fetched" and row["retrieved"] == "2026-12-21"
+    assert row["fetch_note"] == "identical to analysed copy"
+    assert row["fetch_notes"] == "checked"
+    assert "source_url" not in row and "filename" not in row and "seed_year" not in row
 
 
 def test_fetch_html_entry_writes_raw_and_markdown(tmp_path, monkeypatch):
@@ -85,8 +114,12 @@ def test_fetch_html_entry_writes_raw_and_markdown(tmp_path, monkeypatch):
 def test_fetch_source_pdf_reports_hash_status(tmp_path, monkeypatch):
     data = b"%PDF-1.4 fake"
     monkeypatch.setattr(fetch_sources, "fetch_pdf", lambda url: (data, url))
-    entry = {"filename": "a.pdf", "source_url": "https://example.org/a.pdf",
-             "kind": "pdf", "sha256": hashlib.sha256(data).hexdigest()}
+    entry = {
+        "filename": "a.pdf",
+        "source_url": "https://example.org/a.pdf",
+        "kind": "pdf",
+        "sha256": hashlib.sha256(data).hexdigest(),
+    }
     result = fetch_sources.fetch_source(entry, tmp_path)
     assert (tmp_path / "pdfs/a.pdf").read_bytes() == data
     assert result["status"] == "fetched" and result["hash_status"] == "identical"
@@ -118,14 +151,21 @@ def test_candidate_wraps_the_library_and_coerces_missing_values(tmp_path, monkey
 
     monkeypatch.setattr(fetch_sources, "fetch_html", lambda url: (FIXTURE, url))
     out = fetch_source(
-        filename="html/x.md", source_url="https://example.org/x", kind="html",
-        html_scope=float("nan"), sha256=None, sha256_html=None, verification=None,
-        root=str(tmp_path), refresh=float("nan"),
+        filename="html/x.md",
+        source_url="https://example.org/x",
+        kind="html",
+        html_scope=float("nan"),
+        sha256=None,
+        sha256_html=None,
+        verification=None,
+        root=str(tmp_path),
+        refresh=float("nan"),
     )
     assert out["status"] == "fetched" and out["bytes"] == len(FIXTURE)
     assert out["local_file"] == "html/x.html" and out["fetched"] == "yes"
     assert out["refresh"] is False
     assert out["hash_status"] == "unrecorded" and out["retrieved"]
+    assert out["fetch_note"] == "first fetch"
     assert (tmp_path / "html/x.md").is_file()
     assert set(out) == set(fetch_source.__candidate__["spec"].outputs)
 
@@ -166,7 +206,7 @@ def test_year_hint_reads_the_file_not_the_filename(tmp_path):
     assert fetch_sources.year_hint(html, tmp_path) == "2009-05-01 (page published)"
 
 
-def test_corpus_metadata_covers_every_source_once():
+def test_corpus_metadata_covers_every_source_once_without_duplicating_input_fields():
     meta = yaml.safe_load((ROOT / "_data/corpus/corpus_metadata.yml").read_text())
     sources = yaml.safe_load((ROOT / "_data/corpus/sources.yml").read_text())
     names = [m["Name"] for m in meta]
@@ -174,18 +214,29 @@ def test_corpus_metadata_covers_every_source_once():
     assert set(names) == {s["Name"] for s in sources}
     assert all(isinstance(m["year"], int) and m["technology"] for m in meta)
     by_name = {m["Name"]: m for m in meta}
+    by_src = {s["Name"]: s for s in sources}
     assert by_name["2016_EA_Nanotechnology_and_Environment"]["year"] == 2006
+    assert by_src["2016_EA_Nanotechnology_and_Environment"]["seed_year"] == 2016
+    # Output store never duplicates static input fields; input store never holds runtime state.
+    input_only = {"source_url", "publisher", "title", "filename", "kind", "sha256", "notes", "seed_year"}
+    for m in meta:
+        assert not (set(m) & input_only), m["Name"]
+    for s in sources:
+        assert "retrieved" not in s and "fetched" not in s
 
 
-def test_command_line_wrapper_dry_run(tmp_path, capsys):
+def test_command_line_wrapper_dry_run_and_refuses_in_place_output(tmp_path, capsys, monkeypatch):
     import sys
+
     sys.path.insert(0, str(ROOT / "scripts"))
     try:
         import fetch_sources as cli
     finally:
         sys.path.pop(0)
     sources = tmp_path / "s.yml"
-    sources.write_text("- Name: a\n  filename: a.pdf\n  kind: pdf\n  source_url: https://example.org/a.pdf\n")
+    output = tmp_path / "o.yml"
+    sources_text = "- Name: a\n  filename: a.pdf\n  kind: pdf\n  source_url: https://example.org/a.pdf\n"
+    sources.write_text(sources_text, encoding="utf-8")
     argv = ["fetch_sources.py", "--sources", str(sources), "--files-root", str(tmp_path), "--dry-run"]
     old = sys.argv
     sys.argv = argv
@@ -194,3 +245,41 @@ def test_command_line_wrapper_dry_run(tmp_path, capsys):
     finally:
         sys.argv = old
     assert "WOULD" in capsys.readouterr().out
+
+    # --save writes ONLY to --output, leaving --sources byte-for-byte untouched.
+    monkeypatch.setattr(fetch_sources, "fetch_pdf", lambda url: (b"%PDF-1.4 fake", url))
+    sys.argv = [
+        "fetch_sources.py",
+        "--sources",
+        str(sources),
+        "--output",
+        str(output),
+        "--files-root",
+        str(tmp_path),
+        "--save",
+    ]
+    try:
+        assert cli.main() == 0
+    finally:
+        sys.argv = old
+    assert sources.read_text(encoding="utf-8") == sources_text
+    saved = yaml.safe_load(output.read_text(encoding="utf-8"))
+    assert saved[0]["Name"] == "a" and saved[0]["status"] == "fetched"
+    assert "source_url" not in saved[0]
+
+    # Passing --sources == --output is rejected.
+    sys.argv = [
+        "fetch_sources.py",
+        "--sources",
+        str(sources),
+        "--output",
+        str(sources),
+        "--files-root",
+        str(tmp_path),
+        "--save",
+    ]
+    try:
+        with pytest.raises(SystemExit):
+            cli.main()
+    finally:
+        sys.argv = old

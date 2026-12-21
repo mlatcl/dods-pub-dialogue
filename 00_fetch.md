@@ -7,15 +7,15 @@ permalink: /00_fetch/
 #
 # Stores
 # ------
+#   constants     _data/corpus/constants.yml
 #   parameters    _data/00_fetch/parameters.yml
-#   input         _data/corpus/sources.yml        (one row per corpus file)
-#   output        _data/corpus/corpus_metadata.yml (year, technology; what Fetch did)
+#   input         _data/corpus/sources.yml          (read-only source URLs, reference hashes, seeds)
+#   output        _data/corpus/corpus_metadata.yml  (curated year/technology + fetch state; inherited by 01_chunk)
 #
-# Access only (Fynesse): fetches bytes and records provenance. No cleaning,
-# filtering or interpretation. PDFs are saved to files/pdfs/; web pages
-# (kind: html, CIP-0001) are saved raw to files/html/<Name>.html and converted
-# to files/html/<Name>.md, which 01_chunk reads. The logic is
-# analysis/source_fetch.py, shared with scripts/fetch_sources.py.
+# Access only (Fynesse): fetches bytes and records provenance in the output
+# store. Never writes back to sources.yml. PDFs are saved to files/pdfs/; web
+# pages (kind: html, CIP-0001) are saved raw to files/html/<Name>.html and
+# converted to files/html/<Name>.md, which 01_chunk reads via inherit.
 # =============================================================================
 
 referia_config_version: 2
@@ -23,7 +23,8 @@ title: "Corpus sources — fetch PDFs and web pages"
 description: >
   Access. Download each corpus file from its original publisher (Internet
   Archive raw copy as fallback), convert web-published reports to markdown,
-  and log the URL used, bytes, sha256 and match against the analysed copy.
+  curate document year and technology coding, and write fetch provenance to
+  _data/corpus/corpus_metadata.yml.
 date: 2026-12-21
 seq: 5
 
@@ -51,6 +52,7 @@ input:
   filename: sources.yml
   directory: _data/corpus
   index: Name
+  mapping: {}
 
 output:
   type: yaml
@@ -59,38 +61,36 @@ output:
   index: Name
   strict_columns: false
   columns:
-    - Name
+    - doc_id
     - year
     - technology
     - technology_data_split
     - year_hint
-    - filename
-    - kind
     - status
     - url_used
     - bytes
     - sha256_fetched
     - hash_status
     - retrieved
-    - note
+    - fetch_note
     - local_file
     - fetched
     - refresh
+    - fetch_notes
 
 viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      **Access.** `_data/corpus/sources.yml` lists the original URL of each of
-      the 66 corpus files, with the sha256 of the copy the analysis ran on.
-      **Fetch** saves the file under `files/` and records what happened in
-      `_data/corpus/corpus_metadata.yml`, the same file that holds each
-      document's `year`, `technology` and `technology_data_split`. Check those
-      three against the document here; **Year per file** shows the date the
+      **Access.** `_data/corpus/sources.yml` is the read-only input store of
+      corpus URLs, reference hashes, and initial spreadsheet seeds (`seed_year`,
+      `seed_technology`, `seed_technology_data_split`). **Fetch** downloads the
+      file under `files/` and **Save** writes only updated fields — curated
+      `year`, `technology`, `technology_data_split`, and fetch provenance — to
+      `_data/corpus/corpus_metadata.yml`, which `01_chunk` inherits together
+      with `sources.yml`. **Year per file** (`year_hint`) shows the date the
       file itself carries (PDF creation date or page publication date) so a
-      wrong filename year is visible. It is a hint, not a decision: the
-      `year` you set is the one the analysis uses. The `Name` stays the
-      identifier whatever the year.
+      wrong filename year is visible.
 
       **Assess.** None here beyond comparing hashes. `hash_status` is
       `identical`, `differs` (publishers re-export PDFs and edit pages, so
@@ -100,20 +100,15 @@ viewer:
       **Address.** None.
 
   - liquid: |
-      ## What this page is
+      ## Source: `{{ Name }}`
 
-      Each **row is one corpus file**. **Fetch** is greyed when the file
-      is already in `files/`; tick **Refresh** to re-download it. **Fetch all**
-      only fetches files that are missing or marked for refresh. When the
-      file is present, expand it under the row to read the PDF or page.
-      Entries of kind `html` are web-published reports: the page is kept raw
-      and converted to markdown. Entries of kind `html_print` are legacy
-      browser prints and are reported as skipped. A failed download is
-      logged, not raised.
+      - **Title:** {{ title }} ({{ publisher }})
+      - **Input file / kind:** `{{ filename }}` (`{{ kind }}`) — [source URL]({{ source_url }})
+      - **Fetch status:** `{{ status | default: "not run in this session" }}` · local copy: `{{ local_file | default: "missing" }}` · hash match: `{{ hash_status | default: "—" }}`{% if fetch_note %} ({{ fetch_note }}){% endif %}
 
       The same logic runs from the command line:
-      `python scripts/fetch_sources.py` (add `--record` to write html hashes
-      back to `sources.yml`).
+      `python scripts/fetch_sources.py` (pass `--save` to write fetch state to
+      `_data/corpus/corpus_metadata.yml`; `sources.yml` is never modified).
 
 localpdf:
   - directory: files
@@ -123,6 +118,22 @@ localpdf:
 review:
   - type: precompute
     specifications:
+      - function: seed_corpus_metadata
+        field:
+          - year
+          - technology
+          - technology_data_split
+          - doc_id
+        refresh: false
+        row_args:
+          name: Name
+          seed_year: seed_year
+          seed_technology: seed_technology
+          seed_technology_data_split: seed_technology_data_split
+          year: year
+          technology: technology
+          technology_data_split: technology_data_split
+          doc_id: doc_id
       - function: source_presence
         field:
           - local_file
@@ -153,7 +164,7 @@ review:
           - sha256_fetched
           - hash_status
           - retrieved
-          - note
+          - fetch_note
           - local_file
           - fetched
           - year_hint
@@ -188,7 +199,7 @@ review:
   - type: Dropdown
     field: technology
     args:
-      description: Technology
+      description: Technology (11-category primary coding)
       options:
         - AI
         - Carbon capture
@@ -204,27 +215,30 @@ review:
   - type: Dropdown
     field: technology_data_split
     args:
-      description: Technology (data split)
+      description: Technology (9-category data-split coding)
       options:
         - AI
+        - Climate technologies
         - Data
-        - Carbon capture
         - Drones
-        - GM
-        - Gene editing
-        - Genetic technology
-        - Geoengineering
+        - Genetic and biotechnologies
         - Nanotechnology
         - Neuraltech
         - Nuclear
         - Quantum
+  - type: Textarea
+    field: fetch_notes
+    args:
+      description: Fetch / metadata curation notes
+      rows: 2
 
   - type: SaveButton
 ---
 
 # Corpus sources — fetch PDFs and web pages
 
-Access. Fetch the 66 corpus files from their original publishers into
-`files/`, converting the seven web-published reports to markdown. Logs to
-`_data/corpus/corpus_metadata.yml`, which also holds the editable year and
-technology of each document.
+Access. Fetch the 71 corpus files from their original publishers into
+`files/`, converting the seven web-published reports to markdown. Static URLs
+and reference hashes are read from `_data/corpus/sources.yml`; reviewed `year`,
+`technology`, `technology_data_split` and fetch state are written to
+`_data/corpus/corpus_metadata.yml` and inherited by `01_chunk`.

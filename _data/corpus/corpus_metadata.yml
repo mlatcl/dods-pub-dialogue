@@ -1,363 +1,438 @@
-# Editable per-document corpus metadata, written by stage 00_fetch (replaces
-# tech_metadata.xlsx and tech_metadata_data_split.xlsx). The Name is the identifier;
-# doc_id is <Name>.pdf throughout. technology_data_split is the nine-category scheme
-# supplied by Jessica Montgomery on 2026-12-21 (Data separate from AI; genetic and
-# climate labels merged), used by the data-split sensitivity analysis. technology is
-# the original eleven-label scheme; for the five reports added on 2026-12-21 it is the
-# nearest original label (they were not labelled under it). year_hint, status, sha256_fetched etc.
-# are added by Fetch and are read-only context.
+# Output store of stage 00_fetch (indexed by Name; inherited downstream by 01_chunk).
+# Holds only fields updated or curated in 00_fetch (doc_id, reviewed year, technology,
+# technology_data_split, and fetch provenance such as retrieved/status/sha256_fetched);
+# static source inputs (filename, kind, source_url, publisher, title, reference hashes)
+# remain in _data/corpus/sources.yml.
 
 - Name: 2004_RoyalSociety_Nanotechnology
+  doc_id: 2004_RoyalSociety_Nanotechnology.pdf
   year: 2004
   technology: Nanotechnology
   technology_data_split: Nanotechnology
 
 - Name: 2007_Demos_Nanodialoguespdf
+  doc_id: 2007_Demos_Nanodialoguespdf.pdf
   year: 2007
   technology: Nanotechnology
   technology_data_split: Nanotechnology
 
 - Name: 2007_HFEA_Hybrid_Chimera_Embryos
+  doc_id: 2007_HFEA_Hybrid_Chimera_Embryos.pdf
   year: 2007
   technology: Genetic technology
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2008_MRCBBSRCSciencewise_Stem_Cell_Dialogue
+  doc_id: 2008_MRCBBSRCSciencewise_Stem_Cell_Dialogue.pdf
   year: 2008
   technology: Genetic technology
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2009_BERR_Industrial_Biotechnology
+  doc_id: 2009_BERR_Industrial_Biotechnology.pdf
   year: 2009
   technology: GM
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2009_FSA_GM_Food
+  doc_id: 2009_FSA_GM_Food.pdf
   year: 2009
   technology: GM
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2010_BBSRC_SynBio
+  doc_id: 2010_BBSRC_SynBio.pdf
   year: 2010
   technology: Genetic technology
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2010_Ipsos_MORI_Geoengineering
+  doc_id: 2010_Ipsos_MORI_Geoengineering.pdf
   year: 2010
   technology: Geoengineering
   technology_data_split: Climate technologies
 
 - Name: 2015_DEFRA_Nanotechnologies
+  doc_id: 2015_DEFRA_Nanotechnologies.pdf
   year: 2015
   technology: Nanotechnology
   technology_data_split: Nanotechnology
 
 - Name: 2015_NRWONREA_Nuclear_Power_Station_Design
+  doc_id: 2015_NRWONREA_Nuclear_Power_Station_Design.pdf
   year: 2015
   technology: Nuclear
   technology_data_split: Nuclear
 
 - Name: 2016_DECC_Nuclear_Disposal_Facilities
+  doc_id: 2016_DECC_Nuclear_Disposal_Facilities.pdf
   year: 2016
   technology: Nuclear
   technology_data_split: Nuclear
 
 - Name: 2016_DfTMoD_Drones
+  doc_id: 2016_DfTMoD_Drones.pdf
   year: 2016
   technology: Drones
   technology_data_split: Drones
 
 - Name: 2016_EA_Nanotechnology_and_Environment
+  doc_id: 2016_EA_Nanotechnology_and_Environment.pdf
   year: 2006
   technology: Nanotechnology
   technology_data_split: Nanotechnology
 
 - Name: 2017_RoyalSociety_Genetic_Technologies
+  doc_id: 2017_RoyalSociety_Genetic_Technologies.pdf
   year: 2017
   technology: Gene editing
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2018_EPSRC_Quantum_Technologies
+  doc_id: 2018_EPSRC_Quantum_Technologies.pdf
   year: 2018
   technology: Quantum
   technology_data_split: Quantum
 
 - Name: 2019_GenomicsEngland_Genomic_Medicine
+  doc_id: 2019_GenomicsEngland_Genomic_Medicine.pdf
   year: 2019
   technology: Genetic technology
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2019_RoyalSociety_Neural_Interfacespdf
+  doc_id: 2019_RoyalSociety_Neural_Interfacespdf.pdf
   year: 2019
   technology: Neuraltech
   technology_data_split: Neuraltech
 
 - Name: 2021_BEIS_Advanced_Nuclear_Technologies
+  doc_id: 2021_BEIS_Advanced_Nuclear_Technologies.pdf
   year: 2021
   technology: Nuclear
   technology_data_split: Nuclear
 
 - Name: 2021_BEIS_Carbon_Capture_Storage
+  doc_id: 2021_BEIS_Carbon_Capture_Storage.pdf
   year: 2021
   technology: Carbon capture
   technology_data_split: Climate technologies
 
 - Name: 2021_GenomicsEngland_newborn_genome_sequencing
+  doc_id: 2021_GenomicsEngland_newborn_genome_sequencing.pdf
   year: 2021
   technology: Genetic technology
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2021_ORION_Genome_Editing
+  doc_id: 2021_ORION_Genome_Editing.pdf
   year: 2021
   technology: Gene editing
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals
+  doc_id: 2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals.pdf
   year: 2022
   technology: Gene editing
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2022_Wellcome_Genome_Editing_Human_Embryos
+  doc_id: 2022_Wellcome_Genome_Editing_Human_Embryos.pdf
   year: 2022
   technology: Gene editing
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2023_HDBI_Embryos_in_Research
+  doc_id: 2023_HDBI_Embryos_in_Research.pdf
   year: 2023
   technology: Genetic technology
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2024_UoCUKRI_Governance_Embryos_Research
+  doc_id: 2024_UoCUKRI_Governance_Embryos_Research.pdf
   year: 2024
   technology: Genetic technology
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2015_ESRCHvM_privatesectordata
+  doc_id: 2015_ESRCHvM_privatesectordata.pdf
   year: 2015
   technology: AI
   technology_data_split: Data
 
 - Name: 2016_IpsosMORI_datascienceingovernment
+  doc_id: 2016_IpsosMORI_datascienceingovernment.pdf
   year: 2016
   technology: AI
   technology_data_split: Data
 
 - Name: 2017_ConnectedHealthCities_JuriesReport
+  doc_id: 2017_ConnectedHealthCities_JuriesReport.pdf
   year: 2017
   technology: AI
   technology_data_split: Data
 
 - Name: 2017_IpsosMORIRoyalSociety_DigitalNativesML
+  doc_id: 2017_IpsosMORIRoyalSociety_DigitalNativesML.pdf
   year: 2017
   technology: AI
   technology_data_split: AI
 
 - Name: 2017_IpsosMORIRoyalSociety_PublicViewsML
+  doc_id: 2017_IpsosMORIRoyalSociety_PublicViewsML.pdf
   year: 2017
   technology: AI
   technology_data_split: AI
 
 - Name: 2018_Bristows_Publicperceptiontrust
+  doc_id: 2018_Bristows_Publicperceptiontrust.pdf
   year: 2018
   technology: AI
   technology_data_split: AI
 
 - Name: 2018_DfT_futureroads
+  doc_id: 2018_DfT_futureroads.pdf
   year: 2018
   technology: AI
   technology_data_split: AI
 
 - Name: 2018_IpsosMORIAMS_datadriventechandpatients
+  doc_id: 2018_IpsosMORIAMS_datadriventechandpatients.pdf
   year: 2018
   technology: AI
   technology_data_split: Data
 
 - Name: 2018_RSADeepMind_RealPublicEngagement
+  doc_id: 2018_RSADeepMind_RealPublicEngagement.pdf
   year: 2018
   technology: AI
   technology_data_split: AI
 
 - Name: 2019_BEIS_Attitudestoscience
+  doc_id: 2019_BEIS_Attitudestoscience.pdf
   year: 2019
   technology: AI
   technology_data_split: AI
 
 - Name: 2020_Doteveryone_DigitalAttitudesReport
+  doc_id: 2020_Doteveryone_DigitalAttitudesReport.pdf
   year: 2020
   technology: AI
   technology_data_split: AI
 
 - Name: 2021_AdaLovelaceInstitute_biometricscouncil
+  doc_id: 2021_AdaLovelaceInstitute_biometricscouncil.pdf
   year: 2021
   technology: AI
   technology_data_split: Data
 
 - Name: 2021_GeospatialCommission_locationdataethics
+  doc_id: 2021_GeospatialCommission_locationdataethics.pdf
   year: 2021
   technology: AI
   technology_data_split: Data
 
 - Name: 2022_AdaLovelaceInstitute_datainpandemics
+  doc_id: 2022_AdaLovelaceInstitute_datainpandemics.pdf
   year: 2022
   technology: AI
   technology_data_split: Data
 
 - Name: 2022_BEIS_AttitudesTracker
+  doc_id: 2022_BEIS_AttitudesTracker.pdf
   year: 2022
   technology: AI
   technology_data_split: AI
 
 - Name: 2022_BritainThinksCDEI_AIGovernance
+  doc_id: 2022_BritainThinksCDEI_AIGovernance.pdf
   year: 2022
   technology: AI
   technology_data_split: AI
 
 - Name: 2022_CDEI_TrackerWave1
+  doc_id: 2022_CDEI_TrackerWave1.pdf
   year: 2022
   technology: AI
   technology_data_split: AI
 
 - Name: 2022_CDEI_trackerwave2
+  doc_id: 2022_CDEI_trackerwave2.pdf
   year: 2022
   technology: AI
   technology_data_split: AI
+  retrieved: "2026-12-21"
 
 - Name: 2022_NHSAILab_datastewardshipdialogue
+  doc_id: 2022_NHSAILab_datastewardshipdialogue.pdf
   year: 2022
   technology: AI
   technology_data_split: Data
 
 - Name: 2022_NHSHRA_thinkethics
+  doc_id: 2022_NHSHRA_thinkethics.pdf
   year: 2022
   technology: AI
   technology_data_split: AI
 
 - Name: 2023_AdaLovelaceInstitute_ICObiometricsapproach
+  doc_id: 2023_AdaLovelaceInstitute_ICObiometricsapproach.pdf
   year: 2023
   technology: AI
   technology_data_split: Data
 
 - Name: 2023_AdaLovelaceInstituteATI_feelaboutAI
+  doc_id: 2023_AdaLovelaceInstituteATI_feelaboutAI.pdf
   year: 2023
   technology: AI
   technology_data_split: AI
 
 - Name: 2023_CliffordMilltown_ResponsibleAI
+  doc_id: 2023_CliffordMilltown_ResponsibleAI.pdf
   year: 2023
   technology: AI
   technology_data_split: AI
 
 - Name: 2023_DSITCDEI_Trackerwave3
+  doc_id: 2023_DSITCDEI_Trackerwave3.pdf
   year: 2023
   technology: AI
   technology_data_split: AI
+  retrieved: "2026-12-21"
 
 - Name: 2023_DSITThinks_PerceptionsFoundationModels
+  doc_id: 2023_DSITThinks_PerceptionsFoundationModels.pdf
   year: 2023
   technology: AI
   technology_data_split: AI
 
 - Name: 2023_IpsosMORI_AttitudestoAI
+  doc_id: 2023_IpsosMORI_AttitudestoAI.pdf
   year: 2023
   technology: AI
   technology_data_split: AI
 
 - Name: 2023_NHSAILabSciencewise_datastewardshipevalution
+  doc_id: 2023_NHSAILabSciencewise_datastewardshipevalution.pdf
   year: 2023
   technology: AI
   technology_data_split: Data
 
 - Name: 2023_ONS_AwarenessAndExpectations
+  doc_id: 2023_ONS_AwarenessAndExpectations.pdf
   year: 2023
   technology: AI
   technology_data_split: AI
 
 - Name: 2023_ONS_UptakeAndSentiment
+  doc_id: 2023_ONS_UptakeAndSentiment.pdf
   year: 2023
   technology: AI
   technology_data_split: AI
 
 - Name: 2023_PublicFirst_PublicThinks
+  doc_id: 2023_PublicFirst_PublicThinks.pdf
   year: 2023
   technology: AI
   technology_data_split: AI
+  retrieved: "2026-12-21"
 
 - Name: 2024_AICAM_missionsgovernment
+  doc_id: 2024_AICAM_missionsgovernment.pdf
   year: 2024
   technology: AI
   technology_data_split: AI
 
 - Name: 2024_ConnectedByData_PeoplesPanel
+  doc_id: 2024_ConnectedByData_PeoplesPanel.pdf
   year: 2024
   technology: AI
   technology_data_split: AI
 
 - Name: 2024_DSIT_digitalidentity
+  doc_id: 2024_DSIT_digitalidentity.pdf
   year: 2024
   technology: AI
   technology_data_split: Data
+  retrieved: "2026-12-21"
 
 - Name: 2024_DSITCDEI_TrackerWave4
+  doc_id: 2024_DSITCDEI_TrackerWave4.pdf
   year: 2024
   technology: AI
   technology_data_split: AI
+  retrieved: "2026-12-21"
 
 - Name: 2025_AdaLovelaceInstitute_AIpublicservices
+  doc_id: 2025_AdaLovelaceInstitute_AIpublicservices.pdf
   year: 2025
   technology: AI
   technology_data_split: AI
+  retrieved: "2026-12-21"
 
 - Name: 2025_AdaLovelaceInstituteATI_FeelAboutAI
+  doc_id: 2025_AdaLovelaceInstituteATI_FeelAboutAI.pdf
   year: 2025
   technology: AI
   technology_data_split: AI
 
 - Name: 2025_ALI_Making_good
+  doc_id: 2025_ALI_Making_good.pdf
   year: 2025
   technology: AI
   technology_data_split: AI
 
 - Name: 2025_RoyalCollegeRadiologists_AIinRadiology
+  doc_id: 2025_RoyalCollegeRadiologists_AIinRadiology.pdf
   year: 2025
   technology: AI
   technology_data_split: AI
 
 - Name: 2025_SmartDataResearchUK_SmartDataResearch
+  doc_id: 2025_SmartDataResearchUK_SmartDataResearch.pdf
   year: 2025
   technology: AI
   technology_data_split: Data
 
 - Name: 2025_AICAM_AIforlocalgovernment
+  doc_id: 2025_AICAM_AIforlocalgovernment.pdf
   year: 2025
   technology: AI
   technology_data_split: AI
 
 - Name: 2025_HomeOffice_AIinpolicing
+  doc_id: 2025_HomeOffice_AIinpolicing.pdf
   year: 2025
   technology: AI
   technology_data_split: AI
 
 - Name: 2026_AICAM_localgovernment
+  doc_id: 2026_AICAM_localgovernment.pdf
   year: 2026
   technology: AI
   technology_data_split: AI
 
 - Name: 2026_SolarRadiationModification_HVM
+  doc_id: 2026_SolarRadiationModification_HVM.pdf
   year: 2026
   technology: Geoengineering
   technology_data_split: Climate technologies
 
 - Name: 2026_AIskills_UKgovt
+  doc_id: 2026_AIskills_UKgovt.pdf
   year: 2026
   technology: AI
   technology_data_split: AI
+  retrieved: "2026-12-21"
 
 - Name: 2021_Genome_edited_food_FSA
+  doc_id: 2021_Genome_edited_food_FSA.pdf
   year: 2021
   technology: Gene editing
   technology_data_split: Genetic and biotechnologies
 
 - Name: 2026_HealthFoundation_AIregulationhealth
+  doc_id: 2026_HealthFoundation_AIregulationhealth.pdf
   year: 2026
   technology: AI
   technology_data_split: AI
