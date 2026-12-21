@@ -150,19 +150,37 @@ def llm_group_lenses(
         "concern": (concern_labels, as_matrix(concern_centroids), split_names(concern_lenses)),
         "benefit": (benefit_labels, as_matrix(benefit_centroids), split_names(benefit_lenses)),
     }
+    from concurrent.futures import ThreadPoolExecutor
+
     out: Dict[str, Any] = {"lens_stability": {}}
     for kind, (labels, centroids, names) in inputs.items():
         common = dict(lens_min=int(lens_min), lens_max=int(lens_max), model=resolved_model,
                       complete=complete)
-        runs = [
-            _group_once(kind, labels, centroids, lens_names=None,
-                        temperature=float(temperature), **common)
-            for _ in range(int(n_lens_runs))
-        ]
-        headline = (
-            _group_once(kind, labels, centroids, lens_names=names, temperature=0.0, **common)
-            if names else runs[0]
-        )
+        n_free = int(n_lens_runs)
+        if complete is not None or n_free <= 1:
+            runs = [
+                _group_once(kind, labels, centroids, lens_names=None,
+                            temperature=float(temperature), **common)
+                for _ in range(n_free)
+            ]
+            headline = (
+                _group_once(kind, labels, centroids, lens_names=names, temperature=0.0, **common)
+                if names else runs[0]
+            )
+        else:
+            tasks: List[tuple[Optional[List[str]], float]] = [
+                (None, float(temperature)) for _ in range(n_free)
+            ]
+            if names:
+                tasks.append((names, 0.0))
+            with ThreadPoolExecutor(max_workers=min(6, len(tasks))) as pool:
+                results = list(pool.map(
+                    lambda t: _group_once(kind, labels, centroids, lens_names=t[0],
+                                          temperature=t[1], **common),
+                    tasks,
+                ))
+            runs = results[:n_free]
+            headline = results[n_free] if names else runs[0]
         out[f"{kind}_lens_runs"] = runs
         out[f"{kind}_lens_headline"] = headline
         stability = comembership_agreement(runs, len(labels))

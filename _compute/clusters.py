@@ -91,10 +91,11 @@ def _label_kind(
     temperature: float,
     complete: Optional[Callable[..., str]],
 ) -> List[Dict[str, str]]:
+    from concurrent.futures import ThreadPoolExecutor
     from vongole.functions.llm import llm_complete
 
-    labels = []
-    for cid, phrases in enumerate(exemplars):
+    def _one(item: tuple[int, Sequence[str]]) -> Dict[str, str]:
+        cid, phrases = item
         reply = llm_complete(
             label_prompt(kind, cid, list(phrases)),
             model=model,
@@ -102,8 +103,13 @@ def _label_kind(
             complete=complete,
             response_format={"type": "json_object"},
         )
-        labels.append(parse_label(reply, fallback=f"{kind} cluster {cid}"))
-    return labels
+        return parse_label(reply, fallback=f"{kind} cluster {cid}")
+
+    items = list(enumerate(exemplars))
+    if complete is not None or len(items) <= 1:
+        return [_one(item) for item in items]
+    with ThreadPoolExecutor(max_workers=min(12, len(items))) as pool:
+        return list(pool.map(_one, items))
 
 
 @candidate(
