@@ -61,7 +61,6 @@ output:
     - codebook_embeddings
     - codebook_phrases
     - vq_mass
-    - vq_spec
     - vq_inertia
     - vq_n_phrases
     - notes
@@ -139,12 +138,35 @@ viewer:
       _No clusters fitted yet. Click **Fit k-means by kind** on the right (configured k = {{ n_vq }}), then **Label clusters (LLM)**, then **Save** to write `_data/corpus/codebook.parquet`._
       {% endif %}
 
+  - type: PlotlyFigure
+    field: vq_spec
+    size:
+      mode: container
+      observe: true
+      aspect_ratio: 4/3
+
 review:
   - type: precompute
     specifications:
       - function: named_store_status
         field: store_status
         refresh: true
+      # CIP-0009: the projection walk is derived on view from the per-kind
+      # cells (global ids keep concern and benefit cells disjoint). It is not
+      # saved; an unfitted store gives a blank figure.
+      - function: vq_walk_figure
+        field:
+          - vq_spec
+        refresh: true
+        row_args:
+          embeddings: embeddings
+          cluster_ids: global_cluster_ids
+          phrases: phrases
+          seed: seed
+          vq_walk_speed: vq_walk_speed
+          vq_walk_frames: vq_walk_frames
+          vq_walk_subspace: vq_walk_subspace
+          vq_walk_linger: vq_walk_linger
 
   - type: PopulateButton
     field: fit_kmeans_by_kind
@@ -200,7 +222,6 @@ review:
           - codebook_embeddings
           - codebook_phrases
           - vq_mass
-          - vq_spec
           - vq_inertia
           - vq_n_phrases
         refresh: true
@@ -212,12 +233,30 @@ review:
           kmeans_init: kmeans_init
           kmeans_n_init: kmeans_n_init
           kmeans_max_iter: kmeans_max_iter
+        args:
+          force_refit: true
+
+  # CIP-0009: redraw the walk straight after a fit. The precompute above only
+  # runs when the page loads or reloads; this button covers the unsaved case.
+  - type: PopulateButton
+    field: draw_vq_walk
+    args:
+      description: Draw projection walk
+      target: vq_spec
+      compute:
+        function: vq_walk_figure
+        field:
+          - vq_spec
+        refresh: true
+        row_args:
+          embeddings: embeddings
+          cluster_ids: global_cluster_ids
+          phrases: phrases
+          seed: seed
           vq_walk_speed: vq_walk_speed
           vq_walk_frames: vq_walk_frames
           vq_walk_subspace: vq_walk_subspace
           vq_walk_linger: vq_walk_linger
-        args:
-          force_refit: true
 
   - type: ReloadButton
     field: reload_cluster
