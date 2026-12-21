@@ -53,8 +53,11 @@ Verification state of the 66 entries (tested by fetching all of them into a scra
 These are not fetch problems, but the source search exposed them. They should be settled in `tech_metadata.xlsx` before the next full run:
 
 - `2016_EA_Nanotechnology_and_Environment` is dated 2016 in the filename but the report is from 2006.
-- `2016_DECC_Nuclear_Disposal_Facilities` is the URSUS *evaluation* report, not the dialogue report itself.
-- `2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals` is the executive summary only; the Nuffield and FSA GM files are partial documents.
+- `2016_DECC_Nuclear_Disposal_Facilities` is the URSUS *evaluation* report, not the dialogue report. The dialogue report (3KQ, March 2016, 129 pp) is at `https://assets.publishing.service.gov.uk/media/5a82392940f0b62305b9322f/GDF_public_dialogue_final_report.pdf` (sha256 `5a0b9c1acc8b7b26f61e4eef9a7ba83c07882a8897d331cd7a60d3054950e229`).
+- `2022_NuffieldBBSRC_Genome_Editing_Farmed_Animals` is the 4-page executive summary only. The full report (October 2022, 102 pp) is at `https://www.ukri.org/wp-content/uploads/2022/10/BBSRC-271022-NuffieldBBSRCSciencewiseDialogueGenomeEditingFarmedAnimalsOct2022.pdf` (sha256 `b21d1cbf7c97b60012da1005ef5fdaaf388bf41c0fd0a4d578d4ccfac4d46e49`).
+- Both replacements are located and verified but not yet swapped in. Swapping changes the corpus (cached chunks, embeddings and extractions for those two documents go stale), and the new files must not sit in `files/pdfs/` until the metadata is updated, because `files_glob: "pdfs/*.pdf"` would pick them up as extra documents.
+- The FSA GM file is also a partial document (`title_only` match).
+- Document-type labelling is tracked in `2026-12-21_document-type-labels`.
 - Several files are attitude surveys or trackers, not dialogues (for example the CDEI/DSIT tracker waves and `2019_BEIS_Attitudestoscience`).
 - Seven files are browser prints of web pages (`kind: html_print`), so the PDF layout reflects the print stylesheet, not a publisher-designed document.
 
