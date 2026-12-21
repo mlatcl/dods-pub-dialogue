@@ -134,6 +134,17 @@ def llm_group_lenses(
     and covers every cluster. When no lens names are supplied the headline
     mapping is the first free run.
     """
+    missing = [
+        name for name, value in (
+            ("concern_labels", concern_labels), ("benefit_labels", benefit_labels),
+            ("concern_centroids", concern_centroids), ("benefit_centroids", benefit_centroids),
+        ) if value is None
+    ]
+    if missing:
+        raise ValueError(
+            f"codebook.parquet has no {', '.join(missing)}; run 'Fit k-means by kind' and "
+            "'Label clusters (LLM)' on 03_cluster, Save, then Reload this page."
+        )
     resolved_model = clean_str(model, "gpt-4o-mini")
     inputs = {
         "concern": (concern_labels, as_matrix(concern_centroids), split_names(concern_lenses)),
