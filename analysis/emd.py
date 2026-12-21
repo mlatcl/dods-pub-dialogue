@@ -31,11 +31,15 @@ def emd_pair(a: np.ndarray, b: np.ndarray, ground_cost: np.ndarray) -> float:
     Uses POT ``ot.emd2`` when installed, otherwise solves the transport
     linear programme with ``scipy.optimize.linprog`` (HiGHS).
     """
-    a = np.asarray(a, dtype=float)
-    b = np.asarray(b, dtype=float)
+    a = np.maximum(np.asarray(a, dtype=float), 0.0)
+    b = np.maximum(np.asarray(b, dtype=float), 0.0)
     c = np.asarray(ground_cost, dtype=float)
-    a = a / max(a.sum(), 1e-12)
-    b = b / max(b.sum(), 1e-12)
+    sa = float(a.sum())
+    sb = float(b.sum())
+    if sa <= 0.0 or sb <= 0.0:
+        return 0.0
+    a = a / sa
+    b = b / sb
     try:
         import ot
 
@@ -48,16 +52,21 @@ def emd_pair(a: np.ndarray, b: np.ndarray, ground_cost: np.ndarray) -> float:
     rows = np.zeros((n, n * m))
     for i in range(n):
         rows[i, i * m:(i + 1) * m] = 1.0
-    cols = np.zeros((m, n * m))
-    for j in range(m):
-        cols[j, j::m] = 1.0
-    # Drop one redundant equality so the system is full rank.
-    a_eq = np.vstack([rows, cols[:-1]])
-    b_eq = np.concatenate([a, b[:-1]])
+    # Drop the largest-mass column equality so the system is full rank while
+    # keeping the implied residual mass bounded well away from zero (dropping
+    # cols[-1] can turn 1-ULP IEEE-754 sum drift into an infeasible LP when
+    # b[-1] is near zero at small sigma2).
+    pivot = int(np.argmax(b))
+    keep = [j for j in range(m) if j != pivot]
+    cols = np.zeros((len(keep), n * m))
+    for r, j in enumerate(keep):
+        cols[r, j::m] = 1.0
+    a_eq = np.vstack([rows, cols])
+    b_eq = np.concatenate([a, b[keep]])
     res = linprog(c.ravel(), A_eq=a_eq, b_eq=b_eq, bounds=(0, None), method="highs")
     if not res.success:
         raise RuntimeError(f"EMD linear programme failed: {res.message}")
-    return float(res.fun)
+    return max(0.0, float(res.fun))
 
 
 def emd_distance_matrix(

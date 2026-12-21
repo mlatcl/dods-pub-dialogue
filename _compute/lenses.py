@@ -71,16 +71,16 @@ def _group_once(
         mapping = apply_repair(mapping, ask(repair_prompt(kind, missing, labels, mapping)))
     if not lens_names:
         mapping = drop_empty_lenses(mapping)
-    mapping = assign_to_nearest_lens(mapping, centroids)
-    if lens_names:
+    else:
         # A named lens the model left empty still needs a Gaussian; seed it
-        # with the cluster whose label is the best lexical match.
+        # before nearest-lens fallback so uncovered clusters compare valid means.
         for name, entry in mapping.items():
             if not entry["cluster_ids"]:
                 words = set(name.lower().replace("&", " ").split())
                 scores = [len(words & set(str(lab.get("label", "")).lower().split()))
                           for lab in labels]
                 entry["cluster_ids"] = [int(np.argmax(scores))]
+    mapping = assign_to_nearest_lens(mapping, centroids)
     return mapping
 
 
@@ -138,7 +138,7 @@ def llm_group_lenses(
         name for name, value in (
             ("concern_labels", concern_labels), ("benefit_labels", benefit_labels),
             ("concern_centroids", concern_centroids), ("benefit_centroids", benefit_centroids),
-        ) if value is None
+        ) if is_missing_scalar(value)
     ]
     if missing:
         raise ValueError(
@@ -226,6 +226,20 @@ def ppca_lens_soft_weights(
     with ``r = 0`` the headline mapping and ``r ≥ 1`` the free runs.
     Outputs use plain Python lists for YAML / JSON stores (CIP-0024).
     """
+    missing = [
+        name for name, value in (
+            ("concern_centroids", concern_centroids),
+            ("benefit_centroids", benefit_centroids),
+            ("concern_lens_runs", concern_lens_runs),
+            ("benefit_lens_runs", benefit_lens_runs),
+            ("concern_lens_headline", concern_lens_headline),
+            ("benefit_lens_headline", benefit_lens_headline),
+        ) if is_missing_scalar(value)
+    ]
+    if missing:
+        raise ValueError(
+            f"Missing {', '.join(missing)}; run 'Group clusters into lenses (LLM)' first."
+        )
     rules_text = clean_str(sigma2_rules, ",".join(SIGMA2_RULES))
     rules = [r.strip() for r in rules_text.split(",") if r.strip()]
     grid = np.logspace(float(sigma2_log_min), float(sigma2_log_max), int(sigma2_steps))

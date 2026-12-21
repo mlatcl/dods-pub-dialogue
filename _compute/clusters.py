@@ -6,7 +6,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from _compute._candidate import Spec, candidate, clean_str
+from _compute._candidate import Spec, candidate, clean_str, is_missing_scalar
 from analysis.cluster import KINDS, kmeans_per_kind
 from analysis.lenses import label_prompt, parse_label
 
@@ -128,6 +128,16 @@ def llm_label_clusters(
     complete: Optional[Callable[..., str]] = None,
 ) -> Dict[str, Any]:
     """One LLM call per cluster; returns ``[{label, description}, ...]`` per kind."""
+    missing = [
+        name for name, value in (
+            ("concern_exemplars", concern_exemplars),
+            ("benefit_exemplars", benefit_exemplars),
+        ) if is_missing_scalar(value)
+    ]
+    if missing:
+        raise ValueError(
+            f"Missing {', '.join(missing)}; run 'Fit k-means by kind' first."
+        )
     resolved_model = clean_str(model, "gpt-4o-mini")
     return {
         f"{kind}_labels": _label_kind(

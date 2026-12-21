@@ -279,3 +279,38 @@ def test_emd_pair_linear_programme():
     assert emd_pair([1, 0], [0, 1], cost) == pytest.approx(1.0)
     assert emd_pair([0.5, 0.5], [0.5, 0.5], cost) == pytest.approx(0.0)
     assert emd_pair([0.75, 0.25], [0.25, 0.75], cost) == pytest.approx(0.5)
+
+
+def test_emd_pair_concentrated_weights_with_tiny_tail():
+    """Concentrated PPCA weights at small sigma2 must not make HiGHS infeasible."""
+    rng = np.random.default_rng(7)
+    cost = rng.uniform(0.1, 1.0, size=(9, 10))
+    a = np.array([1.1e-9, 1.3e-9, 8.8e-8, 3.1e-12, 1.5e-10,
+                  0.999999893, 1.5e-8, 6.2e-10, 2.4e-10], dtype=float)
+    b = np.array([8.5e-11, 7.6e-11, 6.0e-11, 3.2e-14, 3.0e-11,
+                  7.8e-11, 7.7e-11, 3.2e-9, 0.999999996, 8.8e-18], dtype=float)
+    val = emd_pair(a, b, cost)
+    assert np.isfinite(val) and val >= 0.0
+
+
+def test_assign_to_nearest_lens_ignores_empty_named_lens():
+    """Empty named lenses must not produce NaN means that capture uncovered clusters."""
+    mapping = {
+        "Empty": {"description": "", "cluster_ids": []},
+        "Near0": {"description": "", "cluster_ids": [0]},
+        "Near1": {"description": "", "cluster_ids": [1]},
+    }
+    centroids = np.array([[1.0, 0.0], [0.0, 1.0], [0.05, 0.99]])
+    filled = assign_to_nearest_lens(mapping, centroids)
+    assert 2 in filled["Near1"]["cluster_ids"]
+    assert filled["Empty"]["cluster_ids"] == []
+
+
+@pytest.mark.parametrize("missing", [None, float("nan"), np.nan, pd.NA])
+def test_missing_prerequisite_guards_raise_value_error(missing):
+    with pytest.raises(ValueError, match="Fit k-means by kind"):
+        llm_label_clusters(missing, [["p"]])
+    with pytest.raises(ValueError, match="03_cluster"):
+        llm_group_lenses(missing, [], [[1.0, 0.0]], [[1.0, 0.0]])
+    with pytest.raises(ValueError, match="Group clusters into lenses"):
+        ppca_lens_soft_weights([[1.0, 0.0]], [[1.0, 0.0]], missing, [], {}, {})

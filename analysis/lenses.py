@@ -158,13 +158,14 @@ def uncovered_clusters(mapping: LensMapping, n_clusters: int) -> List[int]:
 
 
 def assign_to_nearest_lens(mapping: LensMapping, centroids: np.ndarray) -> LensMapping:
-    """Fallback: put each uncovered cluster in the lens whose mean is nearest (cosine)."""
+    """Fallback: put each uncovered cluster in the non-empty lens whose mean is nearest."""
     centroids = np.asarray(centroids, dtype=float)
     missing = uncovered_clusters(mapping, centroids.shape[0])
-    if not missing or not mapping:
+    nonempty = {k: v for k, v in mapping.items() if v["cluster_ids"]}
+    if not missing or not nonempty:
         return mapping
-    names = list(mapping)
-    means = lens_means(centroids, mapping)
+    names = list(nonempty)
+    means = lens_means(centroids, nonempty)
     means /= np.maximum(np.linalg.norm(means, axis=1, keepdims=True), 1e-12)
     out = {k: {"description": v["description"], "cluster_ids": list(v["cluster_ids"])}
            for k, v in mapping.items()}
