@@ -24,7 +24,7 @@ permalink: /01_chunk/
 referia_config_version: 2
 title: "Public dialogue PDFs — catalog, segment, explode"
 description: >
-  Access (+ Assess grain). Catalog 66 UK public-dialogue PDFs, segment with
+  Access (+ Assess grain). Catalog 66 UK public-dialogue reports (59 PDFs and 7 web pages read as markdown, CIP-0001), segment with
   pub_dialogue.v1 (aspect body_chunks), explode to one chunk row per unit.
 date: 2026-12-17
 seq: 10
@@ -111,7 +111,7 @@ viewer:
       grain and coverage. This page does not Address the shared-structure
       or AI-fingerprint questions.
 
-      **Access.** Data: 66 UK public-dialogue PDFs under `files/`, rostered
+      **Access.** Data: 66 UK public-dialogue reports under `files/` (59 PDFs in `pdfs/`, 7 web pages converted to markdown in `html/`), rostered
       in `_data/corpus/documents.yml` (one row per file). Segment with
       lynguine `document_segment` strategy `pub_dialogue.v1`, aspect
       `body_chunks`, then explode to `_data/corpus/chunks.yml`.

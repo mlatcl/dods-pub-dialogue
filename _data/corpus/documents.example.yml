@@ -1,6 +1,4 @@
-# Copy to documents.yml (gitignored) after placing PDFs under files/pdfs/.
-# Sourced from pub-dialogue/data/tech_metadata.xlsx.
-# filename is relative to files/.
+# Generated from tech_metadata.xlsx. filename relative to files/.
 
 - Name: 2004_RoyalSociety_Nanotechnology
   title: 2004_RoyalSociety_Nanotechnology
@@ -382,8 +380,8 @@
 
 - Name: 2022_CDEI_trackerwave2
   title: 2022_CDEI_trackerwave2
-  filename: pdfs/2022_CDEI_trackerwave2.pdf
-  reader: pdf
+  filename: html/2022_CDEI_trackerwave2.md
+  reader: markdown
   strategy: pub_dialogue.v1
   year: 2022
   technology: AI
@@ -436,8 +434,8 @@
 
 - Name: 2023_DSITCDEI_Trackerwave3
   title: 2023_DSITCDEI_Trackerwave3
-  filename: pdfs/2023_DSITCDEI_Trackerwave3.pdf
-  reader: pdf
+  filename: html/2023_DSITCDEI_Trackerwave3.md
+  reader: markdown
   strategy: pub_dialogue.v1
   year: 2023
   technology: AI
@@ -490,8 +488,8 @@
 
 - Name: 2023_PublicFirst_PublicThinks
   title: 2023_PublicFirst_PublicThinks
-  filename: pdfs/2023_PublicFirst_PublicThinks.pdf
-  reader: pdf
+  filename: html/2023_PublicFirst_PublicThinks.md
+  reader: markdown
   strategy: pub_dialogue.v1
   year: 2023
   technology: AI
@@ -517,8 +515,8 @@
 
 - Name: 2024_DSIT_digitalidentity
   title: 2024_DSIT_digitalidentity
-  filename: pdfs/2024_DSIT_digitalidentity.pdf
-  reader: pdf
+  filename: html/2024_DSIT_digitalidentity.md
+  reader: markdown
   strategy: pub_dialogue.v1
   year: 2024
   technology: AI
@@ -526,8 +524,8 @@
 
 - Name: 2024_DSITCDEI_TrackerWave4
   title: 2024_DSITCDEI_TrackerWave4
-  filename: pdfs/2024_DSITCDEI_TrackerWave4.pdf
-  reader: pdf
+  filename: html/2024_DSITCDEI_TrackerWave4.md
+  reader: markdown
   strategy: pub_dialogue.v1
   year: 2024
   technology: AI
@@ -535,8 +533,8 @@
 
 - Name: 2025_AdaLovelaceInstitute_AIpublicservices
   title: 2025_AdaLovelaceInstitute_AIpublicservices
-  filename: pdfs/2025_AdaLovelaceInstitute_AIpublicservices.pdf
-  reader: pdf
+  filename: html/2025_AdaLovelaceInstitute_AIpublicservices.md
+  reader: markdown
   strategy: pub_dialogue.v1
   year: 2025
   technology: AI
@@ -544,8 +542,8 @@
 
 - Name: 2025_AdaLovelaceInstituteATI_FeelAboutAI
   title: 2025_AdaLovelaceInstituteATI_FeelAboutAI
-  filename: pdfs/2025_AdaLovelaceInstituteATI_FeelAboutAI.pdf
-  reader: pdf
+  filename: html/2025_AdaLovelaceInstituteATI_FeelAboutAI.md
+  reader: markdown
   strategy: pub_dialogue.v1
   year: 2025
   technology: AI

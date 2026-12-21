@@ -1,11 +1,17 @@
 # Provenance of the public-dialogue corpus: where each file in files/pdfs/ came from.
 # Generated 2026-12-21 by searching publishers' sites and comparing downloads with the
-# local copies. Read by scripts/fetch_pdfs.py (stage 00_fetch, see backlog).
+# local copies. Read by scripts/fetch_sources.py (stage 00_fetch, see backlog).
 #
-# kind:         pdf (publisher PDF) | html_print (local file is a browser print of source_url)
+# kind:         pdf (publisher PDF) | html (web-published report: raw page kept as .html,
+#               converted to the .md named in filename, relative to files/; CIP-0001)
+#               | html_print (legacy: local file is a browser print of source_url)
 # verification: exact = sha256 matches the live/archived download; same_document = same title
 #               and page count, bytes differ (publisher re-export); title_only = matched by title.
-# sha256:       hash of the local copy the analysis was run on.
+# sha256:       hash of the local copy the analysis was run on (for kind html: the converted
+#               markdown, with sha256_html the raw page and retrieved its fetch date;
+#               sha256_print is the printed PDF the earlier analysis used).
+# html_scope:   main (default; the <main> element, else the body) | body.
+# verification: html_source = the web page is the original publication.
 
 - Name: 2004_RoyalSociety_Nanotechnology
   filename: 2004_RoyalSociety_Nanotechnology.pdf
@@ -388,14 +394,18 @@
   notes: ""
 
 - Name: 2022_CDEI_trackerwave2
-  filename: 2022_CDEI_trackerwave2.pdf
-  kind: html_print
+  filename: html/2022_CDEI_trackerwave2.md
+  kind: html
+  html_scope: main
   source_url: "https://www.gov.uk/government/publications/public-attitudes-to-data-and-ai-tracker-survey-wave-2/public-attitudes-to-data-and-ai-tracker-survey-wave-2"
-  verification: title_only
+  verification: html_source
   publisher: "Centre for Data Ethics and Innovation / DSIT"
   title: "Public attitudes to data and AI: Tracker survey (Wave 2) (published 2 November 2022)"
-  sha256: d2ea5d2fadc33d961feea27c61ae32dd494a3e48d389bc91c9b3fffa3cba52ad
-  notes: "Local file is a browser print-to-PDF of the GOV.UK HTML page (header dated 24/06/2025, 74 pp). The original is HTML only; no PDF version of the full report exists (the only PDF attachment is a one-page dashboard)."
+  sha256_print: d2ea5d2fadc33d961feea27c61ae32dd494a3e48d389bc91c9b3fffa3cba52ad
+  notes: "Switched to the HTML page itself on 2026-12-21 (CIP-0001); sha256_print is the browser print the earlier analysis used. Earlier note: Local file is a browser print-to-PDF of the GOV.UK HTML page (header dated 24/06/2025, 74 pp). The original is HTML only; no PDF version of the full report exists (the only PDF attachment is a one-page dashboard)."
+  retrieved: "2026-12-21"
+  sha256_html: e6159ccfad4efd947045c4ab5776c2c935e78ba58882ad75cf8c6096670fd1b9
+  sha256: 31a8fa5da549dca197b1a697ea46b67c694fd1acb4bba65f494670199e5c4170
 
 - Name: 2022_NHSAILab_datastewardshipdialogue
   filename: 2022_NHSAILab_datastewardshipdialogue.pdf
@@ -468,14 +478,18 @@
   notes: "sha256 match; Sept 2023, 19 pp"
 
 - Name: 2023_DSITCDEI_Trackerwave3
-  filename: 2023_DSITCDEI_Trackerwave3.pdf
-  kind: html_print
+  filename: html/2023_DSITCDEI_Trackerwave3.md
+  kind: html
+  html_scope: main
   source_url: "https://www.gov.uk/government/publications/public-attitudes-to-data-and-ai-tracker-survey-wave-3/public-attitudes-to-data-and-ai-tracker-survey-wave-3"
-  verification: title_only
+  verification: html_source
   publisher: "CDEI / DSIT (GOV.UK)"
   title: "Public attitudes to data and AI: Tracker survey (Wave 3)"
-  sha256: 55c215371be605e2cf2ab28cc9aff231489cc75979260037717754935bdfd5d2
-  notes: "Local file is a browser print (24/06/2025) of the GOV.UK HTML page, 56 pp; no full-report PDF published (collection only has an infographic PDF: https://assets.publishing.service.gov.uk/media/656f31539462260721c5693d/CDEI_PADAI_Tracker_-_Wave_3_-_Infographic.pdf)"
+  sha256_print: 55c215371be605e2cf2ab28cc9aff231489cc75979260037717754935bdfd5d2
+  notes: "Switched to the HTML page itself on 2026-12-21 (CIP-0001); sha256_print is the browser print the earlier analysis used. Earlier note: Local file is a browser print (24/06/2025) of the GOV.UK HTML page, 56 pp; no full-report PDF published (collection only has an infographic PDF: https://assets.publishing.service.gov.uk/media/656f31539462260721c5693d/CDEI_PADAI_Tracker_-_Wave_3_-_Infographic.pdf)"
+  retrieved: "2026-12-21"
+  sha256_html: 656a1979606cadc07a96990c97f4feb514ac9e6cc8bba8f0e5f0da0411073fe0
+  sha256: ce325ab339a8fb2b4750c8e39b0dbfbec00468bcd481d5d48a502da2c48ec174
 
 - Name: 2023_DSITThinks_PerceptionsFoundationModels
   filename: 2023_DSITThinks_PerceptionsFoundationModels.pdf
@@ -538,14 +552,18 @@
   notes: "sha256 match; 16 June 2023 (with 31 July 2024 correction), 13 pp; PDF is generated on demand by ONS"
 
 - Name: 2023_PublicFirst_PublicThinks
-  filename: 2023_PublicFirst_PublicThinks.pdf
-  kind: html_print
+  filename: html/2023_PublicFirst_PublicThinks.md
+  kind: html
+  html_scope: main
   source_url: "https://publicfirst.co.uk/ai/"
-  verification: title_only
+  verification: html_source
   publisher: "Public First"
   title: "What does the public think about AI? UK, 2023"
-  sha256: d2aa3f2fda0b05c01ddaaa65d26684f71adfb5a1b9a985ff132f83414add29b8
-  notes: "Local file (4 pp, 43,986,444 bytes) appears to be a print of the web page; the HTML page title matches but no PDF link was found"
+  sha256_print: d2aa3f2fda0b05c01ddaaa65d26684f71adfb5a1b9a985ff132f83414add29b8
+  notes: "Switched to the HTML page itself on 2026-12-21 (CIP-0001); sha256_print is the browser print the earlier analysis used. Earlier note: Local file (4 pp, 43,986,444 bytes) appears to be a print of the web page; the HTML page title matches but no PDF link was found"
+  retrieved: "2026-12-21"
+  sha256_html: 5071ec35cf299e67b844eb160a17111157c50e7814c125ac85a4500457fdcd02
+  sha256: 772dcabf00b56f4f03ce3f73bc3be083060032ab09175a5bc2b3c9f70203c1b0
 
 - Name: 2024_AICAM_missionsgovernment
   filename: 2024_AICAM_missionsgovernment.pdf
@@ -568,24 +586,32 @@
   notes: "sha256 match, 10 pages. Landing page: https://connectedbydata.org/resources/involving-the-public-in-ai-policymaking"
 
 - Name: 2024_DSITCDEI_TrackerWave4
-  filename: 2024_DSITCDEI_TrackerWave4.pdf
-  kind: html_print
+  filename: html/2024_DSITCDEI_TrackerWave4.md
+  kind: html
+  html_scope: main
   source_url: "https://www.gov.uk/government/publications/public-attitudes-to-data-and-ai-tracker-survey-wave-4/public-attitudes-to-data-and-ai-tracker-survey-wave-4-report"
-  verification: title_only
+  verification: html_source
   publisher: "Department for Science, Innovation & Technology"
   title: "Public attitudes to data and AI: Tracker survey (Wave 4) report (16 Dec 2024)"
-  sha256: 21682484629d23f76776ad82574216249ca3bad0678ad63c752daf93ba116e90
-  notes: "Local file is a browser print (24/06/2025) of the GOV.UK HTML publication; URL taken from the print header and returns HTTP 200. No publisher PDF of the report found on the page."
+  sha256_print: 21682484629d23f76776ad82574216249ca3bad0678ad63c752daf93ba116e90
+  notes: "Switched to the HTML page itself on 2026-12-21 (CIP-0001); sha256_print is the browser print the earlier analysis used. Earlier note: Local file is a browser print (24/06/2025) of the GOV.UK HTML publication; URL taken from the print header and returns HTTP 200. No publisher PDF of the report found on the page."
+  retrieved: "2026-12-21"
+  sha256_html: 837838f6012c45b63ca15cfffdd8ae4fb66e3708db24efc06fe3b794ee58a625
+  sha256: 03fb72aee4410acefaa475425703ff6239c4697d9aea8fafaa5d597d7f14584d
 
 - Name: 2024_DSIT_digitalidentity
-  filename: 2024_DSIT_digitalidentity.pdf
-  kind: html_print
+  filename: html/2024_DSIT_digitalidentity.md
+  kind: html
+  html_scope: main
   source_url: "https://www.gov.uk/government/publications/public-dialogue-on-trust-in-digital-identity-services/public-dialogue-on-trust-in-digital-identity-services-a-findings-report"
-  verification: title_only
+  verification: html_source
   publisher: "DSIT / Office for Digital Identities & Attributes"
   title: "Public dialogue on trust in digital identity services: a findings report (updated 28 Feb 2024)"
-  sha256: 6651c5f14938f5e93cc941f715cc1376818e8ed68b47929ff084d24c30554d04
-  notes: "Local file is a browser print (24/06/2025) of the GOV.UK HTML publication; URL taken from the print header and returns HTTP 200. No PDF attachment on the page."
+  sha256_print: 6651c5f14938f5e93cc941f715cc1376818e8ed68b47929ff084d24c30554d04
+  notes: "Switched to the HTML page itself on 2026-12-21 (CIP-0001); sha256_print is the browser print the earlier analysis used. Earlier note: Local file is a browser print (24/06/2025) of the GOV.UK HTML publication; URL taken from the print header and returns HTTP 200. No PDF attachment on the page."
+  retrieved: "2026-12-21"
+  sha256_html: 03ac05f157b89526fd6cafdbe95d96bc1623170c82404c3f849c7c097a85827c
+  sha256: 1c6e46026d40538d20464864b52a33169596814cd66ab24ee5f33b7503578ecf
 
 - Name: 2024_UoCUKRI_Governance_Embryos_Research
   filename: 2024_UoCUKRI_Governance_Embryos_Research.pdf
@@ -618,24 +644,32 @@
   notes: "sha256 match. An alternative version at .../2025/06/BW1551_Making-Good-Public-Good-AI_02.pdf differs (705,120 bytes). Landing page: https://www.adalovelaceinstitute.org/report/ai-public-good/"
 
 - Name: 2025_AdaLovelaceInstituteATI_FeelAboutAI
-  filename: 2025_AdaLovelaceInstituteATI_FeelAboutAI.pdf
-  kind: html_print
+  filename: html/2025_AdaLovelaceInstituteATI_FeelAboutAI.md
+  kind: html
+  html_scope: main
   source_url: "https://attitudestoai.uk/findings-2025"
-  verification: title_only
+  verification: html_source
   publisher: "Ada Lovelace Institute and The Alan Turing Institute"
   title: "How do people feel about AI? (Wave two, 2025): web findings introduction"
-  sha256: 9d9c3331060f28431f22b981b4ab8bb150e9eb00cbb49dba481c9bdbd4a53f37
-  notes: "Local file is a single tall page (1357x10386 pt) printed from the attitudestoai.uk website, not the report PDF; the page returns HTTP 200 and contains the same opening text. The full 74-page report PDF is at https://attitudestoai.uk/assets/documents/How-do-people-feel-about-AI-2025-Ada-Lovelace-Institute.pdf (identical copy on turing.ac.uk)."
+  sha256_print: 9d9c3331060f28431f22b981b4ab8bb150e9eb00cbb49dba481c9bdbd4a53f37
+  notes: "Switched to the HTML page itself on 2026-12-21 (CIP-0001); sha256_print is the browser print the earlier analysis used. Earlier note: Local file is a single tall page (1357x10386 pt) printed from the attitudestoai.uk website, not the report PDF; the page returns HTTP 200 and contains the same opening text. The full 74-page report PDF is at https://attitudestoai.uk/assets/documents/How-do-people-feel-about-AI-2025-Ada-Lovelace-Institute.pdf (identical copy on turing.ac.uk)."
+  retrieved: "2026-12-21"
+  sha256_html: 1fddec8f5121b50cda6e4c7d73e453a262253b513467dc7498980edf871a9870
+  sha256: 40499f536ed18fabd3f05dbdaaaade751b2a84bd719fa2a3be80ecf4d7164d4c
 
 - Name: 2025_AdaLovelaceInstitute_AIpublicservices
-  filename: 2025_AdaLovelaceInstitute_AIpublicservices.pdf
-  kind: html_print
+  filename: html/2025_AdaLovelaceInstitute_AIpublicservices.md
+  kind: html
+  html_scope: main
   source_url: "https://www.adalovelaceinstitute.org/policy-briefing/licence-to-build/"
-  verification: title_only
+  verification: html_source
   publisher: "Ada Lovelace Institute"
   title: "Licence to build: Public attitudes to public sector AI (policy briefing, 24 June 2025)"
-  sha256: 5b0408ab3beb8087f1f82fd736dd084b765415f05beda6837bfd03044433056e
-  notes: "Local file is a 41-page browser print (25/06/2025) of the HTML page; URL taken from the print header. The publisher PDF (45 pages, same title) is at https://www.adalovelaceinstitute.org/wp-content/uploads/pdfs/31179/licence-to-build.pdf"
+  sha256_print: 5b0408ab3beb8087f1f82fd736dd084b765415f05beda6837bfd03044433056e
+  notes: "Switched to the HTML page itself on 2026-12-21 (CIP-0001); sha256_print is the browser print the earlier analysis used. Earlier note: Local file is a 41-page browser print (25/06/2025) of the HTML page; URL taken from the print header. The publisher PDF (45 pages, same title) is at https://www.adalovelaceinstitute.org/wp-content/uploads/pdfs/31179/licence-to-build.pdf"
+  retrieved: "2026-12-21"
+  sha256_html: b80be16f4e8706a6bc8b3e4f3e12f0b7778b68c9542048aa0074c3e5a6f0e4c4
+  sha256: 23ca9d5c85e0abf1e606ac979bb04ae1999645cc78a469fdcd25d42f610580f5
 
 - Name: 2025_HomeOffice_AIinpolicing
   filename: 2025_HomeOffice_AIinpolicing.pdf

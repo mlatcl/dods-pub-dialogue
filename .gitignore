@@ -23,6 +23,8 @@ local.yml
 # PDF corpus (symlink or copy from private store / pub-dialogue/data)
 files/pdfs/*
 !files/pdfs/.gitkeep
+files/html/*
+!files/html/.gitkeep
 
 # Runtime corpus stores (keep constants + examples + pipeline + metadata templates)
 _data/corpus/*

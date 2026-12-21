@@ -22,7 +22,7 @@ This task adds a stage 0 (`00_fetch`) that obtains the PDFs from their original 
 Work already done (uncommitted until this task is picked up):
 
 - `_data/corpus/sources.yml` — one entry per corpus file: `source_url`, `kind` (`pdf` or `html_print`), `verification`, `publisher`, `title`, `sha256` of the copy the analysis ran on, and notes.
-- `scripts/fetch_pdfs.py` — standalone downloader. It reads `sources.yml`, downloads to `files/pdfs/`, falls back to the Internet Archive raw copy (`https://web.archive.org/web/2025id_/<url>`) when a publisher blocks plain downloads, retries on HTTP 429, and compares sha256 with the recorded hash.
+- `scripts/fetch_sources.py` — standalone downloader. It reads `sources.yml`, downloads to `files/pdfs/`, falls back to the Internet Archive raw copy (`https://web.archive.org/web/2025id_/<url>`) when a publisher blocks plain downloads, retries on HTTP 429, and compares sha256 with the recorded hash.
 
 Verification state of the 66 entries (tested by fetching all of them into a scratch directory):
 
@@ -35,7 +35,7 @@ Verification state of the 66 entries (tested by fetching all of them into a scra
 ## Acceptance Criteria
 
 - [ ] `00_fetch.md` referia stage exists, with `_data/00_fetch/parameters.yml`, reading `_data/corpus/sources.yml` and writing a fetch log (url used, bytes, sha256, hash-match status) to the stage output store.
-- [ ] A `@candidate` compute function in `_compute/` wraps the logic in `scripts/fetch_pdfs.py` (one implementation, two entry points).
+- [ ] A `@candidate` compute function in `_compute/` wraps the logic in `scripts/fetch_sources.py` (one implementation, two entry points).
 - [ ] `01_chunk` can run on a fresh clone after `00_fetch` without manual copying.
 - [ ] `html_print` entries are handled explicitly. The plan is to fetch them as HTML and convert to markdown (see `cip/cip0001.md`); until then they are reported as needing manual capture, not silently skipped.
 - [ ] `same_document` hash differences are reported but do not fail the stage; the downstream chunk stage records which sha256 it ran on, so results can be tied to a specific byte version.
@@ -70,7 +70,7 @@ These are not fetch problems, but the source search exposed them. They should be
 ## Progress Updates
 
 ### 2026-12-21
-Task created with Proposed status. `sources.yml` and `scripts/fetch_pdfs.py` written and tested against all 66 entries in a scratch directory: 58 fetched on the first pass, 7 `html_print` skipped, and one transient HTTP 429 (Bristows), which now retries and succeeds.
+Task created with Proposed status. `sources.yml` and `scripts/fetch_sources.py` written and tested against all 66 entries in a scratch directory: 58 fetched on the first pass, 7 `html_print` skipped, and one transient HTTP 429 (Bristows), which now retries and succeeds.
 
 ### 2026-12-21 (later)
 DECC and Nuffield replacements swapped in and re-verified by a fresh download (hashes match). CIP-0001 written (Proposed) for the HTML route.
