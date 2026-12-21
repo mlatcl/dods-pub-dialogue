@@ -12,16 +12,29 @@ import yaml
 from lynguine.access.io import LynguineSafeDumper
 
 from _compute import (
+    ai_fingerprint_views,
+    compute_ai_fingerprint,
+    compute_document_emd,
     compute_shared_structure,
+    compute_temporal_dynamics,
+    document_distance_views,
     kmeans_by_kind,
     lens_grain_views,
     llm_group_lenses,
     llm_label_clusters,
     ppca_lens_soft_weights,
     shared_structure_views,
+    temporal_dynamics_views,
 )
 from _compute._candidate import AdmissionError, Spec, candidate
-from analysis.emd import emd_pair
+from analysis.emd import (
+    classical_mds,
+    cosine_ground_cost,
+    emd_distance_matrix,
+    emd_pair,
+    permanova,
+    permdisp,
+)
 from analysis.lenses import (
     apply_repair,
     assign_to_nearest_lens,
@@ -43,6 +56,12 @@ CANDIDATES = [
     lens_grain_views,
     compute_shared_structure,
     shared_structure_views,
+    compute_document_emd,
+    document_distance_views,
+    compute_ai_fingerprint,
+    ai_fingerprint_views,
+    compute_temporal_dynamics,
+    temporal_dynamics_views,
 ]
 
 
@@ -321,6 +340,15 @@ def test_missing_prerequisite_guards_raise_value_error(missing):
         ppca_lens_soft_weights([[1.0, 0.0]], [[1.0, 0.0]], missing, [], {}, {})
     with pytest.raises(ValueError, match="03_cluster"):
         compute_shared_structure(["d1"], ["AI"], ["concern"], missing, [], [])
+    with pytest.raises(ValueError, match="03_cluster"):
+        compute_document_emd(["d1"], ["AI"], [2024], ["concern"], missing, [], [])
+    with pytest.raises(ValueError, match="04_grain"):
+        compute_ai_fingerprint(
+            ["d1"], ["AI"], ["concern"], [0], ["c0"], ["b0"],
+            missing, ["L0"], [[1.0]], [[1.0]],
+        )
+    with pytest.raises(ValueError, match="03_cluster"):
+        compute_temporal_dynamics(["d1"], ["AI"], [2024], ["concern"], missing, [], [])
 
 
 def test_cross_cutting_mask_half_mean_and_any_presence():
@@ -415,4 +443,117 @@ def test_stage_pages_keep_action_buttons_outside_collapsed_sections():
                 assert not (nested_types & {"PopulateButton", "ReloadButton", "SaveButton"}), (
                     f"{page.name} hides action buttons inside collapsed Section {entry.get('title')!r}"
                 )
+
+
+def test_emd_matrix_mds_permanova_and_permdisp():
+    centroids = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
+    cost = cosine_ground_cost(centroids)
+    dists = np.array(
+        [
+            [9.0, 1.0, 0.0],
+            [8.0, 2.0, 0.0],
+            [9.0, 0.5, 0.5],
+            [8.5, 1.5, 0.0],
+            [0.0, 1.0, 9.0],
+            [0.5, 0.5, 9.0],
+            [0.0, 2.0, 8.0],
+            [0.0, 1.5, 8.5],
+        ]
+    )
+    mat = emd_distance_matrix(dists, cost, max_workers=2)
+    assert mat.shape == (8, 8)
+    assert np.allclose(mat, mat.T)
+    assert mat[0, 4] == pytest.approx(emd_pair(dists[0], dists[4], cost), abs=1e-9)
+
+    mds = classical_mds(mat, n_components=2)
+    assert len(mds["coords"]) == 8
+    assert sum(mds["variance_explained"]) > 0.8
+
+    groups = ["AI", "AI", "AI", "AI", "Nuclear", "Nuclear", "Nuclear", "Nuclear"]
+    pm = permanova(mat, groups, n_permutations=499, seed=3)
+    assert pm["r2"] > 0.7
+    assert pm["pvalue"] < 0.06
+
+    pd_res = permdisp(mat, groups, n_permutations=199, seed=4)
+    assert pd_res["f_stat"] is not None
+    assert 0.0 < pd_res["pvalue"] <= 1.0
+
+
+def test_distance_fingerprint_and_temporal_candidates_round_trip_yaml():
+    doc_ids = [
+        "ai_2019", "ai_2019", "ai_2022", "ai_2022", "ai_2024", "ai_2024",
+        "nuc_2020", "nuc_2020", "nuc_2021", "nuc_2021",
+        "gm_2018", "gm_2018", "gm_2023", "gm_2023",
+    ]
+    techs = [
+        "AI", "AI", "AI", "AI", "AI", "AI",
+        "Nuclear", "Nuclear", "Nuclear", "Nuclear",
+        "GM", "GM", "GM", "GM",
+    ]
+    years = [
+        2019, 2019, 2022, 2022, 2024, 2024,
+        2020, 2020, 2021, 2021,
+        2018, 2018, 2023, 2023,
+    ]
+    kinds = ["concern", "benefit"] * 7
+    cids = [0, 0, 0, 1, 1, 1, 2, 2, 2, 0, 2, 2, 1, 2]
+    centroids = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+    labels = [
+        {"cluster_id": 0, "label": "Opacity"},
+        {"cluster_id": 1, "label": "Safety"},
+        {"cluster_id": 2, "label": "Cost"},
+    ]
+    soft_w = [[0.8, 0.2], [0.5, 0.5], [0.1, 0.9]]
+
+    dist_out = compute_document_emd(
+        doc_ids, techs, years, kinds, cids, centroids, centroids,
+        ground_metric="cosine", permanova_permutations=99, run_permdisp=True, mds_components=2, seed=5,
+    )
+    _assert_outputs_and_serialisable(compute_document_emd, dist_out)
+    dist_views = document_distance_views(
+        doc_roster=dist_out["doc_roster"],
+        concern_distance=dist_out["concern_distance"],
+        benefit_distance=dist_out["benefit_distance"],
+    )
+    _assert_outputs_and_serialisable(document_distance_views, dist_views)
+    assert len(dist_views["distance_permanova_table"]) >= 4
+    assert "data" in dist_views["concern_mds_spec"]
+
+    fp_out = compute_ai_fingerprint(
+        doc_ids, techs, kinds, cids, labels, labels,
+        ["Governance", "Economy"], ["Access", "Speed"],
+        soft_w, soft_w,
+    )
+    _assert_outputs_and_serialisable(compute_ai_fingerprint, fp_out)
+    fp_views = ai_fingerprint_views(
+        concern_labels=labels,
+        benefit_labels=labels,
+        concern_sizes=[2, 2, 3],
+        benefit_sizes=[2, 2, 3],
+        concern_fingerprint=fp_out["concern_fingerprint"],
+        benefit_fingerprint=fp_out["benefit_fingerprint"],
+    )
+    _assert_outputs_and_serialisable(ai_fingerprint_views, fp_views)
+    assert len(fp_views["concern_lens_gap_table"]) == 2
+    assert len(fp_views["concern_cluster_gap_table"]) == 3
+
+    temp_out = compute_temporal_dynamics(
+        doc_ids, techs, years, kinds, cids, centroids, centroids,
+        windows="2017-2020,2021-2023,2024-2026",
+        chatgpt_split="2017-2022,2023-2026",
+        top_n_clusters=2,
+        permanova_permutations=99,
+        seed=9,
+    )
+    _assert_outputs_and_serialisable(compute_temporal_dynamics, temp_out)
+    temp_views = temporal_dynamics_views(
+        concern_labels=labels,
+        benefit_labels=labels,
+        concern_temporal=temp_out["concern_temporal"],
+        benefit_temporal=temp_out["benefit_temporal"],
+    )
+    _assert_outputs_and_serialisable(temporal_dynamics_views, temp_views)
+    assert len(temp_views["temporal_window_table"]) == 6
+    assert "data" in temp_views["concern_temporal_spec"]
+
 

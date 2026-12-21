@@ -7,7 +7,7 @@ title: "Temporal dynamics (AI)"
 description: >
   AI reports in three windows; normalised entropy; top-cluster prominence;
   PERMANOVA on report EMD for windows and ChatGPT split.
-date: 2026-12-17
+date: 2026-12-21
 seq: 80
 
 display:
@@ -28,48 +28,145 @@ parameters:
   select: pub-dialogue-v1
 
 input:
-  type: yaml
-  filename: document_distance.yml
+  type: parquet
+  filename: records.parquet
   directory: _data/corpus
-  index: doc_id
+  index: Name
+  columns:
+    - doc_ids
+    - technologies
+    - years
+    - kinds
+
+data:
+  type: parquet
+  filename: codebook.parquet
+  directory: _data/corpus
+  index: Name
+  strict_columns: false
+  columns:
+    - cluster_ids
+    - concern_labels
+    - benefit_labels
+    - concern_centroids
+    - benefit_centroids
 
 output:
   type: yaml
   filename: temporal.yml
   directory: _data/corpus
-  index: window
+  index: Name
   strict_columns: false
+  columns:
+    - concern_temporal
+    - benefit_temporal
+    - temporal_parameters_used
+    - temporal_window_table
+    - temporal_permanova_table
+    - concern_trajectory_table
+    - benefit_trajectory_table
+    - concern_temporal_spec
+    - benefit_temporal_spec
+    - temporal_entropy_spec
+    - notes
 
 viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      **Access.** Document distance / EMD matrix from `06_distance`.
+      **Access.** AI dialogue reports and publication years (`records.parquet`)
+      joined with cluster assignments, labels, and centroids
+      (`codebook.parquet`). **Save** writes `_data/corpus/temporal.yml`.
 
-      **Assess.** Window entropy and prominence tracks characterise
-      temporal coverage.
+      **Assess.** Window report counts, phrase counts, and normalised Shannon
+      entropy across `{{ windows }}` characterise temporal coverage and
+      thematic breadth.
 
-      **Address.** Write-up question 3: stability of AI themes over time.
+      **Address.** Write-up question 3 (§5.2): how stable are public views of
+      AI across publication eras and across the `{{ chatgpt_split }}` ChatGPT
+      split?
 
-  - liquid: |
-      ## Paper reconstruction
-
-      Windows 2017–2020 / 2021–2023 / 2024–2026. Normalised entropy of
-      cluster shares within windows. Track top-10 cluster prominence.
-      PERMANOVA on report-level EMD matrix for the three windows and for
-      2017–2022 vs 2023–2026 (ChatGPT split).
-
-  - liquid: |
+  - watch:
+      - store_status
+    liquid: |
       ## Store status
 
-      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }}{% else %}absent — run 06_distance{% endif %}`
+      **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/08_temporal/parameters.yml{% endif %}`
 
-      **Output** `{% if store_status.output.exists %}{{ store_status.output.path }}{% else %}absent — Compute temporal analysis{% endif %}`
+      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.size_human }}{% else %}absent — run 02_embed{% endif %}`
 
-      ## What this page is
+      **Codebook** `{% if store_status.data.exists %}{{ store_status.data.path }} · {{ store_status.data.size_human }}{% else %}absent — run 03_cluster and Save{% endif %}`
 
-      Corpus-level Address of temporal dynamics. **Compute temporal
-      analysis** overwrites `temporal.yml`. **Save** persists notes.
+      **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/temporal.yml{% endif %}`
+
+  - watch:
+      - temporal_window_table
+      - temporal_permanova_table
+    liquid: |
+      ## Window entropy & temporal EMD PERMANOVA (AI reports)
+
+      {% if temporal_window_table and temporal_window_table.size > 0 %}
+      ### Coverage & normalised Shannon entropy
+
+      | Kind | Window | AI reports | Phrases | Represented clusters (*K_w*) | *H* / ln *K_w* | *H* / ln *K* |
+      |---|---|---|---|---|---|---|
+      {% for r in temporal_window_table %}| **{{ r.kind }}** | {{ r.window }} | {{ r.n_reports }} | {{ r.n_phrases }} | {{ r.k_represented }} | {{ r.entropy_kw }} | {{ r.entropy_fixed_k }} |
+      {% endfor %}
+
+      ### Temporal PERMANOVA & PERMDISP
+
+      | Kind | Partition | AI reports | Groups | PERMANOVA *R*² | Pseudo-*F* | PERMANOVA *p* | PERMDISP *F* | PERMDISP *p* |
+      |---|---|---|---|---|---|---|---|---|
+      {% for r in temporal_permanova_table %}| **{{ r.kind }}** | {{ r.partition }} | {{ r.n_reports }} | {{ r.n_groups }} | {{ r.r2_pct }}% | {{ r.pseudo_f }} | {{ r.p_value }} | {{ r.permdisp_f }} | {{ r.permdisp_p }} |
+      {% endfor %}
+      {% elsif cluster_ids and concern_centroids and benefit_centroids %}
+      _Inputs loaded (`{{ cluster_ids | size }}` phrase assignments). Click **Compute temporal analysis** on the right (~4 s), then **Save**._
+      {% else %}
+      _Prerequisite missing in `_data/corpus/codebook.parquet`: run **Fit k-means by kind** and **Save** on `/03_cluster/` first._
+      {% endif %}
+
+  - type: PlotlyFigure
+    field: temporal_entropy_spec
+    size:
+      mode: container
+      observe: true
+      aspect_ratio: 16/7
+
+  - type: PlotlyFigure
+    field: concern_temporal_spec
+    size:
+      mode: container
+      observe: true
+      aspect_ratio: 16/8
+
+  - type: PlotlyFigure
+    field: benefit_temporal_spec
+    size:
+      mode: container
+      observe: true
+      aspect_ratio: 16/8
+
+  - watch:
+      - concern_trajectory_table
+      - benefit_trajectory_table
+    liquid: |
+      {% if concern_trajectory_table and concern_trajectory_table.size > 0 %}
+      ## Top AI cluster trajectories across windows
+
+      ### Concerns
+
+      | ID | Cluster | Overall AI (%) | Window trajectory | Post − Pre ChatGPT (pp) |
+      |---|---|---|---|---|
+      {% for r in concern_trajectory_table %}| {{ r.cluster_id }} | **{{ r.label }}** | {{ r.overall_pct }}% | {{ r.window_track }} | {{ r.chatgpt_delta_pp }} |
+      {% endfor %}
+
+      ### Benefits
+
+      | ID | Cluster | Overall AI (%) | Window trajectory | Post − Pre ChatGPT (pp) |
+      |---|---|---|---|---|
+      {% for r in benefit_trajectory_table %}| {{ r.cluster_id }} | **{{ r.label }}** | {{ r.overall_pct }}% | {{ r.window_track }} | {{ r.chatgpt_delta_pp }} |
+      {% endfor %}
+      {% endif %}
 
 review:
   - type: precompute
@@ -82,19 +179,44 @@ review:
     field: compute_temporal
     args:
       description: Compute temporal analysis
+      target: temporal_entropy_spec
       compute:
-        function: compute_temporal_dynamics
-        field: temporal_status
-        refresh: true
-        args:
-          assignments_path: _data/corpus/cluster_assignments.parquet
-          emd_matrix_path: _data/corpus/document_emd.npy
-          output_path: _data/corpus/temporal.yml
-        row_args:
-          windows: windows
-          chatgpt_split: chatgpt_split
-          top_n_clusters: top_n_clusters
-          permanova_permutations: permanova_permutations
+        - function: compute_temporal_dynamics
+          field:
+            - concern_temporal
+            - benefit_temporal
+            - temporal_parameters_used
+          refresh: true
+          args:
+            seed: 0
+          row_args:
+            doc_ids: doc_ids
+            technologies: technologies
+            years: years
+            kinds: kinds
+            cluster_ids: cluster_ids
+            concern_centroids: concern_centroids
+            benefit_centroids: benefit_centroids
+            windows: windows
+            chatgpt_split: chatgpt_split
+            top_n_clusters: top_n_clusters
+            permanova_permutations: permanova_permutations
+        - function: temporal_dynamics_views
+          field:
+            - temporal_window_table
+            - temporal_permanova_table
+            - concern_trajectory_table
+            - benefit_trajectory_table
+            - concern_temporal_spec
+            - benefit_temporal_spec
+            - temporal_entropy_spec
+          refresh: true
+          row_args:
+            concern_labels: concern_labels
+            benefit_labels: benefit_labels
+            concern_temporal: concern_temporal
+            benefit_temporal: benefit_temporal
+
   - type: ReloadButton
     field: reload_temporal
     args:
@@ -102,8 +224,28 @@ review:
   - type: SaveButton
 
   - type: Section
-    title: Temporal notes
+    title: Temporal parameters
     entries:
+      - type: Text
+        field: windows
+        args:
+          description: Publication windows (comma-separated)
+      - type: Text
+        field: chatgpt_split
+        args:
+          description: Pre/post ChatGPT split
+      - type: BoundedIntText
+        field: top_n_clusters
+        args:
+          description: Top AI clusters to track
+          min: 5
+          max: 25
+      - type: BoundedIntText
+        field: permanova_permutations
+        args:
+          description: PERMANOVA permutations
+          min: 99
+          max: 99999
       - type: Textarea
         field: notes
         args:
