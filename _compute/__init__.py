@@ -15,6 +15,7 @@ from _compute.lenses import (
     llm_group_lenses,
     ppca_lens_soft_weights,
 )
+from _compute.sensitivity import run_corpus_sensitivity
 from _compute.shared import compute_shared_structure, shared_structure_views
 from _compute.temporal import compute_temporal_dynamics, temporal_dynamics_views
 
@@ -34,4 +35,5 @@ __all__ = [
     "ai_fingerprint_views",
     "compute_temporal_dynamics",
     "temporal_dynamics_views",
+    "run_corpus_sensitivity",
 ]

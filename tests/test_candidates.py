@@ -23,6 +23,7 @@ from _compute import (
     llm_group_lenses,
     llm_label_clusters,
     ppca_lens_soft_weights,
+    run_corpus_sensitivity,
     shared_structure_views,
     temporal_dynamics_views,
 )
@@ -62,6 +63,7 @@ CANDIDATES = [
     ai_fingerprint_views,
     compute_temporal_dynamics,
     temporal_dynamics_views,
+    run_corpus_sensitivity,
 ]
 
 
@@ -416,6 +418,70 @@ def test_compute_shared_structure_and_views_round_trip_yaml():
     dumped = yaml.dump({**res, **views}, Dumper=LynguineSafeDumper)
     reloaded = yaml.safe_load(dumped)
     assert reloaded["concern_shared"]["n_cross_cutting"] == 1
+
+
+def test_run_corpus_sensitivity_reads_labels_from_metadata(tmp_path):
+    rng = np.random.default_rng(3)
+    names = [f"AI_{i}" for i in range(4)] + [f"Nuc_{i}" for i in range(3)] + ["GM_0"]
+    meta = [
+        {
+            "Name": n,
+            "technology": n.split("_")[0],
+            "technology_data_split": "AI" if n.startswith("AI") else "Other",
+        }
+        for n in names
+    ]
+    meta_path = tmp_path / "corpus_metadata.yml"
+    meta_path.write_text(yaml.safe_dump(meta), encoding="utf-8")
+
+    doc_ids, kinds, cids = [], [], []
+    for d, name in enumerate(names):
+        n_phr = 30 if d % 2 == 0 else 8
+        for kind in ("concern", "benefit"):
+            doc_ids += [f"{name}.pdf"] * n_phr
+            kinds += [kind] * n_phr
+            cids += list(rng.integers(0, 3, size=n_phr) + (0 if name.startswith("AI") else 1))
+    centroids = rng.normal(size=(4, 5)).tolist()
+
+    out = run_corpus_sensitivity(
+        doc_ids,
+        kinds,
+        [int(c) for c in cids],
+        centroids,
+        centroids,
+        metadata_path=str(meta_path),
+        min_phrases_per_report="20",
+        relative_prominence_fractions="0.25,0.75",
+        min_reports_per_tech=2,
+        n_permutations=19,
+        seed=1,
+    )
+    _assert_outputs_and_serialisable(run_corpus_sensitivity, out)
+    rows = {(r["check_id"], r["kind"]): r for r in out["corpus_sensitivity_table"]}
+    assert set(c for c, _ in rows) == {
+        "baseline",
+        "min_phrases_20",
+        "prominence_0.25",
+        "prominence_0.75",
+        "min_reports_per_tech_2",
+        "metadata_split",
+    }
+    assert rows[("baseline", "concern")]["n_reports"] == 8
+    assert rows[("baseline", "concern")]["n_technologies"] == 3
+    assert rows[("min_phrases_20", "concern")]["n_reports"] == 4
+    assert rows[("min_reports_per_tech_2", "concern")]["n_technologies"] == 2
+    assert rows[("metadata_split", "concern")]["n_technologies"] == 2
+    assert (
+        rows[("prominence_0.25", "concern")]["n_cross_cutting"]
+        >= rows[("prominence_0.75", "concern")]["n_cross_cutting"]
+    )
+
+    meta_path.write_text(yaml.safe_dump(meta[:-1]), encoding="utf-8")
+    with pytest.raises(ValueError):
+        run_corpus_sensitivity(
+            doc_ids, kinds, [int(c) for c in cids], centroids, centroids,
+            metadata_path=str(meta_path), n_permutations=0,
+        )
 
 
 def test_stage_pages_keep_action_buttons_outside_collapsed_sections():

@@ -77,10 +77,15 @@ def _vectorised_null_medians(
     n_techs: int,
     *,
     half_mean: bool = True,
+    prominence_fraction: float = 0.5,
     n_permutations: int = 1000,
     rng: np.random.Generator,
 ) -> tuple[float, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Return ``(observed_median, null_medians, tech_counts, prom, present_mask)``."""
+    """Return ``(observed_median, null_medians, tech_counts, prom, present_mask)``.
+
+    With ``half_mean`` a cluster is present in a technology when its relative
+    prominence is at least ``prominence_fraction`` of the cross-technology mean.
+    """
     d_len = doc_counts.shape[0]
     doc_arange = np.arange(d_len)
 
@@ -92,7 +97,7 @@ def _vectorised_null_medians(
         prom = np.divide(tc, totals, out=np.zeros_like(tc), where=totals > 0.0)
         if half_mean:
             mean_p = prom.mean(axis=0, keepdims=True)
-            pres = (prom > 0.0) & (prom >= 0.5 * mean_p)
+            pres = (prom > 0.0) & (prom >= float(prominence_fraction) * mean_p)
         else:
             pres = prom > 0.0
         cov = pres.sum(axis=0) / float(n_techs) if n_techs > 0 else np.zeros(doc_counts.shape[1])
