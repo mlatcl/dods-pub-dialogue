@@ -202,6 +202,7 @@ review:
           skip_empty: extraction_phrases
           target: extraction_phrases
           filled_key: embedding
+          filled_label: embedded
           compute: &embed_compute
             function: llm_embed_extraction_phrases
             field: extraction_phrases
@@ -228,6 +229,7 @@ review:
       once_blocked: Already embedded. Check Refresh embed to run again.
       skip_empty: extraction_phrases
       filled_key: embedding
+      filled_label: embedded
       target: extraction_phrases
       requires: extraction_phrases
       compute: *embed_compute
