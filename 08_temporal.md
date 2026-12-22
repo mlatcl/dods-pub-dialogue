@@ -10,15 +10,14 @@ description: >
 date: 2026-12-21
 seq: 80
 
+inherit:
+  directory: .
+  filename: 07_fingerprint.md
+  ignore:
+    - viewer
+
 display:
   layout: side_by_side
-
-constants:
-  type: yaml
-  directory: _data/corpus
-  filename: constants.yml
-  index: index
-  select: pub-dialogue-v1
 
 parameters:
   type: yaml
@@ -26,30 +25,6 @@ parameters:
   filename: parameters.yml
   index: index
   select: pub-dialogue-v1
-
-input:
-  type: parquet
-  filename: records.parquet
-  directory: _data/corpus
-  index: Name
-  columns:
-    - doc_ids
-    - technologies
-    - years
-    - kinds
-
-data:
-  type: parquet
-  filename: codebook.parquet
-  directory: _data/corpus
-  index: Name
-  strict_columns: false
-  columns:
-    - cluster_ids
-    - concern_labels
-    - benefit_labels
-    - concern_centroids
-    - benefit_centroids
 
 output:
   type: yaml
@@ -68,15 +43,15 @@ output:
     - concern_temporal_spec
     - benefit_temporal_spec
     - temporal_entropy_spec
-    - notes
+    - temporal_notes
 
 viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      **Access.** AI dialogue reports and publication years (`records.parquet`)
-      joined with cluster assignments, labels, and centroids
-      (`codebook.parquet`). **Save** writes `_data/corpus/temporal.yml`.
+      **Access.** AI dialogue reports, publication years, cluster assignments,
+      labels, and centroids (`codebook.parquet`). **Save** writes
+      `_data/corpus/temporal.yml`.
 
       **Assess.** Window report counts, phrase counts, and normalised Shannon
       entropy across `{{ windows }}` characterise temporal coverage and
@@ -93,9 +68,7 @@ viewer:
 
       **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/08_temporal/parameters.yml{% endif %}`
 
-      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.size_human }}{% else %}absent — run 02_embed{% endif %}`
-
-      **Codebook** `{% if store_status.data.exists %}{{ store_status.data.path }} · {{ store_status.data.size_human }}{% else %}absent — run 03_cluster and Save{% endif %}`
+      **Upstream** `inherited from 07_fingerprint (codebook.parquet + lenses.yml + shared_structure.yml + document_distance.yml + ai_fingerprint.yml)`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/temporal.yml{% endif %}`
 
@@ -200,7 +173,7 @@ review:
             windows: windows
             chatgpt_split: chatgpt_split
             top_n_clusters: top_n_clusters
-            permanova_permutations: permanova_permutations
+            permanova_permutations: temporal_permanova_permutations
         - function: temporal_dynamics_views
           field:
             - temporal_window_table
@@ -241,13 +214,13 @@ review:
           min: 5
           max: 25
       - type: BoundedIntText
-        field: permanova_permutations
+        field: temporal_permanova_permutations
         args:
           description: PERMANOVA permutations
           min: 99
           max: 99999
       - type: Textarea
-        field: notes
+        field: temporal_notes
         args:
           description: Temporal notes
 ---

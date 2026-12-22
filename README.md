@@ -8,17 +8,25 @@ write-up (2026-12-17): 66 PDF reports, eleven technology categories,
 LLM phrase extraction, embedding + k-means themes, framing lenses, then
 shared-structure / AI-fingerprint / temporal / multiverse address stages.
 
+The corpus has since grown to 71 reports (five added on 2026-12-21, supplied by
+Jessica Montgomery) and a nine-category technology scheme with Data separate from
+AI; the figures above describe the write-up, not the current corpus.
+`_data/corpus/corpus_metadata.yml` is the current roster.
+
 ## What is public, what is not
 
 This repo holds the analysis: configs, prompts, parameters, methods map,
 and placeholder catalog shape.
 
-PDFs, derived stores with phrase text, embeddings, LLM caches, and filled
-`documents.yml` stay local. Copy `local.example.yml` to `local.yml`. Copy
-`_data/corpus/documents.example.yml` to `_data/corpus/documents.yml` (or
-run `scripts/build_documents_from_metadata.py`). Put PDFs under
-`files/pdfs/` as **real files** (symlinks resolve outside lynguine
-`allowed_roots` and fail Segment).
+PDFs, converted HTML/markdown, derived stores with phrase text, embeddings,
+and LLM caches stay local. Copy `local.example.yml` to `local.yml`.
+`00_fetch` reads `_data/corpus/sources.yml` (`input`) and writes fetch state
+and reviewed metadata (`year`, `technology`, `technology_data_split`) to
+`_data/corpus/corpus_metadata.yml` (`output`). `01_chunk` inherits `00_fetch`
+directly and writes segmented units to `_data/corpus/chunks.yml` (`pack`).
+Put PDFs under `files/pdfs/` (and fetched HTML/markdown under `files/html/`)
+as **real files** (symlinks resolve outside lynguine `allowed_roots` and fail
+Segment).
 
 Do not commit `local.yml`, filled corpus stores under `_data/corpus/`
 except the tracked templates, or PDF binaries under `files/pdfs/`.
@@ -27,7 +35,8 @@ except the tracked templates, or PDF binaries under `files/pdfs/`.
 
 Run in directory order. Shared stores live in `_data/corpus/`.
 
-1. `01_chunk` — catalog PDFs and segment with lynguine `pub_dialogue.v1`
+0. `00_fetch` — download the corpus from its original publishers into `files/` (access only; also `scripts/fetch_sources.py`)
+1. `01_chunk` — catalog PDFs and web pages and segment with lynguine `pub_dialogue.v1`
 2. `02_extract` — concern and benefit phrases (gpt-4o-mini, temp 0)
 3. `02_embed` — embed phrases (`text-embedding-3-large`) and L2-normalise
 4. `03_cluster` — k-means (k=75; seed 42; 10 inits) + cluster labels

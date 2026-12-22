@@ -14,9 +14,8 @@ permalink: /06_distance/
 #      technology categories and AI vs Non-AI.
 #
 # Stores:
+#   inherit     05_shared.md (codebook.parquet + lenses.yml + shared_structure.yml)
 #   parameters  _data/06_distance/parameters.yml
-#   input       _data/corpus/records.parquet         (written by 02_embed)
-#   data        _data/corpus/codebook.parquet        (written by 03_cluster)
 #   output      _data/corpus/document_distance.yml   (written by Save on 06_distance)
 # =============================================================================
 
@@ -29,15 +28,14 @@ description: >
 date: 2026-12-21
 seq: 60
 
+inherit:
+  directory: .
+  filename: 05_shared.md
+  ignore:
+    - viewer
+
 display:
   layout: side_by_side
-
-constants:
-  type: yaml
-  directory: _data/corpus
-  filename: constants.yml
-  index: index
-  select: pub-dialogue-v1
 
 parameters:
   type: yaml
@@ -45,28 +43,6 @@ parameters:
   filename: parameters.yml
   index: index
   select: pub-dialogue-v1
-
-input:
-  type: parquet
-  filename: records.parquet
-  directory: _data/corpus
-  index: Name
-  columns:
-    - doc_ids
-    - technologies
-    - years
-    - kinds
-
-data:
-  type: parquet
-  filename: codebook.parquet
-  directory: _data/corpus
-  index: Name
-  strict_columns: false
-  columns:
-    - cluster_ids
-    - concern_centroids
-    - benefit_centroids
 
 output:
   type: yaml
@@ -88,15 +64,14 @@ output:
     - concern_mds_spec
     - benefit_mds_spec
     - emd_regime_spec
-    - notes
+    - distance_notes
 
 viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      **Access.** Phrase-level `doc_ids`, `technologies`, `years`, and `kinds`
-      from `02_embed` (`_data/corpus/records.parquet`) joined with `cluster_ids`
-      and L2-normalised cluster centroids (`concern_centroids`,
+      **Access.** Phrase-level `doc_ids`, `technologies`, `years`, `kinds`,
+      `cluster_ids`, and L2-normalised cluster centroids (`concern_centroids`,
       `benefit_centroids`) from `03_cluster` (`_data/corpus/codebook.parquet`).
       **Save** writes `_data/corpus/document_distance.yml`.
 
@@ -131,9 +106,7 @@ viewer:
 
       **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/06_distance/parameters.yml{% endif %}`
 
-      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.size_human }}{% else %}absent — run 02_embed{% endif %}`
-
-      **Codebook** `{% if store_status.data.exists %}{{ store_status.data.path }} · {{ store_status.data.size_human }}{% else %}absent — run 03_cluster and Save{% endif %}`
+      **Upstream** `inherited from 05_shared (codebook.parquet + lenses.yml + shared_structure.yml)`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/document_distance.yml{% endif %}`
 
@@ -274,7 +247,7 @@ review:
           min: 2
           max: 10
       - type: Textarea
-        field: notes
+        field: distance_notes
         args:
           description: Distance notes
 ---

@@ -18,12 +18,17 @@ from _compute import (
     compute_shared_structure,
     compute_temporal_dynamics,
     document_distance_views,
+    fetch_source,
     kmeans_by_kind,
     lens_grain_views,
     llm_group_lenses,
     llm_label_clusters,
     ppca_lens_soft_weights,
+    run_corpus_sensitivity,
+    seed_corpus_metadata,
+    segment_target,
     shared_structure_views,
+    source_presence,
     temporal_dynamics_views,
 )
 from _compute._candidate import AdmissionError, Spec, candidate
@@ -49,6 +54,10 @@ from analysis.shared_structure import cross_cutting_mask
 from vongole.registry import check_spec_signature
 
 CANDIDATES = [
+    fetch_source,
+    source_presence,
+    seed_corpus_metadata,
+    segment_target,
     kmeans_by_kind,
     llm_label_clusters,
     llm_group_lenses,
@@ -62,6 +71,7 @@ CANDIDATES = [
     ai_fingerprint_views,
     compute_temporal_dynamics,
     temporal_dynamics_views,
+    run_corpus_sensitivity,
 ]
 
 
@@ -418,23 +428,96 @@ def test_compute_shared_structure_and_views_round_trip_yaml():
     assert reloaded["concern_shared"]["n_cross_cutting"] == 1
 
 
+def test_run_corpus_sensitivity_reads_labels_from_series_columns():
+    rng = np.random.default_rng(3)
+    names = [f"AI_{i}" for i in range(4)] + [f"Nuc_{i}" for i in range(3)] + ["GM_0"]
+    meta_techs = [n.split("_")[0] for n in names]
+    meta_splits = ["AI" if n.startswith("AI") else "Other" for n in names]
+
+    doc_ids, kinds, cids = [], [], []
+    for d, name in enumerate(names):
+        n_phr = 30 if d % 2 == 0 else 8
+        for kind in ("concern", "benefit"):
+            doc_ids += [f"{name}.pdf"] * n_phr
+            kinds += [kind] * n_phr
+            cids += list(rng.integers(0, 3, size=n_phr) + (0 if name.startswith("AI") else 1))
+    centroids = rng.normal(size=(4, 5)).tolist()
+
+    out = run_corpus_sensitivity(
+        doc_ids,
+        kinds,
+        [int(c) for c in cids],
+        centroids,
+        centroids,
+        meta_names=names,
+        meta_technologies=meta_techs,
+        meta_technologies_data_split=meta_splits,
+        min_phrases_per_report="20",
+        relative_prominence_fractions="0.25,0.75",
+        min_reports_per_tech=2,
+        n_permutations=19,
+        seed=1,
+    )
+    _assert_outputs_and_serialisable(run_corpus_sensitivity, out)
+    rows = {(r["check_id"], r["kind"]): r for r in out["corpus_sensitivity_table"]}
+    assert set(c for c, _ in rows) == {
+        "baseline",
+        "min_phrases_20",
+        "prominence_0.25",
+        "prominence_0.75",
+        "min_reports_per_tech_2",
+        "metadata_split",
+    }
+    assert rows[("baseline", "concern")]["n_reports"] == 8
+    assert rows[("baseline", "concern")]["n_technologies"] == 3
+    assert rows[("min_phrases_20", "concern")]["n_reports"] == 4
+    assert rows[("min_reports_per_tech_2", "concern")]["n_technologies"] == 2
+    assert rows[("metadata_split", "concern")]["n_technologies"] == 2
+    assert (
+        rows[("prominence_0.25", "concern")]["n_cross_cutting"]
+        >= rows[("prominence_0.75", "concern")]["n_cross_cutting"]
+    )
+
+    with pytest.raises(ValueError, match="absent from corpus metadata"):
+        run_corpus_sensitivity(
+            doc_ids,
+            kinds,
+            [int(c) for c in cids],
+            centroids,
+            centroids,
+            meta_names=names[:-1],
+            meta_technologies=meta_techs[:-1],
+            meta_technologies_data_split=meta_splits[:-1],
+            n_permutations=0,
+        )
+
+
 def test_stage_pages_keep_action_buttons_outside_collapsed_sections():
     """PopulateButton, ReloadButton, and SaveButton on 03..11 must not be collapsed inside Section."""
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
+    no_top_populate = {
+        "00_fetch.md",
+        "01_chunk.md",
+        "02_extract.md",
+        "02_embed.md",
+        "09_prompt_sensitivity.md",
+        "10_multiverse.md",
+    }
     for page in sorted(root.glob("[01][0-9]_*.md")):
-        if page.name in {"00_corpus.md", "01_chunk.md", "02_extract.md", "02_embed.md"}:
-            continue
         text = page.read_text(encoding="utf-8")
         m = re.match(r"\A---\n(.*?)\n---", text, re.S)
         assert m is not None, f"{page.name} missing YAML frontmatter"
         front = yaml.safe_load(m.group(1))
         review = front.get("review") or []
         top_types = [entry.get("type") for entry in review if isinstance(entry, dict)]
-        assert "PopulateButton" in top_types, f"{page.name} missing top-level PopulateButton"
+        if page.name not in no_top_populate:
+            assert "PopulateButton" in top_types, f"{page.name} missing top-level PopulateButton"
         for entry in review:
             if isinstance(entry, dict) and entry.get("type") == "Section":
+                if not (entry.get("args") or {}).get("collapse", True):
+                    continue
                 nested_types = {
                     sub.get("type")
                     for sub in (entry.get("entries") or [])

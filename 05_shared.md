@@ -15,9 +15,8 @@ permalink: /05_shared/
 #      with document counts per technology held fixed.
 #
 # Stores:
+#   inherit     04_grain.md (codebook.parquet + lenses.yml)
 #   parameters  _data/05_shared/parameters.yml
-#   input       _data/corpus/records.parquet    (written by 02_embed)
-#   data        _data/corpus/codebook.parquet   (written by 03_cluster)
 #   output      _data/corpus/shared_structure.yml (written by Save on 05_shared)
 # =============================================================================
 
@@ -29,15 +28,14 @@ description: >
 date: 2026-12-21
 seq: 50
 
+inherit:
+  directory: .
+  filename: 04_grain.md
+  ignore:
+    - viewer
+
 display:
   layout: side_by_side
-
-constants:
-  type: yaml
-  directory: _data/corpus
-  filename: constants.yml
-  index: index
-  select: pub-dialogue-v1
 
 parameters:
   type: yaml
@@ -45,30 +43,6 @@ parameters:
   filename: parameters.yml
   index: index
   select: pub-dialogue-v1
-
-input:
-  type: parquet
-  filename: records.parquet
-  directory: _data/corpus
-  index: Name
-  columns:
-    - doc_ids
-    - technologies
-    - years
-    - kinds
-
-data:
-  type: parquet
-  filename: codebook.parquet
-  directory: _data/corpus
-  index: Name
-  strict_columns: false
-  columns:
-    - cluster_ids
-    - concern_labels
-    - benefit_labels
-    - concern_sizes
-    - benefit_sizes
 
 output:
   type: yaml
@@ -86,15 +60,15 @@ output:
     - benefit_cluster_table
     - shared_coverage_spec
     - shared_permutation_spec
-    - notes
+    - shared_notes
 
 viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      **Access.** Phrase-level `doc_ids`, `technologies`, and `kinds` from
-      `02_embed` (`_data/corpus/records.parquet`) joined with `cluster_ids`
-      and LLM cluster labels from `03_cluster` (`_data/corpus/codebook.parquet`).
+      **Access.** Phrase-level `doc_ids`, `technologies`, `kinds`,
+      `cluster_ids`, and LLM cluster labels from `03_cluster`
+      (`_data/corpus/codebook.parquet`).
       **Save** writes `_data/corpus/shared_structure.yml`.
 
       **Assess.** Technology-equalised cluster prominence and report-label
@@ -127,9 +101,7 @@ viewer:
 
       **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/05_shared/parameters.yml{% endif %}`
 
-      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.size_human }}{% else %}absent — run 02_embed{% endif %}`
-
-      **Codebook** `{% if store_status.data.exists %}{{ store_status.data.path }} · {{ store_status.data.size_human }}{% else %}absent — run 03_cluster and Save{% endif %}`
+      **Upstream** `inherited from 04_grain (codebook.parquet + lenses.yml)`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/shared_structure.yml{% endif %}`
 
@@ -277,7 +249,7 @@ review:
           min: 100
           max: 10000
       - type: Textarea
-        field: notes
+        field: shared_notes
         args:
           description: Notes on shared-structure results
 ---

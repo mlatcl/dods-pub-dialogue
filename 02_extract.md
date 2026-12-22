@@ -7,19 +7,12 @@ permalink: /02_extract/
 #
 # Stores
 # ------
-#   constants     _data/corpus/constants.yml
+#   inherit       01_chunk.md along output (chunks.yml + constants)
 #   parameters    _data/02_extract/parameters.yml
-#   input         _data/corpus/chunks.yml
-#   output        _data/corpus/extracts.parquet
+#   output        _data/corpus/extracts.parquet   (inherited by 02_embed)
 #
 # Write-up: two LLM passes (gpt-4o-mini, temp 0); 3–10 word phrases;
-# tech-term filter; truncate input at 8,000 chars. Target yields:
-# 19,384 concerns; 7,815 benefits.
-#
-# UI template: dods-ai-dialogue/02_extract.md
-#   - top-level PopulateButton + all: true → per-row Extract + "… all" chrome
-#   - Refresh all in Extract store (skip_filled: false)
-#   - kinds / other literals in compute.args (not row_args)
+# tech-term filter; truncate input at 8,000 chars.
 # =============================================================================
 
 referia_config_version: 2
@@ -27,8 +20,19 @@ title: "Extract concern & benefit phrases"
 description: >
   Address extract. Two separate LLM passes (concern, benefit) with
   decontextualising prompts and a deterministic tech-term filter.
-date: 2026-12-17
+date: 2026-12-21
 seq: 20
+
+inherit:
+  directory: .
+  filename: 01_chunk.md
+  along: output
+  ignore:
+    - viewer
+    - cache
+    - filters
+    - sort
+    - display
 
 display:
   layout: inline_list
@@ -40,13 +44,6 @@ display:
   detail_max_items: 40
   detail_text_chars: 200
 
-constants:
-  type: yaml
-  directory: _data/corpus
-  filename: constants.yml
-  index: index
-  select: pub-dialogue-v1
-
 parameters:
   type: yaml
   directory: _data/02_extract
@@ -54,24 +51,24 @@ parameters:
   index: index
   select: pub-dialogue-v1
 
-input:
-  type: yaml
-  filename: chunks.yml
-  directory: _data/corpus
-  index: unit_id
-
 output:
   type: parquet
   filename: extracts.parquet
   directory: _data/corpus
   index: unit_id
   strict_columns: false
+  select_columns:
+    - unit_id
+    - concern_payload
+    - concern_phrases
+    - benefit_payload
+    - benefit_phrases
   columns:
     - concern_payload
     - concern_phrases
     - benefit_payload
     - benefit_phrases
-    - store_status
+    - extract_notes
   omit_nested_keys:
     concern_phrases:
       - embedding
@@ -85,9 +82,10 @@ viewer:
       Nested loop on each unit: Access the chunk, Address the extract,
       Assess the tech-term filter.
 
-      **Access.** Data: `_data/corpus/chunks.yml` (one row per unit from
-      `01_chunk`). Extract writes `_data/corpus/extracts.parquet` (unit
-      grain: concern and benefit payloads / phrases).
+      **Access.** Data: `_data/corpus/chunks.yml` (one row per unit exploded
+      by `01_chunk`). Extract writes `_data/corpus/extracts.parquet` (unit
+      grain: concern and benefit payloads / phrases), which `02_embed`
+      inherits alongside `chunks.yml`.
 
       **Assess.** Deterministic word-boundary tech-term filter after
       extraction (phrases still containing technology names are dropped).
@@ -109,6 +107,8 @@ viewer:
 
   - liquid: |
       ## Store status
+
+      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.n_rows }} units{% else %}absent — run 01_chunk Save.{% endif %}`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · last write {{ store_status.output.mtime }} · {{ store_status.output.size_human }} · {{ store_status.output.n_rows }} rows{% else %}absent — Extract writes _data/corpus/extracts.parquet.{% endif %}`
 
@@ -256,8 +256,6 @@ review:
         args:
           description: Reload extract
 
-  # Top-level + all: true → per-row button and "Extract … all" listing chrome
-  # (same pattern as dods-ai-dialogue/02_extract.md).
   - type: PopulateButton
     field: _extract_concern
     args:
@@ -293,7 +291,7 @@ review:
   - type: SaveButton
 
   - type: Textarea
-    field: notes
+    field: extract_notes
     args:
       description: Extract notes
 ---

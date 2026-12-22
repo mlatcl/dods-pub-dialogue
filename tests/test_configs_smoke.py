@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 
 STAGES = [
+    "00_fetch",
     "01_chunk",
     "02_extract",
     "02_embed",
@@ -28,9 +31,12 @@ def test_stage_markdown_and_parameters_exist():
         assert (ROOT / "_data" / stage / "parameters.yml").is_file(), stage
 
 
-def test_documents_example_has_sixty_six():
-    text = (ROOT / "_data/corpus/documents.example.yml").read_text()
-    assert text.count("- Name:") == 66
+def test_sources_and_corpus_metadata_have_seventy_one_reports():
+    sources = yaml.safe_load((ROOT / "_data/corpus/sources.yml").read_text())
+    metadata = yaml.safe_load((ROOT / "_data/corpus/corpus_metadata.yml").read_text())
+    assert len(sources) == 71
+    assert len(metadata) == 71
+    assert not (ROOT / "_data/corpus/documents.example.yml").exists()
 
 
 def test_extract_parameters_include_prompt_variants():
@@ -45,8 +51,20 @@ def test_extract_parameters_include_prompt_variants():
         assert key in text
 
 
-def test_chunk_frontmatter_uses_document_segment():
+def test_chunk_frontmatter_inherits_fetch_and_uses_document_segment():
     text = (ROOT / "01_chunk.md").read_text()
+    assert "filename: 00_fetch.md" in text
+    assert "function: segment_target" in text
     assert "document_segment" in text
     assert "pub_dialogue.v1" in text
     assert "body_chunks" in text
+
+
+def test_fetch_stage_uses_the_fetch_candidate():
+    text = (ROOT / "00_fetch.md").read_text()
+    assert "function: fetch_source" in text
+    assert "function: seed_corpus_metadata" in text
+    assert "sources.yml" in text and "corpus_metadata.yml" in text
+    assert "function: source_presence" in text
+    assert "refresh_if: refresh" in text and "once: true" in text
+    assert "visible_if: local_file" in text and "layout: inline_list" in text

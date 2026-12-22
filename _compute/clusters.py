@@ -12,10 +12,26 @@ from analysis.lenses import label_prompt, parse_label
 
 
 def as_matrix(value: Any) -> np.ndarray:
-    """Stack a list of embedding vectors (or a 2-D array) into a float matrix."""
+    """Stack a sequence or tall Series of embedding vectors into a float matrix."""
     if isinstance(value, np.ndarray) and value.ndim == 2:
         return value.astype(float)
+    import pandas as pd
+
+    if isinstance(value, pd.Series):
+        arr = value.to_numpy()
+        if len(arr) > 0 and isinstance(arr[0], np.ndarray) and arr[0].ndim == 1:
+            return np.stack(arr).astype(float, copy=False)
     return np.vstack([np.asarray(v, dtype=float) for v in value])
+
+
+def _plain_seq(values: Sequence[Any]) -> List[Any]:
+    out: List[Any] = []
+    for v in values:
+        if isinstance(v, np.generic):
+            out.append(v.item())
+        else:
+            out.append(v)
+    return out
 
 
 @candidate(
@@ -29,6 +45,12 @@ def as_matrix(value: Any) -> np.ndarray:
             "seed": "int",
             "n_init": "int",
             "n_nearest": "int",
+            "phrase_ids": "sequence",
+            "unit_ids": "sequence",
+            "doc_ids": "sequence",
+            "technologies": "sequence",
+            "technologies_data_split": "sequence",
+            "years": "sequence",
         },
         outputs={
             "cluster_ids": "array",
@@ -39,6 +61,13 @@ def as_matrix(value: Any) -> np.ndarray:
             "benefit_exemplars": "sequence",
             "concern_sizes": "array",
             "benefit_sizes": "array",
+            "kinds": "sequence",
+            "phrase_ids": "sequence",
+            "unit_ids": "sequence",
+            "doc_ids": "sequence",
+            "technologies": "sequence",
+            "technologies_data_split": "sequence",
+            "years": "sequence",
         },
         effect="pure-seeded",
     ),
@@ -52,6 +81,12 @@ def kmeans_by_kind(
     seed: int = 42,
     n_init: int = 10,
     n_nearest: int = 8,
+    phrase_ids: Sequence[Any] = (),
+    unit_ids: Sequence[Any] = (),
+    doc_ids: Sequence[Any] = (),
+    technologies: Sequence[Any] = (),
+    technologies_data_split: Sequence[Any] = (),
+    years: Sequence[Any] = (),
 ) -> Dict[str, Any]:
     """Cluster concerns and benefits separately.
 
@@ -59,7 +94,10 @@ def kmeans_by_kind(
     kind, ``-1`` otherwise) for ``cluster_assignments.parquet``.
     ``global_cluster_ids`` offsets benefit ids by ``k_concern`` so all
     ``k_concern + k_benefit`` cells remain distinct when passed to CIP-0009's
-    ``vq_walk_figure``. Outputs use plain Python lists for YAML / JSON stores.
+    ``vq_walk_figure``. Aligned phrase metadata sequences passed via
+    ``column_args`` on ``03_cluster`` are emitted alongside ``cluster_ids`` so
+    ``codebook.parquet`` carries the corpus-grain assignments for ``04_grain``
+    through ``11_corpus_sensitivity`` without a separate ``records.parquet``.
     """
     fits = kmeans_per_kind(
         as_matrix(embeddings), phrases, kinds,
@@ -80,6 +118,16 @@ def kmeans_by_kind(
         out[f"{kind}_sizes"] = fit["sizes"].tolist()
     out["cluster_ids"] = cluster_ids.tolist()
     out["global_cluster_ids"] = global_cluster_ids.tolist()
+    out["kinds"] = [str(k).lower() for k in kinds]
+    for key, seq in (
+        ("phrase_ids", phrase_ids),
+        ("unit_ids", unit_ids),
+        ("doc_ids", doc_ids),
+        ("technologies", technologies),
+        ("technologies_data_split", technologies_data_split),
+        ("years", years),
+    ):
+        out[key] = [] if is_missing_scalar(seq) else _plain_seq(seq)
     return out
 
 

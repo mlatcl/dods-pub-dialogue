@@ -13,8 +13,8 @@ permalink: /04_grain/
 #      four softness rules (constrained, harder, softer, hard).
 #
 # Stores:
+#   inherit     03_cluster.md along output (codebook.parquet + constants)
 #   parameters  _data/04_grain/parameters.yml
-#   input       _data/corpus/codebook.parquet   (written by 03_cluster)
 #   output      _data/corpus/lenses.yml         (written by Save on 04_grain)
 # =============================================================================
 
@@ -27,15 +27,15 @@ description: >
 date: 2026-12-20
 seq: 40
 
+inherit:
+  directory: .
+  filename: 03_cluster.md
+  along: output
+  ignore:
+    - viewer
+
 display:
   layout: side_by_side
-
-constants:
-  type: yaml
-  directory: _data/corpus
-  filename: constants.yml
-  index: index
-  select: pub-dialogue-v1
 
 parameters:
   type: yaml
@@ -43,22 +43,6 @@ parameters:
   filename: parameters.yml
   index: index
   select: pub-dialogue-v1
-
-input:
-  type: parquet
-  filename: codebook.parquet
-  directory: _data/corpus
-  index: Name
-  strict_columns: false
-  columns:
-    - concern_centroids
-    - benefit_centroids
-    - concern_exemplars
-    - benefit_exemplars
-    - concern_sizes
-    - benefit_sizes
-    - concern_labels
-    - benefit_labels
 
 output:
   type: yaml
@@ -85,7 +69,7 @@ output:
     - benefit_sigma2_table
     - concern_sigma2_spec
     - benefit_sigma2_spec
-    - notes
+    - grain_notes
 
 viewer:
   - liquid: |
@@ -124,7 +108,7 @@ viewer:
 
       **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/04_grain/parameters.yml{% endif %}`
 
-      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.size_human }}{% else %}absent — run 03_cluster and Save{% endif %}`
+      **Upstream** `inherited from 03_cluster (codebook.parquet)`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/lenses.yml{% endif %}`
 
@@ -396,7 +380,7 @@ review:
           max: 0.95
           step: 0.05
       - type: Textarea
-        field: notes
+        field: grain_notes
         args:
           description: Notes on these lenses
 ---

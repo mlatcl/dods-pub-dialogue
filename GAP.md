@@ -17,7 +17,7 @@ working referia/lynguine/vongole environment and private PDF store.
 ## Assets borrowed (not code)
 
 - `_data/02_extract/parameters.yml` prompts A/B/C — from prior study prompt text
-- `_data/corpus/tech_metadata.xlsx` (+ data-split) — roster
+- `_data/corpus/corpus_metadata.yml` (year, technology, data-split technology) — roster
 - PDFs — **real copies** under `files/pdfs/` (symlinks escape lynguine `allowed_roots`)
 
 ## Compute names declared on stages

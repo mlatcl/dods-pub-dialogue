@@ -1,7 +1,6 @@
 - index: pub-dialogue-v1
-  strategy: pub_dialogue.v1
-  aspect: body_chunks
-  reader: pdf
+  chunk_strategy: pub_dialogue.v1
+  chunk_aspect: body_chunks
   on_sparse_text: warn
   min_chunk_words: 40
   min_chunk_chars: 80
@@ -10,4 +9,3 @@
   sentence_fallback_min_paragraphs: 3
   min_text_coverage: 0.5
   filter_chrome: false
-  root: files

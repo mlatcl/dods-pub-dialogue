@@ -1,9 +1,14 @@
 # CIP-0023 / CIP-0024 — multiverse picker overlay.
-# Topology from declared interface stores on stage frontmatter.
+# Stage metadata and data-flow edges matching the inherit / store chain.
 nodes:
+  - id: 00_fetch
+    permalink: /00_fetch/
+    title: Corpus sources — fetch & metadata
+    parameters_path: _data/00_fetch/parameters.yml
+
   - id: 01_chunk
     permalink: /01_chunk/
-    title: Catalog & segment PDFs
+    title: Segment corpus documents
     parameters_path: _data/01_chunk/parameters.yml
     parameters:
       - key: min_chunk_words
@@ -34,7 +39,7 @@ nodes:
     title: K-means themes
     parameters_path: _data/03_cluster/parameters.yml
     parameters:
-      - key: n_clusters
+      - key: n_vq
         cost_class: refit
         multiverse_eligible: true
         paper_axis: k
@@ -98,3 +103,47 @@ nodes:
     permalink: /11_corpus_sensitivity/
     title: Corpus & metadata sensitivity
     parameters_path: _data/11_corpus_sensitivity/parameters.yml
+
+edges:
+  - from: 00_fetch
+    to: 01_chunk
+    via: inherit (sources.yml + corpus_metadata.yml)
+  - from: 01_chunk
+    to: 02_extract
+    via: inherit along output (chunks.yml)
+  - from: 02_extract
+    to: 02_embed
+    via: inherit (chunks.yml + extracts.parquet)
+  - from: 02_embed
+    to: 03_cluster
+    via: inherit along output (phrases.parquet)
+  - from: 03_cluster
+    to: 04_grain
+    via: inherit along output (codebook.parquet)
+  - from: 04_grain
+    to: 05_shared
+    via: inherit (+ lenses.yml)
+  - from: 05_shared
+    to: 06_distance
+    via: inherit (+ shared_structure.yml)
+  - from: 06_distance
+    to: 07_fingerprint
+    via: inherit (+ document_distance.yml)
+  - from: 07_fingerprint
+    to: 08_temporal
+    via: inherit (+ ai_fingerprint.yml)
+  - from: 08_temporal
+    to: 09_prompt_sensitivity
+    via: inherit (+ temporal.yml)
+  - from: 01_chunk
+    to: 09_prompt_sensitivity
+    via: _data/corpus/chunks.yml
+  - from: 08_temporal
+    to: 10_multiverse
+    via: inherit (+ temporal.yml)
+  - from: 08_temporal
+    to: 11_corpus_sensitivity
+    via: inherit (+ temporal.yml)
+  - from: 00_fetch
+    to: 11_corpus_sensitivity
+    via: _data/corpus/corpus_metadata.yml

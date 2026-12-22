@@ -2,32 +2,39 @@
 layout: referia
 permalink: /01_chunk/
 # =============================================================================
-# Dialogue analyser — 01 catalog, segment, explode
+# Dialogue analyser — 01 segment inherited corpus sources, explode to units
 # =============================================================================
 #
 # Stores
 # ------
+#   inherit       00_fetch.md (sources.yml + corpus_metadata.yml + constants)
 #   parameters    _data/01_chunk/parameters.yml
-#   input         _data/corpus/documents.yml
 #   cache         _data/01_chunk/_chunk_cache.yml.gz
-#   output        _data/corpus/chunks.yml
+#   output        _data/corpus/chunks.yml (unit grain; read by 02_extract)
 #
 # Segmentation: lynguine document_segment / pub_dialogue.v1 (body_chunks).
 # Write-up: paragraph chunks; split/repack >500 words; drop <40 words or
-# <80 chars; sparse-text sentence fallback → target ~10,047 chunks.
-#
-# UI template: dods-ai-dialogue/01_chunk.md (detail_field: units, Save, notes).
-# Large PDFs: list_page_size + detail_max_items / detail_text_chars keep the
-# Units <details> expandable without freezing the browser.
+# <80 chars; sparse-text sentence fallback.
 # =============================================================================
 
 referia_config_version: 2
-title: "Public dialogue PDFs — catalog, segment, explode"
+title: "Public dialogue sources — segment & explode"
 description: >
-  Access (+ Assess grain). Catalog 66 UK public-dialogue PDFs, segment with
-  pub_dialogue.v1 (aspect body_chunks), explode to one chunk row per unit.
-date: 2026-12-17
+  Access (+ Assess grain). Inherit the 71 UK public-dialogue sources and
+  curated metadata from 00_fetch, segment PDFs and converted web markdown with
+  pub_dialogue.v1 (aspect body_chunks), and explode to one chunk row per unit.
+date: 2026-12-21
 seq: 10
+
+inherit:
+  directory: .
+  filename: 00_fetch.md
+  ignore:
+    - viewer
+    - localpdf
+    - filters
+    - sort
+    - display
 
 display:
   layout: inline_list
@@ -37,25 +44,12 @@ display:
   detail_max_items: 40
   detail_text_chars: 280
 
-constants:
-  type: yaml
-  directory: _data/corpus
-  filename: constants.yml
-  index: index
-  select: pub-dialogue-v1
-
 parameters:
   type: yaml
   directory: _data/01_chunk
   filename: parameters.yml
   index: index
   select: pub-dialogue-v1
-
-input:
-  type: yaml
-  filename: documents.yml
-  directory: _data/corpus
-  index: Name
 
 cache:
   type: yaml
@@ -67,6 +61,9 @@ cache:
   columns:
     - units
     - store_status
+    - segment_path
+    - segment_reader
+    - chunk_notes
 
 output:
   type: yaml
@@ -79,10 +76,9 @@ output:
     inherit:
       - Name
       - filename
-      - reader
-      - strategy
       - year
       - technology
+      - technology_data_split
       - doc_id
   columns:
     - unit_id
@@ -93,10 +89,10 @@ output:
     - doc_id
     - Name
     - filename
-    - reader
     - strategy
     - year
     - technology
+    - technology_data_split
     - segment_strategy
     - aspect
     - source_path
@@ -107,34 +103,38 @@ viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      Nested loop: **Access** of the files, then a short **Assess** of
-      grain and coverage. This page does not Address the shared-structure
-      or AI-fingerprint questions.
+      Nested loop: **Access** of the files inherited from `00_fetch`, then a
+      short **Assess** of grain and coverage. This page does not Address the
+      shared-structure or AI-fingerprint questions.
 
-      **Access.** Data: 66 UK public-dialogue PDFs under `files/`, rostered
-      in `_data/corpus/documents.yml` (one row per file). Segment with
-      lynguine `document_segment` strategy `pub_dialogue.v1`, aspect
-      `body_chunks`, then explode to `_data/corpus/chunks.yml`.
+      **Access.** Data: 71 UK public-dialogue reports under `files/` (64 PDFs in
+      `pdfs/`, 7 web pages converted to markdown in `html/`), inherited from
+      `00_fetch` (`_data/corpus/sources.yml` + `_data/corpus/corpus_metadata.yml`,
+      including stable `doc_id: <Name>.pdf`). `segment_target` maps each row's
+      `kind` and `filename` to `segment_path` (`pdfs/<file>.pdf` with
+      `segment_reader: pdf` or `html/<Name>.md` with `segment_reader: markdown`),
+      then `document_segment` segments with `pub_dialogue.v1` and **Save**
+      explodes units to `_data/corpus/chunks.yml`.
 
       **Assess.** Chunks under 40 words or 80 characters are excluded by
       the strategy. Sparse PDF text falls back to sentence packing.
-      A good reconstruction targets **10,047** chunks (47.6% from AI reports).
 
       **Address.** None. Segmentation unitises the corpus.
 
   - liquid: |
       ## Paper reconstruction
 
-      Independent reconstruction. Tweaks: `parameters.yml`.
+      Independent reconstruction. Tweaks: `_data/01_chunk/parameters.yml`.
 
       > Reports were segmented into paragraph-level chunks. Paragraphs over
       > 500 words were split at sentence boundaries and repacked; chunks
       > under 40 words or 80 characters were excluded. Where PDF text
-      > coverage was sparse, the segmenter fell back to sentence packing
-      > (46 of 10,047 chunks).
+      > coverage was sparse, the segmenter fell back to sentence packing.
 
   - liquid: |
       ## Store status
+
+      **Upstream** `inherited from 00_fetch (sources.yml + corpus_metadata.yml){% if store_status.input.n_rows %} · {{ store_status.input.n_rows }} documents{% endif %}`
 
       **Cache** `{% if store_status.cache.exists %}{{ store_status.cache.path }} · {{ store_status.cache.mtime }} · {{ store_status.cache.size_human }}{% else %}absent (optional; Segment writes units here){% endif %}`
 
@@ -142,17 +142,11 @@ viewer:
 
       ## What this page is
 
-      Each **row is one PDF** from `_data/corpus/documents.yml` (66 files).
-      **Segment** splits a file into paragraph units; **Segment all** does
-      the filtered set. Expand **Units** to read chunk text (listing caps
-      how many units and how much body text are inlined so large PDFs stay
-      usable — full text is in the cache / exploded `chunks.yml`).
-      **Save** writes the cache and exploded `_data/corpus/chunks.yml`.
-      Once that output exists you may delete the cache.
-
-      After a good run you should see about **10,047** units across the
-      corpus. Page size is small because public-dialogue PDFs yield
-      hundreds of chunks each.
+      Each **row is one corpus source** inherited from `00_fetch` (71 reports).
+      **Segment** splits a source (`segment_path`, `segment_reader`) into
+      paragraph units; **Segment all** runs the filtered set. Expand **Units**
+      to read chunk text. **Save** writes the cache and exploded
+      `_data/corpus/chunks.yml`.
 
 review:
   - type: precompute
@@ -160,6 +154,15 @@ review:
       - function: named_store_status
         field: store_status
         refresh: true
+      - function: segment_target
+        field:
+          - segment_path
+          - segment_reader
+        refresh: true
+        row_args:
+          name: Name
+          filename: filename
+          kind: kind
 
   - type: Section
     title: Segment store
@@ -188,9 +191,11 @@ review:
         field: units
         refresh: true
         row_args:
-          path: filename
-          reader: reader
-          strategy: strategy
+          path: segment_path
+          reader: segment_reader
+          strategy: chunk_strategy
+          aspect: chunk_aspect
+          root: root
           min_chunk_words: min_chunk_words
           min_chunk_chars: min_chunk_chars
           max_chunk_words: max_chunk_words
@@ -199,12 +204,9 @@ review:
           sentence_fallback_min_paragraphs: sentence_fallback_min_paragraphs
           min_text_coverage: min_text_coverage
           filter_chrome: filter_chrome
-        args:
-          aspect: body_chunks
-          root: files
 
   - type: Dropdown
-    field: strategy
+    field: chunk_strategy
     args:
       description: Segment strategy
       options:
@@ -214,12 +216,13 @@ review:
   - type: SaveButton
 
   - type: Textarea
-    field: notes
+    field: chunk_notes
     args:
-      description: Catalog notes
+      description: Segment notes
 ---
 
-# Public dialogue PDFs — catalog, segment, explode
+# Public dialogue sources — segment & explode
 
-Access (+ Assess grain). Catalog the 66 UK public-dialogue PDFs, segment
-with `pub_dialogue.v1`, explode to `_data/corpus/chunks.yml`.
+Access (+ Assess grain). Inherit the 71 UK public-dialogue sources and curated
+metadata from `00_fetch`, segment with `pub_dialogue.v1`, and explode to
+`_data/corpus/chunks.yml`.

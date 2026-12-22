@@ -17,7 +17,7 @@ tags: ["assess", "corpus", "metadata"]
 
 The 66 documents are not all public dialogue reports. Some are attitude surveys, tracker waves, evaluation reports, or partial documents (executive summaries, covers). We decided to keep the surveys in the corpus, but to label every document so that results can be split by type and checked for consistency.
 
-Add a `document_type` column to the corpus metadata (`_data/corpus/tech_metadata.xlsx`, carried through `scripts/build_documents_from_metadata.py` into `documents.yml`). Proposed values:
+Add a `document_type` column to the corpus metadata (`_data/corpus/corpus_metadata.yml`, carried through `scripts/build_documents_from_metadata.py` into `documents.yml`). Proposed values:
 
 - `dialogue_report` — final report of a deliberative public dialogue
 - `survey` — one-off attitude survey or poll
@@ -32,7 +32,7 @@ This is question-agnostic description of the data, so it belongs in assess, not 
 
 ## Acceptance Criteria
 
-- [ ] Every row in `tech_metadata.xlsx` has `document_type` and `coverage`.
+- [ ] Every row in `corpus_metadata.yml` has `document_type` and `coverage`.
 - [ ] `build_documents_from_metadata.py` writes both fields into `documents.yml`, and `documents.example.yml` shows them.
 - [ ] A short assess-stage check reports counts by type and by type and year, and fails if any document is unlabelled.
 - [ ] Labels are reviewed document by document (in the review pass, record the evidence for non-obvious cases in the `notes` field).
