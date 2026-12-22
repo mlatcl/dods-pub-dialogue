@@ -7,9 +7,8 @@ permalink: /02_extract/
 #
 # Stores
 # ------
-#   constants     _data/corpus/constants.yml
+#   inherit       01_chunk.md along output (chunks.yml + constants)
 #   parameters    _data/02_extract/parameters.yml
-#   input         _data/corpus/chunks.yml         (exploded output of 01_chunk)
 #   output        _data/corpus/extracts.parquet   (inherited by 02_embed)
 #
 # Write-up: two LLM passes (gpt-4o-mini, temp 0); 3–10 word phrases;
@@ -24,6 +23,17 @@ description: >
 date: 2026-12-21
 seq: 20
 
+inherit:
+  directory: .
+  filename: 01_chunk.md
+  along: output
+  ignore:
+    - viewer
+    - cache
+    - filters
+    - sort
+    - display
+
 display:
   layout: inline_list
   detail_fields:
@@ -34,26 +44,12 @@ display:
   detail_max_items: 40
   detail_text_chars: 200
 
-constants:
-  type: yaml
-  directory: _data/corpus
-  filename: constants.yml
-  index: index
-  select: pub-dialogue-v1
-
 parameters:
   type: yaml
   directory: _data/02_extract
   filename: parameters.yml
   index: index
   select: pub-dialogue-v1
-
-input:
-  type: yaml
-  filename: chunks.yml
-  directory: _data/corpus
-  index: unit_id
-  mapping: {}
 
 output:
   type: parquet

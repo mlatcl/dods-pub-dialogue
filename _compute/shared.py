@@ -248,7 +248,7 @@ def compute_shared_structure(
     ):
         raise ValueError(
             "compute_shared_structure requires doc_ids, technologies, and kinds "
-            "from _data/corpus/records.parquet (run 02_embed first)."
+            "from _data/corpus/codebook.parquet (run Fit k-means by kind and Save on 03_cluster first)."
         )
     if (
         is_missing_scalar(cluster_ids)

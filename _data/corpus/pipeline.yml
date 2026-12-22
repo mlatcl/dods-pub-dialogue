@@ -110,16 +110,16 @@ edges:
     via: inherit (sources.yml + corpus_metadata.yml)
   - from: 01_chunk
     to: 02_extract
-    via: _data/corpus/chunks.yml
+    via: inherit along output (chunks.yml)
   - from: 02_extract
     to: 02_embed
     via: inherit (chunks.yml + extracts.parquet)
   - from: 02_embed
     to: 03_cluster
-    via: _data/corpus/records.parquet
+    via: inherit along output (phrases.parquet)
   - from: 03_cluster
     to: 04_grain
-    via: inherit (records.parquet + codebook.parquet)
+    via: inherit along output (codebook.parquet)
   - from: 04_grain
     to: 05_shared
     via: inherit (+ lenses.yml)

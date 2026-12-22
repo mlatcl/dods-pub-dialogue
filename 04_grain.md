@@ -13,7 +13,7 @@ permalink: /04_grain/
 #      four softness rules (constrained, harder, softer, hard).
 #
 # Stores:
-#   inherit     03_cluster.md (records.parquet + codebook.parquet + constants)
+#   inherit     03_cluster.md along output (codebook.parquet + constants)
 #   parameters  _data/04_grain/parameters.yml
 #   output      _data/corpus/lenses.yml         (written by Save on 04_grain)
 # =============================================================================
@@ -30,6 +30,7 @@ seq: 40
 inherit:
   directory: .
   filename: 03_cluster.md
+  along: output
   ignore:
     - viewer
 
@@ -107,7 +108,7 @@ viewer:
 
       **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/04_grain/parameters.yml{% endif %}`
 
-      **Upstream** `inherited from 03_cluster (records.parquet + codebook.parquet)`
+      **Upstream** `inherited from 03_cluster (codebook.parquet)`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/lenses.yml{% endif %}`
 

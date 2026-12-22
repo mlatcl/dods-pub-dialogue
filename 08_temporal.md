@@ -49,9 +49,9 @@ viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      **Access.** AI dialogue reports and publication years (`records.parquet`)
-      joined with cluster assignments, labels, and centroids
-      (`codebook.parquet`). **Save** writes `_data/corpus/temporal.yml`.
+      **Access.** AI dialogue reports, publication years, cluster assignments,
+      labels, and centroids (`codebook.parquet`). **Save** writes
+      `_data/corpus/temporal.yml`.
 
       **Assess.** Window report counts, phrase counts, and normalised Shannon
       entropy across `{{ windows }}` characterise temporal coverage and
@@ -68,7 +68,7 @@ viewer:
 
       **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/08_temporal/parameters.yml{% endif %}`
 
-      **Upstream** `inherited from 07_fingerprint (records.parquet + codebook.parquet + lenses.yml + shared_structure.yml + document_distance.yml + ai_fingerprint.yml)`
+      **Upstream** `inherited from 07_fingerprint (codebook.parquet + lenses.yml + shared_structure.yml + document_distance.yml + ai_fingerprint.yml)`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/temporal.yml{% endif %}`
 

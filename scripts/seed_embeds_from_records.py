@@ -1,14 +1,15 @@
-"""Seed _data/corpus/embeds.parquet from an existing records.parquet pack.
+"""Migrate a legacy packed store into _embed_cache.parquet and phrases.parquet.
 
 02_embed keeps per-unit ``extraction_phrases`` (with vectors) in
-embeds.parquet and packs records.parquet from it. Packs written before that
-change hold the only copy of the vectors, so this rebuilds each unit's merged
-phrase list the way the page does (``merge_phrase_lists`` over concern then
-benefit phrases from extracts.parquet) and attaches the packed vector by
-``phrase_id``. No embedding API calls are made.
+``_data/02_embed/_embed_cache.parquet`` and explodes complete phrase vectors to
+``_data/corpus/phrases.parquet``. Checkouts from before CIP-0028 may hold the
+only copy of vectors in an archived legacy pack file passed via ``--legacy-pack``.
+This helper rebuilds each unit's merged phrase list from ``extracts.parquet``
+and writes both ``_embed_cache.parquet`` and ``phrases.parquet`` without making
+embedding API calls.
 
 Usage:
-    .venv/bin/python scripts/seed_embeds_from_records.py [--force]
+    .venv/bin/python scripts/seed_embeds_from_records.py --legacy-pack <path> [--force]
 """
 
 from __future__ import annotations
@@ -23,11 +24,17 @@ from vongole.functions.phrases import merge_phrase_lists
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS = ROOT / "_data" / "corpus"
-OUTPUT = {
+CACHE_OUTPUT = {
     "type": "parquet",
-    "filename": "embeds.parquet",
-    "directory": str(CORPUS),
+    "filename": "_embed_cache.parquet",
+    "directory": str(ROOT / "_data" / "02_embed"),
     "index": "unit_id",
+}
+PHRASES_OUTPUT = {
+    "type": "parquet",
+    "filename": "phrases.parquet",
+    "directory": str(CORPUS),
+    "index": "phrase_id",
 }
 
 
@@ -36,11 +43,11 @@ def _read(details):
     return frame[0] if isinstance(frame, tuple) else frame
 
 
-def build_embeds(extracts: pd.DataFrame, records: pd.Series) -> pd.DataFrame:
-    """Unit-grain frame of merged phrase lists carrying packed vectors."""
+def build_embeds(extracts: pd.DataFrame, legacy_pack: pd.Series) -> pd.DataFrame:
+    """Unit-grain frame of merged phrase lists carrying pre-computed vectors."""
     vectors = {
         str(pid): [float(x) for x in vec]
-        for pid, vec in zip(records["phrase_ids"], records["embeddings"])
+        for pid, vec in zip(legacy_pack["phrase_ids"], legacy_pack["embeddings"])
     }
     rows = []
     unmatched = []
@@ -58,39 +65,43 @@ def build_embeds(extracts: pd.DataFrame, records: pd.Series) -> pd.DataFrame:
         rows.append({"unit_id": unit_id, "extraction_phrases": merged})
     if unmatched:
         raise SystemExit(
-            f"{len(unmatched)} phrases have no packed vector "
-            f"(first: {unmatched[:3]}); not writing embeds.parquet."
-        )
-    n_phrases = sum(len(r["extraction_phrases"]) for r in rows)
-    if n_phrases != len(vectors):
-        raise SystemExit(
-            f"extracts give {n_phrases} phrases but the pack has {len(vectors)}; "
-            "not writing embeds.parquet."
+            f"{len(unmatched)} phrases have no pre-computed vector "
+            f"(first: {unmatched[:3]}); aborting migration."
         )
     return pd.DataFrame(rows).set_index("unit_id")
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--force", action="store_true", help="overwrite embeds.parquet")
+    parser.add_argument("--legacy-pack", type=Path, required=True, help="path to legacy packed parquet")
+    parser.add_argument("--force", action="store_true", help="overwrite _embed_cache.parquet and phrases.parquet")
     args = parser.parse_args(argv)
-    target = CORPUS / OUTPUT["filename"]
-    if target.exists() and not args.force:
-        print(f"{target} exists; pass --force to overwrite.", file=sys.stderr)
-        return 1
-    extracts = _read(
-        {"type": "parquet", "filename": "extracts.parquet",
-         "directory": str(CORPUS), "index": "unit_id"}
-    )
+    cache_target = Path(CACHE_OUTPUT["directory"]) / CACHE_OUTPUT["filename"]
+    phrases_target = Path(PHRASES_OUTPUT["directory"]) / PHRASES_OUTPUT["filename"]
+    for target in (cache_target, phrases_target):
+        if target.exists() and not args.force:
+            print(f"{target} exists; pass --force to overwrite.", file=sys.stderr)
+            return 1
+    chunks = _read({"type": "yaml", "filename": "chunks.yml", "directory": str(CORPUS), "index": "unit_id"})
+    if "unit_id" in chunks.columns:
+        chunks = chunks.set_index("unit_id")
+    extracts = _read({"type": "parquet", "filename": "extracts.parquet", "directory": str(CORPUS), "index": "unit_id"})
     if "unit_id" in extracts.columns:
         extracts = extracts.set_index("unit_id")
-    records = pd.read_parquet(
-        CORPUS / "records.parquet", columns=["phrase_ids", "embeddings"]
-    ).iloc[0]
-    embeds = build_embeds(extracts, records)
-    io.write_data(embeds, dict(OUTPUT))
-    n = sum(len(x) for x in embeds["extraction_phrases"])
-    print(f"wrote {target}: {len(embeds)} units, {n} embedded phrases")
+    legacy_pack = pd.read_parquet(args.legacy_pack, columns=["phrase_ids", "embeddings"]).iloc[0]
+    embeds = build_embeds(extracts, legacy_pack)
+    cache_target.parent.mkdir(parents=True, exist_ok=True)
+    io.write_data(embeds.reset_index(), dict(CACHE_OUTPUT))
+    joined = chunks.join(embeds, how="inner").reset_index()
+    tall = io.explode_list_field(
+        joined,
+        field="extraction_phrases",
+        index="phrase_id",
+        inherit=["unit_id", "doc_id", "Name", "filename", "technology", "technology_data_split", "year"],
+        drop_incomplete=True,
+    )
+    io.write_data(tall, dict(PHRASES_OUTPUT))
+    print(f"wrote {cache_target} ({len(embeds)} units) and {phrases_target} ({len(tall)} phrases)")
     return 0
 
 

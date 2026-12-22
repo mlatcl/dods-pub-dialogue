@@ -193,8 +193,8 @@ review:
         row_args:
           path: segment_path
           reader: segment_reader
-          strategy: strategy
-          aspect: aspect
+          strategy: chunk_strategy
+          aspect: chunk_aspect
           root: root
           min_chunk_words: min_chunk_words
           min_chunk_chars: min_chunk_chars
@@ -206,7 +206,7 @@ review:
           filter_chrome: filter_chrome
 
   - type: Dropdown
-    field: strategy
+    field: chunk_strategy
     args:
       description: Segment strategy
       options:

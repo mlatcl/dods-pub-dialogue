@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import os
 import re
 import shutil
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
-import pytest
 import yaml
 from referia.assess.web_review import WebReviewer
 from referia.config.interface import Interface
@@ -35,9 +33,9 @@ STAGES = [
 EXPECTED_INHERIT = {
     "00_fetch": None,
     "01_chunk": "00_fetch.md",
-    "02_extract": None,  # grain transition: report -> unit_id (chunks.yml)
+    "02_extract": "01_chunk.md",
     "02_embed": "02_extract.md",
-    "03_cluster": None,  # grain transition: unit_id -> corpus (records.parquet)
+    "03_cluster": "02_embed.md",
     "04_grain": "03_cluster.md",
     "05_shared": "04_grain.md",
     "06_distance": "05_shared.md",
@@ -46,6 +44,12 @@ EXPECTED_INHERIT = {
     "09_prompt_sensitivity": "08_temporal.md",
     "10_multiverse": "08_temporal.md",
     "11_corpus_sensitivity": "08_temporal.md",
+}
+
+EXPECTED_ALONG = {
+    "02_extract": "output",
+    "03_cluster": "output",
+    "04_grain": "output",
 }
 
 
@@ -76,7 +80,9 @@ def _store_paths(block: Any) -> list[str]:
 def _walk_compute_specs(node: Any) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
     if isinstance(node, dict):
-        if "function" in node and ("field" in node or "args" in node or "row_args" in node):
+        if "function" in node and (
+            "field" in node or "args" in node or "row_args" in node or "column_args" in node
+        ):
             found.append(node)
         for v in node.values():
             found.extend(_walk_compute_specs(v))
@@ -90,10 +96,11 @@ def test_every_stage_declares_proper_inheritance_and_no_manual_data_hstack():
     for stage in STAGES:
         fm = _frontmatter(stage)
         assert "data" not in fm, f"{stage} still declares a manual data: hstack block"
+        assert "pack" not in fm, f"{stage} still declares a legacy pack: block"
         inherit = fm.get("inherit")
         expected = EXPECTED_INHERIT[stage]
         if expected is None:
-            assert inherit is None, f"{stage} crosses a grain boundary and must not inherit"
+            assert inherit is None, f"{stage} is the DAG root and must not inherit"
             assert fm.get("input", {}).get("mapping") == {}, (
                 f"{stage} root input must declare mapping: {{}} to avoid auto-mapping collisions"
             )
@@ -101,11 +108,27 @@ def test_every_stage_declares_proper_inheritance_and_no_manual_data_hstack():
             assert isinstance(inherit, dict) and inherit.get("filename") == expected, (
                 f"{stage} expected inherit: {expected}, got {inherit!r}"
             )
+            assert inherit.get("along") == EXPECTED_ALONG.get(stage), (
+                f"{stage} expected inherit.along={EXPECTED_ALONG.get(stage)!r}, got {inherit!r}"
+            )
 
 
 def test_every_stage_never_reads_and_writes_the_same_store():
     seen_outputs: set[str] = set()
-    read_roles = ("input", "data", "constants", "parameters", "chunks", "roster", "grounds", "phrases", "turns", "codebook", "grain", "documents")
+    read_roles = (
+        "input",
+        "data",
+        "constants",
+        "parameters",
+        "chunks",
+        "roster",
+        "grounds",
+        "phrases",
+        "turns",
+        "codebook",
+        "grain",
+        "documents",
+    )
     write_roles = ("output", "series", "writedata", "writeseries", "cache", "series_cache")
     for stage in STAGES:
         iface = Interface.from_file(user_file=f"{stage}.md", directory=str(ROOT))
@@ -116,11 +139,8 @@ def test_every_stage_never_reads_and_writes_the_same_store():
         outputs: set[str] = set()
         for role in write_roles:
             outputs |= set(_store_paths(iface.get(role)))
-        pack_cfg = iface.get("pack")
-        if isinstance(pack_cfg, dict):
-            outputs |= set(_store_paths(pack_cfg.get("destination") or pack_cfg))
 
-        assert outputs, f"{stage} has no declared output/pack destination"
+        assert outputs, f"{stage} has no declared output/cache destination"
         assert inputs.isdisjoint(outputs), (
             f"{stage} reads and writes the same file: {inputs & outputs}"
         )
@@ -129,8 +149,6 @@ def test_every_stage_never_reads_and_writes_the_same_store():
         own_writes: set[str] = set()
         for role in write_roles:
             own_writes |= set(_store_paths(raw_fm.get(role)))
-        if isinstance(raw_fm.get("pack"), dict):
-            own_writes |= set(_store_paths(raw_fm["pack"].get("destination") or raw_fm["pack"]))
         assert own_writes.isdisjoint(seen_outputs), (
             f"{stage} writes a store already owned by an earlier stage: {own_writes & seen_outputs}"
         )
@@ -190,8 +208,8 @@ def _stage_workspace(tmp_path: Path) -> Path:
     (tmp_path / "files" / "pdfs").mkdir(parents=True, exist_ok=True)
     (tmp_path / "files" / "html").mkdir(parents=True, exist_ok=True)
 
-    # Seed minimal synthetic grain boundary stores (chunks.yml and records.parquet)
-    # for two real corpus documents so all 13 stages load end-to-end via CustomDataFrame.from_flow.
+    # Seed minimal synthetic grain boundary stores (chunks.yml and phrases.parquet)
+    # for two real corpus documents so any stage can be opened standalone in tests.
     sources = yaml.safe_load((corpus_dir / "sources.yml").read_text())[:2]
     meta_by_name = {
         m["Name"]: m for m in yaml.safe_load((corpus_dir / "corpus_metadata.yml").read_text())
@@ -204,7 +222,8 @@ def _stage_workspace(tmp_path: Path) -> Path:
                 "unit_id": f"{src['Name']}.pdf::c0000",
                 "Name": src["Name"],
                 "filename": src["filename"],
-                "strategy": "pub_dialogue.v1",
+                "segment_strategy": "pub_dialogue.v1",
+                "aspect": "body_chunks",
                 "year": m["year"],
                 "technology": m["technology"],
                 "technology_data_split": m["technology_data_split"],
@@ -218,34 +237,63 @@ def _stage_workspace(tmp_path: Path) -> Path:
         )
     (corpus_dir / "chunks.yml").write_text(yaml.safe_dump(chunks, sort_keys=False), encoding="utf-8")
 
-    records_df = pd.DataFrame(
+    phrases_df = pd.DataFrame(
         [
             {
-                "Name": "corpus",
-                "phrase_ids": ["p0", "p1", "p2", "p3"],
-                "unit_ids": [chunks[0]["unit_id"], chunks[0]["unit_id"], chunks[1]["unit_id"], chunks[1]["unit_id"]],
-                "doc_ids": [chunks[0]["doc_id"], chunks[0]["doc_id"], chunks[1]["doc_id"], chunks[1]["doc_id"]],
-                "technologies": [
-                    chunks[0]["technology"],
-                    chunks[0]["technology"],
-                    chunks[1]["technology"],
-                    chunks[1]["technology"],
-                ],
-                "technologies_data_split": [
-                    chunks[0]["technology_data_split"],
-                    chunks[0]["technology_data_split"],
-                    chunks[1]["technology_data_split"],
-                    chunks[1]["technology_data_split"],
-                ],
-                "years": [chunks[0]["year"], chunks[0]["year"], chunks[1]["year"], chunks[1]["year"]],
-                "kinds": ["concern", "benefit", "concern", "benefit"],
-                "phrases": ["risk one", "gain one", "risk two", "gain two"],
-                "embeddings": [[1.0, 0.0], [0.0, 1.0], [0.8, 0.6], [0.6, 0.8]],
-                "n_phrases": 4,
-            }
+                "phrase_id": "p0",
+                "phrase": "risk one",
+                "kind": "concern",
+                "embedding": [1.0, 0.0],
+                "unit_id": chunks[0]["unit_id"],
+                "doc_id": chunks[0]["doc_id"],
+                "Name": chunks[0]["Name"],
+                "filename": chunks[0]["filename"],
+                "technology": chunks[0]["technology"],
+                "technology_data_split": chunks[0]["technology_data_split"],
+                "year": chunks[0]["year"],
+            },
+            {
+                "phrase_id": "p1",
+                "phrase": "gain one",
+                "kind": "benefit",
+                "embedding": [0.0, 1.0],
+                "unit_id": chunks[0]["unit_id"],
+                "doc_id": chunks[0]["doc_id"],
+                "Name": chunks[0]["Name"],
+                "filename": chunks[0]["filename"],
+                "technology": chunks[0]["technology"],
+                "technology_data_split": chunks[0]["technology_data_split"],
+                "year": chunks[0]["year"],
+            },
+            {
+                "phrase_id": "p2",
+                "phrase": "risk two",
+                "kind": "concern",
+                "embedding": [0.8, 0.6],
+                "unit_id": chunks[1]["unit_id"],
+                "doc_id": chunks[1]["doc_id"],
+                "Name": chunks[1]["Name"],
+                "filename": chunks[1]["filename"],
+                "technology": chunks[1]["technology"],
+                "technology_data_split": chunks[1]["technology_data_split"],
+                "year": chunks[1]["year"],
+            },
+            {
+                "phrase_id": "p3",
+                "phrase": "gain two",
+                "kind": "benefit",
+                "embedding": [0.6, 0.8],
+                "unit_id": chunks[1]["unit_id"],
+                "doc_id": chunks[1]["doc_id"],
+                "Name": chunks[1]["Name"],
+                "filename": chunks[1]["filename"],
+                "technology": chunks[1]["technology"],
+                "technology_data_split": chunks[1]["technology_data_split"],
+                "year": chunks[1]["year"],
+            },
         ]
     )
-    records_df.to_parquet(corpus_dir / "records.parquet", index=False)
+    phrases_df.to_parquet(corpus_dir / "phrases.parquet", index=False)
     return tmp_path
 
 
@@ -264,10 +312,10 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
     monkeypatch.chdir(ws)
 
     # Start from clean upstream inputs ONLY (remove synthetic grain-boundary seeds so
-    # 01_chunk -> 02_extract -> 02_embed -> 03_cluster..11_corpus_sensitivity prove
-    # every saved output file is genuinely loaded by downstream stages).
+    # 01_chunk -> 02_extract -> 02_embed -> 03_cluster -> 04_grain..11_corpus_sensitivity
+    # prove every saved output file is genuinely loaded by downstream stages).
     (ws / "_data" / "corpus" / "chunks.yml").unlink()
-    (ws / "_data" / "corpus" / "records.parquet").unlink()
+    (ws / "_data" / "corpus" / "phrases.parquet").unlink()
 
     for stage in STAGES:
         rev = _open_reviewer(ws, stage)
@@ -291,6 +339,8 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
                         "text": "Public dialogue participants discussed AI safety and accountability.",
                         "chunk_index": 0,
                         "word_count": 9,
+                        "segment_strategy": "pub_dialogue.v1",
+                        "aspect": "body_chunks",
                     }
                 ],
                 "units",
@@ -306,6 +356,8 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
                         "text": "Participants weighed environmental precaution and public benefit.",
                         "chunk_index": 0,
                         "word_count": 7,
+                        "segment_strategy": "pub_dialogue.v1",
+                        "aspect": "body_chunks",
                     }
                 ],
                 "units",
@@ -314,8 +366,9 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
             assert (ws / "_data" / "corpus" / "chunks.yml").exists()
 
         elif stage == "02_extract":
-            # Loaded directly from chunks.yml written by 01_chunk!
+            # Inherited along output from 01_chunk.md (chunks.yml + constants)!
             assert len(cdf.index) == 2
+            assert cdf.get_value_column("extract_sentinel_concern") == "NO_CONCERN"
             for idx, uid in enumerate(list(cdf.index)):
                 rev.set_index(uid)
                 cdf.set_value_column(
@@ -346,14 +399,30 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
                     with_vecs.append(d)
                 cdf.set_value_column(with_vecs, "extraction_phrases")
             rev.save_flows()
-            assert (ws / "_data" / "corpus" / "embeds.parquet").exists()
-            assert (ws / "_data" / "corpus" / "records.parquet").exists()
+            assert (ws / "_data" / "02_embed" / "_embed_cache.parquet").exists()
+            assert (ws / "_data" / "corpus" / "phrases.parquet").exists()
+            assert not (ws / "_data" / "corpus" / "records.parquet").exists()
+
+        elif stage == "03_cluster":
+            # Singleton-output reduction stage: tall phrases.parquet input (4 rows)
+            # reduced via column_args into singleton codebook.parquet (select: corpus).
+            assert len(cdf.index) == 4
+            assert isinstance(cdf._d["output"], pd.Series)
+            assert cdf._d["output"].name == "corpus"
+            fm_03 = _frontmatter("03_cluster")
+            fit_entry = next(
+                e for e in fm_03["review"] if e.get("field") == "fit_kmeans_by_kind"
+            )
+            rev.run_populate({"compute": fit_entry["args"]["compute"]})
+            rev.save_flows()
+            assert (ws / "_data" / "corpus" / "codebook.parquet").exists()
 
         else:
-            # All corpus-grain stages 03_cluster .. 11_corpus_sensitivity load inherited stores and save cleanly.
+            # All corpus-grain stages 04_grain .. 11_corpus_sensitivity inherit along output
+            # from codebook.parquet and save cleanly at index ["corpus"].
             assert list(cdf.index) == ["corpus"], stage
-            if stage == "03_cluster":
-                assert len(cdf.get_value_column("phrases")) == 4
+            if stage == "04_grain":
+                assert len(cdf.get_value_column("cluster_ids")) == 4
                 assert set(cdf.get_value_column("doc_ids")) == {
                     "2024_DSITCDEI_TrackerWave4.pdf",
                     "2016_EA_Nanotechnology_and_Environment.pdf",
@@ -410,7 +479,14 @@ def test_fetch_to_chunk_round_trip_preserves_inputs_and_propagates_inherited_edi
     assert cdf_01.get_value_column("technology_data_split") == "AI"
     assert cdf_01.get_value_column("doc_id") == "2004_RoyalSociety_Nanotechnology.pdf"
     cdf_01.set_value_column(
-        [{"unit_id": "2004_RoyalSociety_Nanotechnology.pdf::c0000", "text": "hello", "chunk_index": 0, "word_count": 1}],
+        [
+            {
+                "unit_id": "2004_RoyalSociety_Nanotechnology.pdf::c0000",
+                "text": "hello",
+                "chunk_index": 0,
+                "word_count": 1,
+            }
+        ],
         "units",
     )
     rev_01.save_flows()
@@ -420,4 +496,3 @@ def test_fetch_to_chunk_round_trip_preserves_inputs_and_propagates_inherited_edi
     assert exploded[0]["unit_id"] == "2004_RoyalSociety_Nanotechnology.pdf::c0000"
     assert exploded[0]["doc_id"] == "2004_RoyalSociety_Nanotechnology.pdf"
     assert exploded[0]["technology_data_split"] == "AI"
-

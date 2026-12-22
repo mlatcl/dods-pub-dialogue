@@ -14,7 +14,7 @@ permalink: /06_distance/
 #      technology categories and AI vs Non-AI.
 #
 # Stores:
-#   inherit     05_shared.md (records.parquet + codebook.parquet + lenses.yml + shared_structure.yml)
+#   inherit     05_shared.md (codebook.parquet + lenses.yml + shared_structure.yml)
 #   parameters  _data/06_distance/parameters.yml
 #   output      _data/corpus/document_distance.yml   (written by Save on 06_distance)
 # =============================================================================
@@ -70,9 +70,8 @@ viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      **Access.** Phrase-level `doc_ids`, `technologies`, `years`, and `kinds`
-      from `02_embed` (`_data/corpus/records.parquet`) joined with `cluster_ids`
-      and L2-normalised cluster centroids (`concern_centroids`,
+      **Access.** Phrase-level `doc_ids`, `technologies`, `years`, `kinds`,
+      `cluster_ids`, and L2-normalised cluster centroids (`concern_centroids`,
       `benefit_centroids`) from `03_cluster` (`_data/corpus/codebook.parquet`).
       **Save** writes `_data/corpus/document_distance.yml`.
 
@@ -107,7 +106,7 @@ viewer:
 
       **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/06_distance/parameters.yml{% endif %}`
 
-      **Upstream** `inherited from 05_shared (records.parquet + codebook.parquet + lenses.yml + shared_structure.yml)`
+      **Upstream** `inherited from 05_shared (codebook.parquet + lenses.yml + shared_structure.yml)`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/document_distance.yml{% endif %}`
 

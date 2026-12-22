@@ -313,7 +313,7 @@ def compute_temporal_dynamics(
     ):
         raise ValueError(
             "compute_temporal_dynamics requires doc_ids, technologies, years, and kinds "
-            "from _data/corpus/records.parquet (run 02_embed first)."
+            "from _data/corpus/codebook.parquet (run Fit k-means by kind and Save on 03_cluster first)."
         )
     if (
         is_missing_scalar(cluster_ids)

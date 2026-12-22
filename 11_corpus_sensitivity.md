@@ -12,10 +12,10 @@ permalink: /11_corpus_sensitivity/
 #   3. Drop technologies with fewer than three reports.
 #   4. Alternative technology coding (`technology_data_split`).
 #
-# Corpus grain stores (`records.parquet`, `codebook.parquet`, etc.) are
+# Corpus grain stores (`codebook.parquet`, `lenses.yml`, etc.) are
 # inherited through `08_temporal.md`, carrying `technologies` and
 # `technologies_data_split` propagated from `00_fetch` (`corpus_metadata.yml`)
-# through `01_chunk` -> `02_extract` -> `02_embed` (`records.parquet`).
+# through `01_chunk` -> `02_extract` -> `02_embed` (`phrases.parquet`) -> `03_cluster` (`codebook.parquet`).
 # `roster:` declares `_data/corpus/corpus_metadata.yml` as a read-only Class B
 # sidecar for topology discovery without `save_flows()` ever writing to it.
 # =============================================================================
@@ -67,10 +67,9 @@ viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      **Access.** Phrase-level `doc_ids` and `kinds` (`records.parquet`) and
-      cluster assignments and centroids (`codebook.parquet`) inherited from
-      `08_temporal`, plus report-level technology labels from
-      `corpus_metadata.yml` (`series`).
+      **Access.** Phrase-level `doc_ids`, `kinds`, cluster assignments, and
+      centroids (`codebook.parquet`) inherited from `08_temporal`, plus
+      report-level technology labels from `corpus_metadata.yml` (`roster`).
 
       **Assess.** Not applicable: every check varies an Address choice.
 

@@ -15,7 +15,7 @@ permalink: /05_shared/
 #      with document counts per technology held fixed.
 #
 # Stores:
-#   inherit     04_grain.md (records.parquet + codebook.parquet + lenses.yml)
+#   inherit     04_grain.md (codebook.parquet + lenses.yml)
 #   parameters  _data/05_shared/parameters.yml
 #   output      _data/corpus/shared_structure.yml (written by Save on 05_shared)
 # =============================================================================
@@ -66,9 +66,9 @@ viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      **Access.** Phrase-level `doc_ids`, `technologies`, and `kinds` from
-      `02_embed` (`_data/corpus/records.parquet`) joined with `cluster_ids`
-      and LLM cluster labels from `03_cluster` (`_data/corpus/codebook.parquet`).
+      **Access.** Phrase-level `doc_ids`, `technologies`, `kinds`,
+      `cluster_ids`, and LLM cluster labels from `03_cluster`
+      (`_data/corpus/codebook.parquet`).
       **Save** writes `_data/corpus/shared_structure.yml`.
 
       **Assess.** Technology-equalised cluster prominence and report-label
@@ -101,7 +101,7 @@ viewer:
 
       **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/05_shared/parameters.yml{% endif %}`
 
-      **Upstream** `inherited from 04_grain (records.parquet + codebook.parquet + lenses.yml)`
+      **Upstream** `inherited from 04_grain (codebook.parquet + lenses.yml)`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/shared_structure.yml{% endif %}`
 

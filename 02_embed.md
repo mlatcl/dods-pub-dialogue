@@ -2,26 +2,26 @@
 layout: referia
 permalink: /02_embed/
 # =============================================================================
-# Dialogue analyser — 02 embed + pack
+# Dialogue analyser — 02 embed & explode phrases
 # =============================================================================
 #
 # Stores
 # ------
 #   inherit       02_extract.md (chunks.yml + extracts.parquet + constants)
 #   parameters    _data/02_embed/parameters.yml
-#   output        _data/corpus/embeds.parquet
-#   pack          _data/corpus/records.parquet (corpus grain; read by 03_cluster)
+#   cache         _data/02_embed/_embed_cache.parquet (unit grain; per-unit checkpoint)
+#   output        _data/corpus/phrases.parquet (phrase grain; read by 03_cluster)
 #
 # Write-up: text-embedding-3-large, then L2-normalise.
 # Compute: merge_phrase_lists, llm_embed_extraction_phrases (vongole CIP-0008).
 # =============================================================================
 
 referia_config_version: 2
-title: "Embed phrases & pack corpus"
+title: "Embed phrases & explode corpus"
 description: >
   Inherit unit chunks and extracted phrases from 02_extract, embed retained
   concern and benefit phrases with text-embedding-3-large, L2-normalise, keep
-  per-unit vectors in embeds.parquet, and pack records.parquet for clustering.
+  per-unit vectors in _embed_cache.parquet, and explode phrases.parquet for clustering.
 date: 2026-12-21
 seq: 25
 
@@ -50,60 +50,67 @@ parameters:
   index: index
   select: pub-dialogue-v1
 
-# One row per unit; extraction_phrases carries the vectors, so a reload
-# shows what is already embedded. records.parquet is a view packed from it.
-output:
+# One row per unit; extraction_phrases carries the vectors in cache so reload
+# shows what is already embedded and mid-batch Embed all flushes checkpoints
+# without re-exploding phrases.parquet.
+cache:
   type: parquet
-  filename: embeds.parquet
-  directory: _data/corpus
+  filename: _embed_cache.parquet
+  directory: _data/02_embed
   index: unit_id
   strict_columns: false
   columns:
     - extraction_phrases
     - embed_notes
 
-pack:
+output:
   type: parquet
-  filename: records.parquet
+  filename: phrases.parquet
   directory: _data/corpus
-  index: Name
+  index: phrase_id
+  strict_columns: false
   explode:
     field: extraction_phrases
     index: phrase_id
+    drop_incomplete: true
     inherit:
       - unit_id
       - doc_id
+      - Name
       - filename
       - technology
       - technology_data_split
       - year
-  pack:
-    drop_incomplete: true
-    columns:
-      phrases: phrase
-      embeddings: embedding
-      doc_ids: doc_id
-      source_files: filename
-      technologies: technology
-      technologies_data_split: technology_data_split
-      years: year
-      kinds: kind
-      unit_ids: unit_id
-      phrase_ids: phrase_id
-    index_value: corpus
+  columns:
+    - phrase_id
+    - phrase
+    - kind
+    - embedding
+    - chunk_id
+    - quote
+    - quote_support
+    - verified
+    - unit_id
+    - doc_id
+    - Name
+    - filename
+    - technology
+    - technology_data_split
+    - year
 
 viewer:
   - liquid: |
       ## Access / Assess / Address
 
       Nested loop on each unit: Access the extract via `inherit` from
-      `02_extract`, Address the embedding, Access the pack.
+      `02_extract`, Address the embedding, Access the exploded phrase table.
 
       **Access.** Data: inherited from `02_extract` (`chunks.yml` +
-      `extracts.parquet`). Embed & pack writes `_data/corpus/embeds.parquet`
-      and `_data/corpus/records.parquet`.
+      `extracts.parquet`). **Save** writes the unit checkpoint
+      `_data/02_embed/_embed_cache.parquet` and explodes complete phrase
+      vectors to `_data/corpus/phrases.parquet`.
 
-      **Assess.** None here beyond packing completeness.
+      **Assess.** None here beyond vector completeness before explode.
 
       **Address.** Embedding model choice is an analysis knob for later
       clustering; default matches the write-up (`text-embedding-3-large`).
@@ -121,18 +128,18 @@ viewer:
 
       **Upstream** `inherited from 02_extract (chunks.yml + extracts.parquet){% if store_status.input.n_rows %} · {{ store_status.input.n_rows }} units{% endif %}`
 
-      **Output** `{% if store_status.output.exists %}{{ store_status.output.path }}{% else %}absent — Embed then Save writes embeds.parquet.{% endif %}`
+      **Cache** `{% if store_status.cache.exists %}{{ store_status.cache.path }} · {{ store_status.cache.size_human }}{% else %}absent — Embed checkpoints _embed_cache.parquet.{% endif %}`
 
-      **Pack** `{% if store_status.pack.exists %}{{ store_status.pack.path }} · {{ store_status.pack.size_human }}{% else %}absent — Embed then Save writes records.parquet.{% endif %}`
+      **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.size_human }} · {{ store_status.output.n_rows }} phrases{% else %}absent — Embed then Save writes phrases.parquet.{% endif %}`
 
       ## What this page is
 
       Each **row is one unit** inherited from `02_extract`. **Embed** writes
       vectors onto each unit's merged phrase list; **Save** writes
-      `embeds.parquet` (one row per unit, vectors included) and packs
-      `records.parquet` from it for `03_cluster`. **Embed all** skips units
-      already embedded; check **Refresh embed** or use **Refresh all** to
-      overwrite.
+      `_embed_cache.parquet` (one row per unit, vectors included) and explodes
+      `phrases.parquet` (one row per embedded phrase) for `03_cluster`.
+      **Embed all** skips units already embedded; check **Refresh embed** or
+      use **Refresh all** to overwrite.
       {% if store_status.llm_diskcache.exists %}
       **LLM diskcache** `{{ store_status.llm_diskcache.path }}` — {{ store_status.llm_diskcache.label }}
       {% endif %}
@@ -186,7 +193,7 @@ review:
             <p class="chrome-hint"><strong>Refresh all</strong> re-embeds
             every visible unit that has phrases, including ones already
             embedded. <strong>Reload embed</strong> discards unsaved
-            edits and re-reads the extract and packed stores.</p>
+            edits and re-reads the extract and cached stores.</p>
       - type: PopulateButton
         field: _refresh_embed
         args:
@@ -238,7 +245,7 @@ review:
       description: Embed notes
 ---
 
-# Embed phrases & pack corpus
+# Embed phrases & explode corpus
 
-Inherits `02_extract`, embeds concern and benefit phrases, writes
-`embeds.parquet` and packs `records.parquet` for `03_cluster`.
+Inherits `02_extract`, embeds concern and benefit phrases, checkpoints
+`_embed_cache.parquet`, and explodes `phrases.parquet` for `03_cluster`.

@@ -88,17 +88,17 @@ def plain(value: Any) -> Any:
 
 
 def load_records(sample: int, seed: int) -> pd.DataFrame:
-    row = pd.read_parquet(ROOT / "_data" / "corpus" / "records.parquet").iloc[0]
+    raw = pd.read_parquet(ROOT / "_data" / "corpus" / "phrases.parquet")
     frame = pd.DataFrame({
-        "phrase_id": row["phrase_ids"],
-        "phrase": row["phrases"],
-        "kind": [str(k).lower() for k in row["kinds"]],
-        "doc_id": row["doc_ids"],
-        "unit_id": row["unit_ids"],
-        "source_file": row["source_files"],
-        "technology": row["technologies"],
-        "year": row["years"],
-        "embedding": list(row["embeddings"]),
+        "phrase_id": raw["phrase_id"].tolist(),
+        "phrase": raw["phrase"].tolist(),
+        "kind": [str(k).lower() for k in raw["kind"]],
+        "doc_id": raw["doc_id"].tolist(),
+        "unit_id": raw["unit_id"].tolist(),
+        "source_file": raw["filename"].tolist() if "filename" in raw.columns else [""] * len(raw),
+        "technology": raw["technology"].tolist(),
+        "year": raw["year"].tolist(),
+        "embedding": list(raw["embedding"]),
     })
     if sample and sample < len(frame):
         frame = frame.sample(n=sample, random_state=seed).reset_index(drop=True)

@@ -18,15 +18,19 @@ description: >
 date: 2026-12-20
 seq: 30
 
+inherit:
+  directory: .
+  filename: 02_embed.md
+  along: output
+  ignore:
+    - viewer
+    - cache
+    - filters
+    - sort
+    - display
+
 display:
   layout: side_by_side
-
-constants:
-  type: yaml
-  directory: _data/corpus
-  filename: constants.yml
-  index: index
-  select: pub-dialogue-v1
 
 parameters:
   type: yaml
@@ -35,22 +39,23 @@ parameters:
   index: index
   select: pub-dialogue-v1
 
-input:
-  type: parquet
-  filename: records.parquet
-  directory: _data/corpus
-  index: Name
-  mapping: {}
-
 output:
   type: parquet
   filename: codebook.parquet
   directory: _data/corpus
   index: Name
+  select: corpus
   strict_columns: false
   columns:
     - cluster_ids
     - global_cluster_ids
+    - kinds
+    - phrase_ids
+    - unit_ids
+    - doc_ids
+    - technologies
+    - technologies_data_split
+    - years
     - concern_centroids
     - benefit_centroids
     - concern_exemplars
@@ -70,11 +75,12 @@ viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      Nested loop: Access the packed embeddings, Assess coverage of
+      Nested loop: Access the exploded phrase embeddings, Assess coverage of
       the codebook, Address the write-up's theme cells.
 
-      **Access.** Data: `_data/corpus/records.parquet` from `02_embed`.
-      **Save** writes `_data/corpus/codebook.parquet` for `04_grain` and `06_distance`.
+      **Access.** Data: `_data/corpus/phrases.parquet` inherited along output
+      from `02_embed`. **Save** writes singleton `_data/corpus/codebook.parquet`
+      (`select: corpus`) for `04_grain` through `11_corpus_sensitivity`.
 
       **Assess.** Cell mass and nearest-phrase exemplars characterise how
       concern and benefit embedding spaces are covered.
@@ -101,7 +107,7 @@ viewer:
 
       **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/03_cluster/parameters.yml{% endif %}`
 
-      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.size_human }}{% else %}absent — run 02_embed pack{% endif %}`
+      **Input** `{% if store_status.input.exists %}{{ store_status.input.path }} · {{ store_status.input.size_human }} · {{ store_status.input.n_rows }} phrases{% else %}absent — run 02_embed Save{% endif %}`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes codebook.parquet{% endif %}`
 
@@ -159,10 +165,11 @@ review:
         field:
           - vq_spec
         refresh: true
+        column_args:
+          embeddings: embedding
+          phrases: phrase
         row_args:
-          embeddings: embeddings
           cluster_ids: global_cluster_ids
-          phrases: phrases
           seed: seed
           vq_walk_speed: vq_walk_speed
           vq_walk_frames: vq_walk_frames
@@ -179,6 +186,13 @@ review:
         field:
           - cluster_ids
           - global_cluster_ids
+          - kinds
+          - phrase_ids
+          - unit_ids
+          - doc_ids
+          - technologies
+          - technologies_data_split
+          - years
           - concern_centroids
           - benefit_centroids
           - concern_exemplars
@@ -186,10 +200,17 @@ review:
           - concern_sizes
           - benefit_sizes
         refresh: true
+        column_args:
+          embeddings: embedding
+          phrases: phrase
+          kinds: kind
+          phrase_ids: phrase_id
+          unit_ids: unit_id
+          doc_ids: doc_id
+          technologies: technology
+          technologies_data_split: technology_data_split
+          years: year
         row_args:
-          embeddings: embeddings
-          phrases: phrases
-          kinds: kinds
           n_clusters: n_vq
           seed: seed
           n_init: kmeans_n_init
@@ -226,9 +247,10 @@ review:
           - vq_inertia
           - vq_n_phrases
         refresh: true
+        column_args:
+          embeddings: embedding
+          phrases: phrase
         row_args:
-          embeddings: embeddings
-          phrases: phrases
           n_vq: n_vq
           seed: seed
           kmeans_init: kmeans_init
@@ -249,10 +271,11 @@ review:
         field:
           - vq_spec
         refresh: true
+        column_args:
+          embeddings: embedding
+          phrases: phrase
         row_args:
-          embeddings: embeddings
           cluster_ids: global_cluster_ids
-          phrases: phrases
           seed: seed
           vq_walk_speed: vq_walk_speed
           vq_walk_frames: vq_walk_frames

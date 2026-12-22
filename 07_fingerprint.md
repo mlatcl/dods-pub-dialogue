@@ -48,8 +48,8 @@ viewer:
   - liquid: |
       ## Access / Assess / Address
 
-      **Access.** Phrase metadata (`records.parquet`), cluster assignments and
-      labels (`codebook.parquet`), and headline framing lenses with constrained
+      **Access.** Phrase metadata, cluster assignments, and labels
+      (`codebook.parquet`) plus headline framing lenses with constrained
       PPCA soft weights (`lenses.yml`). **Save** writes
       `_data/corpus/ai_fingerprint.yml`.
 
@@ -66,7 +66,7 @@ viewer:
 
       **Parameters** `{% if store_status.parameters.exists %}{{ store_status.parameters.path }}{% else %}absent — _data/07_fingerprint/parameters.yml{% endif %}`
 
-      **Upstream** `inherited from 06_distance (records.parquet + codebook.parquet + lenses.yml + shared_structure.yml + document_distance.yml)`
+      **Upstream** `inherited from 06_distance (codebook.parquet + lenses.yml + shared_structure.yml + document_distance.yml)`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/ai_fingerprint.yml{% endif %}`
 

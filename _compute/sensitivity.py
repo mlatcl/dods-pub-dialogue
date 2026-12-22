@@ -38,11 +38,11 @@ def build_doc_labels(
     """Build ``labels[field][doc_id]`` from declared DOA columns (no file I/O).
 
     By default ``11_corpus_sensitivity`` passes per-record ``technologies`` and
-    ``technologies_data_split`` inherited through ``records.parquet`` (seeded
+    ``technologies_data_split`` inherited through ``codebook.parquet`` (seeded
     from ``00_fetch``'s ``corpus_metadata.yml``). Callers may also pass
     explicit ``meta_names``, ``meta_technologies``, and
     ``meta_technologies_data_split`` vectors when overriding report labels
-    in-memory without re-packing ``records.parquet``.
+    in-memory without re-fitting ``codebook.parquet``.
     """
     unique_docs = sorted({str(d) for d in doc_ids})
     fields = [f for f in (primary_field, split_field) if f]
@@ -172,7 +172,7 @@ def run_corpus_sensitivity(
     if is_missing_scalar(doc_ids) or is_missing_scalar(kinds) or len(doc_ids) == 0:
         raise ValueError(
             "run_corpus_sensitivity requires doc_ids and kinds from "
-            "_data/corpus/records.parquet (run 02_embed first)."
+            "_data/corpus/codebook.parquet (run Fit k-means by kind and Save on 03_cluster first)."
         )
     if (
         is_missing_scalar(cluster_ids)
