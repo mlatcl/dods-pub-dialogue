@@ -64,6 +64,7 @@ cache:
     - segment_path
     - segment_reader
     - chunk_notes
+    - refresh_segment
 
 output:
   type: yaml
