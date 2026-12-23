@@ -62,6 +62,7 @@ cache:
   columns:
     - extraction_phrases
     - embed_notes
+    - refresh_embed
 
 output:
   type: parquet

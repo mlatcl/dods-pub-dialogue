@@ -9,6 +9,7 @@ permalink: /02_extract/
 # ------
 #   inherit       01_chunk.md along output (chunks.yml + constants)
 #   parameters    _data/02_extract/parameters.yml
+#   cache         _data/02_extract/_extract_cache.parquet (Refresh checkboxes)
 #   output        _data/corpus/extracts.parquet   (inherited by 02_embed)
 #
 # Write-up: two LLM passes (gpt-4o-mini, temp 0); 3–10 word phrases;
@@ -50,6 +51,17 @@ parameters:
   filename: parameters.yml
   index: index
   select: pub-dialogue-v1
+
+# Page-local flags kept out of extracts.parquet, which 02_embed inherits.
+cache:
+  type: parquet
+  filename: _extract_cache.parquet
+  directory: _data/02_extract
+  index: unit_id
+  strict_columns: false
+  columns:
+    - refresh_concern
+    - refresh_benefit
 
 output:
   type: parquet
