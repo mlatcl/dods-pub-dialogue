@@ -50,3 +50,7 @@ _data/corpus/*
 
 # Originals set aside when a corpus file was replaced by the fuller document
 files/replaced/
+
+# Local manuscript draft (referenced by CIPs, not tracked in git)
+2026-12-17_dialogue-analyser-write-up.docx
+

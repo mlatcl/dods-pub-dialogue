@@ -1,0 +1,40 @@
+---
+id: "2026-12-23_cip0002-refresh-primary-run"
+title: "Refresh primary run with filtered extracts and split embed fields"
+status: "Ready"
+priority: "High"
+created: "2026-12-23"
+last_updated: "2026-12-23"
+owner: "Neil Lawrence"
+github_issue: ""
+dependencies:
+  - "2026-12-23_cip0002-embed-field-split"
+  - "2026-12-23_cip0002-fingerprint-lens-arms"
+  - "2026-12-23_cip0002-pipeline-axes-metadata"
+  - "2026-12-23_cip0002-strict-extract-args"
+related_cips: ["0002"]
+tags: ["cip0002", "extraction", "embedding", "primary-run"]
+---
+
+# Task: Refresh primary run with filtered extracts and split embed fields
+
+## Description
+
+Downstream primary artefacts were computed before the technology-term filter and character cap were applied consistently. Re-parse stored extraction replies, re-extract cleared long units, and rerun stages `02_embed` through `08_temporal` so the primary baseline is clean before locking CIP-0003's headline findings.
+
+## Acceptance Criteria
+
+- [ ] Stored replies in `_data/corpus/extracts.parquet` are re-parsed with the current technology filter, and cleared over-length units are re-extracted.
+- [ ] `02_embed` migrates unchanged phrase vectors and embeds only new or changed phrases into `phrases.parquet`.
+- [ ] Downstream primary stages (`03_cluster` through `08_temporal`) are rerun on the refreshed phrases.
+- [ ] Updated chunk and phrase counts, plus primary headline statistics (including privacy lens gap, permutation p-value, and PERMANOVA statistics), are recorded in `METHODS_MAP.md` ready for CIP-0003 review.
+
+## Related
+
+- CIP: 0002 (`cip/cip0002.md`)
+- CIP: 0003 (`cip/cip0003.md`)
+
+## Progress Updates
+
+### 2026-12-23
+Task created from accepted CIP-0002 with Ready status.
