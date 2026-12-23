@@ -198,6 +198,8 @@ review:
         args:
           description: Refresh all concerns
           skip_filled: false
+          batch: 50
+          concurrency: 8
           target: concern_payload
           compute: &concern_compute
             function: llm_extract_phrases
@@ -227,6 +229,8 @@ review:
         args:
           description: Refresh all benefits
           skip_filled: false
+          batch: 50
+          concurrency: 8
           target: benefit_payload
           compute: &benefit_compute
             function: llm_extract_phrases
@@ -264,6 +268,8 @@ review:
       once: true
       refresh_if: refresh_concern
       once_blocked: Already extracted. Check Refresh concern to run again.
+      batch: 50
+      concurrency: 8
       target: concern_payload
       compute: *concern_compute
 
@@ -280,6 +286,8 @@ review:
       once: true
       refresh_if: refresh_benefit
       once_blocked: Already extracted. Check Refresh benefit to run again.
+      batch: 50
+      concurrency: 8
       target: benefit_payload
       compute: *benefit_compute
 
