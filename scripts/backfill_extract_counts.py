@@ -5,7 +5,9 @@ before they existed. Counts come from the stored phrase lists; units with no
 payload are left as missing. Stop the referia server first, otherwise its next
 Save writes the in-memory frame back without the new columns.
 
-    PYTHONPATH=. .venv/bin/python scripts/backfill_extract_counts.py [path]
+    python scripts/backfill_extract_counts.py [path]
+
+Run from the study root (the default path is relative to it).
 """
 
 from __future__ import annotations
@@ -15,7 +17,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from _compute.extract import phrase_count
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from _compute.extract import phrase_count  # noqa: E402
 
 DEFAULT = Path("_data/corpus/extracts.parquet")
 
