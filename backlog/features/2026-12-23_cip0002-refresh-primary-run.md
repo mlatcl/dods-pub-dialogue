@@ -1,7 +1,7 @@
 ---
 id: "2026-12-23_cip0002-refresh-primary-run"
 title: "Refresh primary run with filtered extracts and split embed fields"
-status: "Ready"
+status: "In Progress"
 priority: "High"
 created: "2026-12-23"
 last_updated: "2026-12-23"
@@ -38,3 +38,6 @@ Downstream primary artefacts were computed before the technology-term filter and
 
 ### 2026-12-23
 Task created from accepted CIP-0002 with Ready status.
+
+### 2026-12-23 (Offline migration applied)
+Ran `scripts/reparse_extracts.py --clear-long --write` (concerns: 25,173 to 24,810 phrases; benefits: 15,050 to 14,935 phrases; cleared three units over 4,000 characters: `2016_IpsosMORI_datascienceingovernment.pdf::c0006`, `2017_IpsosMORIRoyalSociety_DigitalNativesML.pdf::c0003`, `2017_IpsosMORIRoyalSociety_PublicViewsML.pdf::c0004`) and `scripts/migrate_embed_cache.py --write` (32,138 vectors reused onto `embedded_phrases`; 2,360 units / 7,607 phrases marked `refresh_embed = True`). Paid API stages (`02_extract` through `08_temporal`) remain queued.
