@@ -224,6 +224,12 @@ review:
           description: Maximum words per phrase
           min: 1
           max: 40
+      - type: BoundedIntText
+        field: max_items
+        args:
+          description: Maximum phrases kept per pass
+          min: 1
+          max: 50
       - type: Markdown
         args:
           liquid: >
@@ -317,8 +323,6 @@ review:
           chunk_id: unit_id
           doc_id: doc_id
           filename: filename
-          technology: technology
-          year: year
           prompt_variant: prompt_variant
           prompt_A_current: concern_prompt_A_current
           prompt_B_broader: concern_prompt_B_broader
@@ -327,6 +331,7 @@ review:
           temperature: extract_temperature
           min_words: extract_min_words
           max_words: extract_max_words
+          max_items: max_items
           sentinel_concern: extract_sentinel_concern
           tech_words: tech_words
           char_cap: extraction_text_char_cap
@@ -363,8 +368,6 @@ review:
           chunk_id: unit_id
           doc_id: doc_id
           filename: filename
-          technology: technology
-          year: year
           prompt_variant: prompt_variant
           prompt_A_current: benefit_prompt_A_current
           prompt_B_broader: benefit_prompt_B_broader
@@ -373,6 +376,7 @@ review:
           temperature: extract_temperature
           min_words: extract_min_words
           max_words: extract_max_words
+          max_items: max_items
           sentinel_benefit: extract_sentinel_benefit
           tech_words: tech_words
           char_cap: extraction_text_char_cap

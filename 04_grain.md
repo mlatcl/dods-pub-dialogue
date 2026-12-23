@@ -63,6 +63,7 @@ output:
     - concern_soft_weights
     - benefit_soft_weights
     - soft_weight_arms
+    - lens_arm_names
     - concern_lens_table
     - benefit_lens_table
     - concern_sigma2_table
@@ -261,6 +262,7 @@ review:
             - concern_soft_weights
             - benefit_soft_weights
             - soft_weight_arms
+            - lens_arm_names
           refresh: true
           row_args:
             concern_centroids: concern_centroids

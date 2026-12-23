@@ -52,12 +52,12 @@ nodes:
     parameters:
       - key: n_lens_runs
         cost_class: llm
-        multiverse_eligible: true
-        paper_axis: lens_runs
+        multiverse_eligible: false
+        label: Number of free LLM lens runs generated
       - key: sigma2_rules
         cost_class: aggregate
-        multiverse_eligible: true
-        paper_axis: sigma2
+        multiverse_eligible: false
+        label: PPCA softness rules precomputed into soft_weight_arms
 
   - id: 05_shared
     permalink: /05_shared/
@@ -65,9 +65,10 @@ nodes:
     parameters_path: _data/05_shared/parameters.yml
     parameters:
       - key: crosscut_tech_fraction
-        cost_class: display
+        cost_class: aggregate
         multiverse_eligible: true
         paper_axis: crosscut_threshold
+        label: Cross-cutting technology fraction
 
   - id: 06_distance
     permalink: /06_distance/
@@ -79,10 +80,21 @@ nodes:
     title: AI fingerprint
     parameters_path: _data/07_fingerprint/parameters.yml
     parameters:
+      - key: lens_run
+        cost_class: aggregate
+        multiverse_eligible: true
+        paper_axis: lens_runs
+        label: Framing-lens run
+      - key: sigma2_rule
+        cost_class: aggregate
+        multiverse_eligible: true
+        paper_axis: sigma2
+        label: PPCA softness rule
       - key: baselines
-        cost_class: display
+        cost_class: aggregate
         multiverse_eligible: true
         paper_axis: baseline
+        label: Fingerprint baseline weighting
 
   - id: 08_temporal
     permalink: /08_temporal/

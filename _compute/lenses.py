@@ -214,6 +214,7 @@ def llm_group_lenses(
             "concern_soft_weights": "array",
             "benefit_soft_weights": "array",
             "soft_weight_arms": "mapping",
+            "lens_arm_names": "mapping",
         },
         effect="pure",
     ),
@@ -266,13 +267,20 @@ def ppca_lens_soft_weights(
         "concern": (as_matrix(concern_centroids), list(concern_lens_runs), concern_lens_headline),
         "benefit": (as_matrix(benefit_centroids), list(benefit_lens_runs), benefit_lens_headline),
     }
-    out: Dict[str, Any] = {"sigma2_curve": {}, "sigma2_selected": {}, "soft_weight_arms": {}}
+    out: Dict[str, Any] = {
+        "sigma2_curve": {},
+        "sigma2_selected": {},
+        "soft_weight_arms": {},
+        "lens_arm_names": {},
+    }
     for kind, (centroids, runs, headline) in inputs.items():
         curve = sigma2_stability_curve(centroids, runs, grid)
         n_lenses = float(np.mean([len(m) for m in runs]))
         selected = {rule: select_sigma2(curve, rule, n_lenses, band) for rule in rules}
         arms = {}
+        arm_names = {}
         for r, mapping in enumerate([headline] + runs):
+            arm_names[f"run{r}"] = list(mapping.keys())
             bases = lens_bases(centroids, mapping)
             for rule, s2 in selected.items():
                 arms[f"run{r}/{rule}"] = soft_weights(centroids, bases, s2).tolist()
@@ -280,6 +288,7 @@ def ppca_lens_soft_weights(
         out["sigma2_curve"][kind] = curve
         out["sigma2_selected"][kind] = selected
         out["soft_weight_arms"][kind] = arms
+        out["lens_arm_names"][kind] = arm_names
         out[f"{kind}_lens_names"] = list(headline)
         out[f"{kind}_soft_weights"] = soft_weights(
             centroids, lens_bases(centroids, headline), constrained

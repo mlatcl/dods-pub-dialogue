@@ -121,6 +121,7 @@ def reparse(
                 filename=unit.get("filename"),
                 min_words=int(params["extract_min_words"]),
                 max_words=int(params["extract_max_words"]),
+                max_items=int(params.get("max_items", 8)),
                 tech_words=params["tech_words"],
                 char_cap=cap,
                 complete=lambda *_a, _reply=reply, **_k: _reply,
@@ -190,8 +191,9 @@ def main(argv=None) -> int:
     embed_cache = args.root / "_data" / "02_embed" / "_embed_cache.parquet"
     if embed_cache.exists():
         print(
-            f"\n02_embed still holds the old phrases in {embed_cache}.\n"
-            "Move that file aside before opening 02_embed, then run Embed all and Save."
+            f"\n02_embed cache {embed_cache} exists.\n"
+            "Run python scripts/migrate_embed_cache.py --write to preserve unchanged vectors, "
+            "then open 02_embed, run Embed all, and Save."
         )
     return 0
 

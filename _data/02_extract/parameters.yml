@@ -3,6 +3,7 @@
   extract_temperature: 0
   extract_min_words: 3
   extract_max_words: 10
+  max_items: 8
   extraction_text_char_cap: 8000
   prompt_variant: A_current
   tech_words:

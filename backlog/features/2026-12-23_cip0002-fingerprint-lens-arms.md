@@ -1,7 +1,7 @@
 ---
 id: "2026-12-23_cip0002-fingerprint-lens-arms"
 title: "Add lens_run and sigma2_rule arm selection to 07_fingerprint"
-status: "Ready"
+status: "Completed"
 priority: "High"
 created: "2026-12-23"
 last_updated: "2026-12-23"
@@ -20,10 +20,10 @@ tags: ["cip0002", "lenses", "fingerprint", "multiverse"]
 
 ## Acceptance Criteria
 
-- [ ] `07_fingerprint` exposes `lens_run` (default `0`) and `sigma2_rule` (default `constrained`).
-- [ ] Pure selection helper returns the weight matrix from `soft_weight_arms[kind]["run{r}/{rule}"]` and the corresponding lens names (`concern_lens_headline` / `benefit_lens_headline` for run 0; `*_lens_runs[r - 1]` for runs 1–5), preserving explicit lens column order.
-- [ ] Default parameters (`lens_run: 0`, `sigma2_rule: constrained`) reproduce current fingerprint outputs identically.
-- [ ] Tests verify all 20 `(lens_run, sigma2_rule)` arms produce finite outputs with aligned lens names.
+- [x] `07_fingerprint` exposes `lens_run` (default `0`) and `sigma2_rule` (default `constrained`).
+- [x] Pure selection helper returns the weight matrix from `soft_weight_arms[kind]["run{r}/{rule}"]` and the corresponding lens names (`concern_lens_headline` / `benefit_lens_headline` for run 0; `*_lens_runs[r - 1]` for runs 1–5), preserving explicit lens column order.
+- [x] Default parameters (`lens_run: 0`, `sigma2_rule: constrained`) reproduce current fingerprint outputs identically.
+- [x] Tests verify all 20 `(lens_run, sigma2_rule)` arms produce finite outputs with aligned lens names.
 
 ## Related
 
@@ -33,3 +33,6 @@ tags: ["cip0002", "lenses", "fingerprint", "multiverse"]
 
 ### 2026-12-23
 Task created from accepted CIP-0002 with Ready status.
+
+### 2026-12-23 (Completed)
+Added `select_lens_arm` to `analysis/fingerprint.py`, persisted `lens_arm_names` from `ppca_lens_soft_weights` in `_compute/lenses.py` and `04_grain.md`, wired `lens_run` and `sigma2_rule` into `_data/07_fingerprint/parameters.yml`, `07_fingerprint.md`, and `compute_ai_fingerprint`, and verified all 24 arms (`run0..run5` across four `sigma2` rules) against both synthetic fixtures and `_data/corpus/lenses.yml`.

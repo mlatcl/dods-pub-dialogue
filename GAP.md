@@ -22,14 +22,21 @@ working referia/lynguine/vongole environment and private PDF store.
 
 ## Compute names declared on stages
 
-Stage YAML calls functions such as `document_segment` (lynguine),
-`llm_extract_phrases`, `embed_and_pack_phrases`, `fit_kmeans_and_label`,
-`group_lenses_and_soft_weights`, `compute_shared_structure`,
-`compute_document_emd`, `compute_ai_fingerprint`,
-`compute_temporal_dynamics`, `run_prompt_sensitivity`, `run_multiverse`,
-`run_corpus_sensitivity`. Pure estimators used by those flows live under
-`analysis/`. Restricted YAML admission must follow the referia/vongole
-policy before Populate buttons succeed in a live server.
+Stage YAML calls functions declared in `_compute/` and `vongole`:
+`document_segment` (lynguine) on `01_chunk`, `llm_extract_variant` on
+`02_extract` (wrapping `vongole.llm_extract_phrases` with prompt-variant
+routing, explicit `max_items`, and the `C_no_decon` technology-term filter
+exemption), `merge_phrase_lists`, `check_embed_out_of_date`, and
+`llm_embed_extraction_phrases` on `02_embed` (separating incoming
+`extraction_phrases` from cached `embedded_phrases`), `kmeans_by_kind` and
+`llm_label_clusters` on `03_cluster`, `llm_group_lenses` and
+`ppca_lens_soft_weights` on `04_grain` (generating all lens runs and PPCA
+softness arms into `soft_weight_arms`), `compute_shared_structure` on
+`05_shared`, `compute_document_emd` on `06_distance`,
+`compute_ai_fingerprint` on `07_fingerprint` (selecting `lens_run`,
+`sigma2_rule`, and `baselines`), and `compute_temporal_dynamics` on
+`08_temporal`. Robustness pages (`09_prompt_sensitivity`, `10_multiverse`,
+`11_corpus_sensitivity`) use pure estimators in `analysis/`.
 
 ## Do not overwrite published numbers
 
