@@ -45,6 +45,24 @@ display:
   detail_max_items: 40
   detail_text_chars: 200
 
+# has_* are written by the extract compute; units not yet extracted match
+# neither True nor False.
+filters:
+  - field: has_concerns
+    type: boolean
+    label: Has concerns
+  - field: has_benefits
+    type: boolean
+    label: Has benefits
+  - field: technology
+    label: Technology
+    values: [AI, Carbon capture, Drones, GM, Gene editing, Genetic technology,
+             Geoengineering, Nanotechnology, Neuraltech, Nuclear, Quantum]
+  - field: year
+    label: Year
+    values: [2004, 2006, 2007, 2008, 2009, 2010, 2015, 2016, 2017, 2018,
+             2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
+
 parameters:
   type: yaml
   directory: _data/02_extract
@@ -75,11 +93,19 @@ output:
     - concern_phrases
     - benefit_payload
     - benefit_phrases
+    - n_concerns
+    - has_concerns
+    - n_benefits
+    - has_benefits
   columns:
     - concern_payload
     - concern_phrases
     - benefit_payload
     - benefit_phrases
+    - n_concerns
+    - has_concerns
+    - n_benefits
+    - has_benefits
     - extract_notes
   omit_nested_keys:
     concern_phrases:
@@ -130,9 +156,9 @@ viewer:
       **Extract concerns** / **Extract benefits** grey once that unit
       has a payload; check **Refresh concern** / **Refresh benefit** to
       run a filled unit again. Top chrome **Extract concerns all** /
-      **Extract benefits all** skip filled units. **Refresh all
-      concerns** / **Refresh all benefits** overwrite every visible
-      unit. Expand **Concerns** / **Benefits** to read phrases.
+      **Extract benefits all** skip filled units unless their Refresh
+      box is checked; tick Refresh boxes in bulk from the listing to
+      re-run many units. Expand **Concerns** / **Benefits** to read phrases.
       **Save** writes `_data/corpus/extracts.parquet`.
 
       LLM client diskcache is API-cost only, not this store.
@@ -153,9 +179,10 @@ review:
       - type: HTML
         args:
           value: >
-            <p class="chrome-hint">Model, prompt variant, and char cap
-            apply to every chunk. Concerns and benefits are separate
-            passes (write-up). This page does not embed.</p>
+            <p class="chrome-hint">These apply to every unit and are
+            saved to <code>_data/02_extract/parameters.yml</code>.
+            Concerns and benefits are separate passes (write-up). Runs
+            send 50 units per batch, 8 calls at a time.</p>
       - type: Dropdown
         field: extract_model
         args:
@@ -164,10 +191,17 @@ review:
             - gpt-4o-mini
             - gpt-4o
             - gpt-4.1-mini
+      - type: BoundedFloatText
+        field: extract_temperature
+        args:
+          description: Temperature
+          min: 0
+          max: 2
+          step: 0.1
       - type: Dropdown
         field: prompt_variant
         args:
-          description: Prompt variant
+          description: Prompt variant (selects the prompts sent; edit them under Prompts)
           options:
             - A_current
             - B_broader
@@ -175,9 +209,38 @@ review:
       - type: BoundedIntText
         field: extraction_text_char_cap
         args:
-          description: Truncate chunk text at (chars)
+          description: Truncate unit text at (chars)
           min: 500
           max: 16000
+      - type: BoundedIntText
+        field: extract_min_words
+        args:
+          description: Minimum words per phrase
+          min: 1
+          max: 20
+      - type: BoundedIntText
+        field: extract_max_words
+        args:
+          description: Maximum words per phrase
+          min: 1
+          max: 40
+      - type: Markdown
+        args:
+          liquid: >
+            **Tech-term filter** (phrases containing any of these as a
+            whole word are dropped; edit in `parameters.yml`):
+            {{ tech_words | join: ", " }}
+
+  - type: Section
+    title: Prompts
+    args:
+      open: false
+    entries:
+      - type: Markdown
+        args:
+          liquid: >
+            Active variant: **{{ prompt_variant }}**. Each variant has a
+            concern and a benefit prompt; only the active pair is sent.
       - type: Textarea
         field: concern_prompt_A_current
         args:
@@ -188,6 +251,26 @@ review:
         args:
           description: Benefit prompt (A_current)
           rows: 8
+      - type: Textarea
+        field: concern_prompt_B_broader
+        args:
+          description: Concern prompt (B_broader)
+          rows: 8
+      - type: Textarea
+        field: benefit_prompt_B_broader
+        args:
+          description: Benefit prompt (B_broader)
+          rows: 8
+      - type: Textarea
+        field: concern_prompt_C_no_decon
+        args:
+          description: Concern prompt (C_no_decon)
+          rows: 8
+      - type: Textarea
+        field: benefit_prompt_C_no_decon
+        args:
+          description: Benefit prompt (C_no_decon)
+          rows: 8
 
   - type: Section
     title: Extract store
@@ -197,78 +280,14 @@ review:
       - type: HTML
         args:
           value: >
-            <p class="chrome-hint"><strong>Refresh all concerns /
-            benefits</strong> re-extract every visible unit, including
-            ones already filled. Per-row <strong>Extract concerns</strong>
-            / <strong>Extract benefits</strong> and the listing
-            <strong>… all</strong> chrome skip filled units unless you
-            check the matching Refresh box. <strong>Reload extract</strong>
-            discards unsaved edits and re-reads
+            <p class="chrome-hint">Per-row <strong>Extract
+            concerns</strong> / <strong>Extract benefits</strong> and the
+            listing <strong>… all</strong> buttons skip filled units unless
+            the matching Refresh box is checked. To re-run many units,
+            tick the column's Refresh boxes in the listing (bulk set),
+            then use <strong>… all</strong>. <strong>Reload
+            extract</strong> discards unsaved edits and re-reads
             <code>_data/corpus/extracts.parquet</code>.</p>
-      - type: PopulateButton
-        field: _refresh_concern
-        args:
-          description: Refresh all concerns
-          skip_filled: false
-          batch: 50
-          concurrency: 8
-          target: concern_payload
-          compute: &concern_compute
-            function: llm_extract_phrases
-            field:
-              - concern_payload
-              - concern_phrases
-            refresh: true
-            row_args:
-              text: text
-              chunk_id: unit_id
-              doc_id: doc_id
-              filename: filename
-              technology: technology
-              year: year
-              prompt_template: concern_prompt_A_current
-              model: extract_model
-              min_words: extract_min_words
-              max_words: extract_max_words
-              sentinel_concern: extract_sentinel_concern
-              tech_words: tech_words
-              char_cap: extraction_text_char_cap
-            args:
-              temperature: 0
-              kinds:
-                - concern
-      - type: PopulateButton
-        field: _refresh_benefit
-        args:
-          description: Refresh all benefits
-          skip_filled: false
-          batch: 50
-          concurrency: 8
-          target: benefit_payload
-          compute: &benefit_compute
-            function: llm_extract_phrases
-            field:
-              - benefit_payload
-              - benefit_phrases
-            refresh: true
-            row_args:
-              text: text
-              chunk_id: unit_id
-              doc_id: doc_id
-              filename: filename
-              technology: technology
-              year: year
-              prompt_template: benefit_prompt_A_current
-              model: extract_model
-              min_words: extract_min_words
-              max_words: extract_max_words
-              sentinel_benefit: extract_sentinel_benefit
-              tech_words: tech_words
-              char_cap: extraction_text_char_cap
-            args:
-              temperature: 0
-              kinds:
-                - benefit
       - type: ReloadButton
         field: _reload
         args:
@@ -285,7 +304,35 @@ review:
       batch: 50
       concurrency: 8
       target: concern_payload
-      compute: *concern_compute
+      compute: &concern_compute
+        function: llm_extract_variant
+        field:
+          - concern_payload
+          - concern_phrases
+          - n_concerns
+          - has_concerns
+        refresh: true
+        row_args:
+          text: text
+          chunk_id: unit_id
+          doc_id: doc_id
+          filename: filename
+          technology: technology
+          year: year
+          prompt_variant: prompt_variant
+          prompt_A_current: concern_prompt_A_current
+          prompt_B_broader: concern_prompt_B_broader
+          prompt_C_no_decon: concern_prompt_C_no_decon
+          model: extract_model
+          temperature: extract_temperature
+          min_words: extract_min_words
+          max_words: extract_max_words
+          sentinel_concern: extract_sentinel_concern
+          tech_words: tech_words
+          char_cap: extraction_text_char_cap
+        args:
+          kinds:
+            - concern
 
   - type: Checkbox
     field: refresh_concern
@@ -303,7 +350,35 @@ review:
       batch: 50
       concurrency: 8
       target: benefit_payload
-      compute: *benefit_compute
+      compute: &benefit_compute
+        function: llm_extract_variant
+        field:
+          - benefit_payload
+          - benefit_phrases
+          - n_benefits
+          - has_benefits
+        refresh: true
+        row_args:
+          text: text
+          chunk_id: unit_id
+          doc_id: doc_id
+          filename: filename
+          technology: technology
+          year: year
+          prompt_variant: prompt_variant
+          prompt_A_current: benefit_prompt_A_current
+          prompt_B_broader: benefit_prompt_B_broader
+          prompt_C_no_decon: benefit_prompt_C_no_decon
+          model: extract_model
+          temperature: extract_temperature
+          min_words: extract_min_words
+          max_words: extract_max_words
+          sentinel_benefit: extract_sentinel_benefit
+          tech_words: tech_words
+          char_cap: extraction_text_char_cap
+        args:
+          kinds:
+            - benefit
 
   - type: Checkbox
     field: refresh_benefit
