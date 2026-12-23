@@ -39,10 +39,11 @@ DEFAULT_TECH_WORDS: List[str] = [
 
 
 def _word_boundary_pattern(term: str) -> re.Pattern[str]:
-    # Allow spaces/hyphens inside multi-word terms.
+    # Allow spaces/hyphens inside multi-word terms and a plural "s"/"es";
+    # matches vongole.functions.phrases.phrase_has_term.
     parts = re.split(r"[\s-]+", term.strip())
     inner = r"[\s-]+".join(re.escape(p) for p in parts if p)
-    return re.compile(rf"(?<!\w){inner}(?!\w)", re.IGNORECASE)
+    return re.compile(rf"(?<!\w){inner}(?:e?s)?(?!\w)", re.IGNORECASE)
 
 
 def filter_tech_phrases(

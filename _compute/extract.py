@@ -11,6 +11,9 @@ from typing import Any, Dict, List, Tuple
 from _compute._candidate import Spec, candidate, clean_str
 
 PROMPT_VARIANTS = ("A_current", "B_broader", "C_no_decon")
+# C asks the model to keep technology names, so the tech-term filter must not
+# strip them afterwards.
+KEEPS_TECH_TERMS = frozenset({"C_no_decon"})
 
 
 def select_variant_prompt(prompt_variant: str, prompts: Dict[str, Any]) -> str:
@@ -84,6 +87,8 @@ def llm_extract_variant(
             "C_no_decon": prompt_C_no_decon,
         },
     )
+    if clean_str(prompt_variant, "A_current") in KEEPS_TECH_TERMS:
+        kwargs.pop("tech_words", None)
     payload, phrases = llm_extract_phrases(text, prompt_template=prompt, **kwargs)
     n = phrase_count(phrases)
     return payload, phrases, n, n > 0
