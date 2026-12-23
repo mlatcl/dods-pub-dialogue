@@ -144,8 +144,10 @@ viewer:
 
       Each **row is one corpus source** inherited from `00_fetch` (71 reports).
       **Segment** splits a source (`segment_path`, `segment_reader`) into
-      paragraph units; **Segment all** runs the filtered set. Expand **Units**
-      to read chunk text. **Save** writes the cache and exploded
+      paragraph units and greys once that source has units; check **Refresh
+      segment** to run it again. **Segment all** skips sources already
+      segmented; **Refresh all** re-segments every visible source. Expand
+      **Units** to read chunk text. **Save** writes the cache and exploded
       `_data/corpus/chunks.yml`.
 
 review:
@@ -173,9 +175,37 @@ review:
         args:
           value: >
             <p class="chrome-hint"><strong>Segment all</strong> runs every
-            visible row that has no units yet. Expand <strong>Units</strong>
-            on a row to inspect chunks. <strong>Save</strong> writes the
-            cache and explodes <code>chunks.yml</code>.</p>
+            visible row that has no units yet. <strong>Refresh all</strong>
+            re-segments every visible row, including ones already segmented.
+            Per-row <strong>Segment</strong> greys once a row has units; check
+            <strong>Refresh segment</strong> to run it again. Expand
+            <strong>Units</strong> on a row to inspect chunks.
+            <strong>Save</strong> writes the cache and explodes
+            <code>chunks.yml</code>.</p>
+      - type: PopulateButton
+        field: _refresh_segment
+        args:
+          description: Refresh all
+          skip_filled: false
+          target: units
+          compute: &segment_compute
+            function: document_segment
+            field: units
+            refresh: true
+            row_args:
+              path: segment_path
+              reader: segment_reader
+              strategy: chunk_strategy
+              aspect: chunk_aspect
+              root: root
+              min_chunk_words: min_chunk_words
+              min_chunk_chars: min_chunk_chars
+              max_chunk_words: max_chunk_words
+              on_sparse_text: on_sparse_text
+              sentence_fallback_target_words: sentence_fallback_target_words
+              sentence_fallback_min_paragraphs: sentence_fallback_min_paragraphs
+              min_text_coverage: min_text_coverage
+              filter_chrome: filter_chrome
       - type: ReloadButton
         field: _reload
         args:
@@ -185,25 +215,16 @@ review:
     field: _segment
     args:
       description: Segment
+      once: true
+      refresh_if: refresh_segment
+      once_blocked: Already segmented. Check Refresh segment to run again.
       target: units
-      compute:
-        function: document_segment
-        field: units
-        refresh: true
-        row_args:
-          path: segment_path
-          reader: segment_reader
-          strategy: chunk_strategy
-          aspect: chunk_aspect
-          root: root
-          min_chunk_words: min_chunk_words
-          min_chunk_chars: min_chunk_chars
-          max_chunk_words: max_chunk_words
-          on_sparse_text: on_sparse_text
-          sentence_fallback_target_words: sentence_fallback_target_words
-          sentence_fallback_min_paragraphs: sentence_fallback_min_paragraphs
-          min_text_coverage: min_text_coverage
-          filter_chrome: filter_chrome
+      compute: *segment_compute
+
+  - type: Checkbox
+    field: refresh_segment
+    args:
+      description: Refresh segment
 
   - type: Dropdown
     field: chunk_strategy
