@@ -222,6 +222,7 @@ review:
               tech_words: tech_words
               char_cap: extraction_text_char_cap
             args:
+              temperature: 0
               kinds:
                 - concern
       - type: PopulateButton
@@ -253,6 +254,7 @@ review:
               tech_words: tech_words
               char_cap: extraction_text_char_cap
             args:
+              temperature: 0
               kinds:
                 - benefit
       - type: ReloadButton
