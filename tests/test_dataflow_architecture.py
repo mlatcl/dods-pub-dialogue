@@ -391,15 +391,21 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
                 rev.set_index(uid)
                 merged = list(cdf.get_value_column("extraction_phrases") or [])
                 assert len(merged) == 2, f"merge_phrase_lists did not populate {uid}"
+                assert bool(cdf.get_value_column("refresh_embed")) is True
                 with_vecs = []
                 for item in merged:
                     d = dict(item)
                     d["embedding"] = vecs[vi % len(vecs)]
                     vi += 1
                     with_vecs.append(d)
-                cdf.set_value_column(with_vecs, "extraction_phrases")
+                cdf.set_value_column(with_vecs, "embedded_phrases")
+                cdf.set_value_column(False, "refresh_embed")
             rev.save_flows()
-            assert (ws / "_data" / "02_embed" / "_embed_cache.parquet").exists()
+            cache_path = ws / "_data" / "02_embed" / "_embed_cache.parquet"
+            assert cache_path.exists()
+            cache_df = pd.read_parquet(cache_path)
+            assert "embedded_phrases" in cache_df.columns
+            assert "extraction_phrases" not in cache_df.columns
             assert (ws / "_data" / "corpus" / "phrases.parquet").exists()
             assert not (ws / "_data" / "corpus" / "records.parquet").exists()
 
@@ -496,3 +502,84 @@ def test_fetch_to_chunk_round_trip_preserves_inputs_and_propagates_inherited_edi
     assert exploded[0]["unit_id"] == "2004_RoyalSociety_Nanotechnology.pdf::c0000"
     assert exploded[0]["doc_id"] == "2004_RoyalSociety_Nanotechnology.pdf"
     assert exploded[0]["technology_data_split"] == "AI"
+
+
+def test_embed_stage_computes_have_disjoint_inputs_and_outputs():
+    fm = _frontmatter("02_embed")
+    specs = _walk_compute_specs(fm)
+    assert specs, "02_embed must declare compute specifications"
+    for spec in specs:
+        field = spec.get("field")
+        if not field:
+            continue
+        read_cols = set((spec.get("row_args") or {}).values()) | set(
+            (spec.get("column_args") or {}).values()
+        )
+        assert field not in read_cols, (
+            f"02_embed function {spec.get('function')!r} both reads and writes {field!r}"
+        )
+
+
+def test_every_multiverse_eligible_parameter_is_read_by_a_stage_compute():
+    import _compute
+    from vongole.registry import get_registry
+    from vongole.seeds import load_seeds
+
+    load_seeds()
+    reg = get_registry()
+    local_by_name = {
+        getattr(_compute, attr).__candidate__["name"]: getattr(_compute, attr).__candidate__["spec"]
+        for attr in dir(_compute)
+        if hasattr(getattr(_compute, attr), "__candidate__")
+    }
+
+    manifest = yaml.safe_load((ROOT / "_data" / "corpus" / "pipeline.yml").read_text(encoding="utf-8"))
+    eligible_count = 0
+    for node in manifest.get("nodes") or []:
+        stage_id = node["id"]
+        params_path = ROOT / (node.get("parameters_path") or f"_data/{stage_id}/parameters.yml")
+        params_raw = yaml.safe_load(params_path.read_text(encoding="utf-8")) or {}
+        if isinstance(params_raw, list):
+            param_keys: set[str] = set()
+            for item in params_raw:
+                if isinstance(item, dict):
+                    param_keys.update(item.keys())
+        elif isinstance(params_raw, dict):
+            param_keys = set(params_raw.keys())
+        else:
+            param_keys = set()
+
+        fm = _frontmatter(stage_id)
+        specs = _walk_compute_specs(fm)
+
+        for knob in node.get("parameters") or []:
+            if not isinstance(knob, dict) or not knob.get("multiverse_eligible"):
+                continue
+            eligible_count += 1
+            key = knob["key"]
+            assert key in param_keys, (
+                f"Multiverse-eligible parameter {stage_id}.{key} missing from {params_path}"
+            )
+            readers: list[str] = []
+            for spec in specs:
+                fn_name = spec["function"]
+                arg_map = {**(spec.get("row_args") or {}), **(spec.get("column_args") or {})}
+                matching_kw = [kw for kw, col in arg_map.items() if col == key]
+                if not matching_kw:
+                    continue
+                cand_spec = local_by_name.get(fn_name) or (
+                    reg[fn_name].spec if fn_name in reg else None
+                )
+                assert cand_spec is not None, f"Unresolved compute function {fn_name!r} on {stage_id}"
+                for kw in matching_kw:
+                    assert kw in cand_spec.inputs, (
+                        f"{stage_id} passes {key!r} as {kw!r} to {fn_name!r}, "
+                        f"which only accepts {sorted(cand_spec.inputs)}"
+                    )
+                    readers.append(fn_name)
+            assert readers, (
+                f"Multiverse-eligible parameter {stage_id}.{key} is never wired into any "
+                f"compute specification on {stage_id}.md"
+            )
+    assert eligible_count >= 6
+

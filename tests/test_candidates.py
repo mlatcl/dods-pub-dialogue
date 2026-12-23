@@ -13,6 +13,7 @@ from lynguine.access.io import LynguineSafeDumper
 
 from _compute import (
     ai_fingerprint_views,
+    check_embed_out_of_date,
     compute_ai_fingerprint,
     compute_document_emd,
     compute_shared_structure,
@@ -21,6 +22,7 @@ from _compute import (
     fetch_source,
     kmeans_by_kind,
     lens_grain_views,
+    llm_extract_variant,
     llm_group_lenses,
     llm_label_clusters,
     ppca_lens_soft_weights,
@@ -58,6 +60,8 @@ CANDIDATES = [
     source_presence,
     seed_corpus_metadata,
     segment_target,
+    llm_extract_variant,
+    check_embed_out_of_date,
     kmeans_by_kind,
     llm_label_clusters,
     llm_group_lenses,

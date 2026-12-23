@@ -8,7 +8,12 @@ import numpy as np
 
 from _compute._candidate import Spec, candidate, clean_str, is_missing_scalar
 from _compute.clusters import as_matrix
-from analysis.fingerprint import gaps_pp, pooled_baseline, technology_weighted_baseline
+from analysis.fingerprint import (
+    gaps_pp,
+    pooled_baseline,
+    select_lens_arm,
+    technology_weighted_baseline,
+)
 from analysis.shared_structure import relative_prominence
 
 
@@ -262,12 +267,20 @@ def _cluster_diverging_figure(
             "cluster_ids": "sequence",
             "concern_labels": "sequence",
             "benefit_labels": "sequence",
-            "concern_lens_names": "sequence",
-            "benefit_lens_names": "sequence",
-            "concern_soft_weights": "array",
-            "benefit_soft_weights": "array",
+            "concern_lens_names": "any",
+            "benefit_lens_names": "any",
+            "concern_soft_weights": "any",
+            "benefit_soft_weights": "any",
             "baselines": "str",
             "ai_label": "str",
+            "lens_run": "int",
+            "sigma2_rule": "str",
+            "soft_weight_arms": "any",
+            "concern_lens_headline": "any",
+            "benefit_lens_headline": "any",
+            "concern_lens_runs": "any",
+            "benefit_lens_runs": "any",
+            "lens_arm_names": "any",
         },
         outputs={
             "concern_fingerprint": "mapping",
@@ -276,7 +289,7 @@ def _cluster_diverging_figure(
         },
         effect="pure",
     ),
-    note="Write-up §5.2: AI vs non-AI cluster and lens prominence gaps across weighting baselines.",
+    note="Write-up §5.2: AI vs non-AI cluster and lens prominence gaps across weighting baselines and lens arms.",
 )
 def compute_ai_fingerprint(
     doc_ids: Sequence[Any],
@@ -285,12 +298,20 @@ def compute_ai_fingerprint(
     cluster_ids: Sequence[Any],
     concern_labels: Sequence[Any],
     benefit_labels: Sequence[Any],
-    concern_lens_names: Sequence[Any],
-    benefit_lens_names: Sequence[Any],
-    concern_soft_weights: Any,
-    benefit_soft_weights: Any,
+    concern_lens_names: Any = None,
+    benefit_lens_names: Any = None,
+    concern_soft_weights: Any = None,
+    benefit_soft_weights: Any = None,
     baselines: str = "technology_weighted,pooled,document_weighted",
     ai_label: str = "AI",
+    lens_run: int = 0,
+    sigma2_rule: str = "constrained",
+    soft_weight_arms: Any = None,
+    concern_lens_headline: Any = None,
+    benefit_lens_headline: Any = None,
+    concern_lens_runs: Any = None,
+    benefit_lens_runs: Any = None,
+    lens_arm_names: Any = None,
 ) -> Dict[str, Any]:
     """Compute AI vs non-AI percentage-point gaps at cluster and framing-lens levels."""
     if (
@@ -313,24 +334,51 @@ def compute_ai_fingerprint(
             "compute_ai_fingerprint requires cluster_ids, concern_labels, and "
             "benefit_labels from _data/corpus/codebook.parquet (run 03_cluster and Save)."
         )
-    if (
-        is_missing_scalar(concern_soft_weights)
-        or is_missing_scalar(benefit_soft_weights)
-        or is_missing_scalar(concern_lens_names)
-        or is_missing_scalar(benefit_lens_names)
-        or len(concern_lens_names) == 0
-        or len(benefit_lens_names) == 0
-    ):
+
+    arms_map = soft_weight_arms if isinstance(soft_weight_arms, Mapping) else None
+    has_fallback = (
+        not is_missing_scalar(concern_soft_weights)
+        and not is_missing_scalar(benefit_soft_weights)
+        and not is_missing_scalar(concern_lens_names)
+        and not is_missing_scalar(benefit_lens_names)
+        and len(concern_lens_names) > 0
+        and len(benefit_lens_names) > 0
+    )
+    if arms_map is None and not has_fallback:
         raise ValueError(
             "compute_ai_fingerprint requires framing lenses and PPCA soft weights "
             "from _data/corpus/lenses.yml; run Group clusters into lenses (LLM), "
             "Fit PPCA soft weights & σ² curve, and Save on 04_grain first."
         )
 
+    resolved_run = 0 if is_missing_scalar(lens_run) else int(lens_run)
+    resolved_rule = clean_str(sigma2_rule, "constrained")
     parsed_baselines = _parse_baselines(baselines)
     target_ai = clean_str(ai_label, "AI")
-    c_w = as_matrix(concern_soft_weights)
-    b_w = as_matrix(benefit_soft_weights)
+
+    arm_names_map = lens_arm_names if isinstance(lens_arm_names, Mapping) else None
+    c_names, c_w = select_lens_arm(
+        "concern",
+        lens_run=resolved_run,
+        sigma2_rule=resolved_rule,
+        soft_weight_arms=arms_map,
+        lens_headline=concern_lens_headline if isinstance(concern_lens_headline, Mapping) else None,
+        lens_runs=concern_lens_runs if not is_missing_scalar(concern_lens_runs) else None,
+        lens_arm_names=arm_names_map,
+        fallback_names=concern_lens_names if has_fallback else None,
+        fallback_weights=as_matrix(concern_soft_weights) if has_fallback else None,
+    )
+    b_names, b_w = select_lens_arm(
+        "benefit",
+        lens_run=resolved_run,
+        sigma2_rule=resolved_rule,
+        soft_weight_arms=arms_map,
+        lens_headline=benefit_lens_headline if isinstance(benefit_lens_headline, Mapping) else None,
+        lens_runs=benefit_lens_runs if not is_missing_scalar(benefit_lens_runs) else None,
+        lens_arm_names=arm_names_map,
+        fallback_names=benefit_lens_names if has_fallback else None,
+        fallback_weights=as_matrix(benefit_soft_weights) if has_fallback else None,
+    )
 
     concern_fp = _fingerprint_for_kind(
         doc_ids,
@@ -339,7 +387,7 @@ def compute_ai_fingerprint(
         cluster_ids,
         kind="concern",
         n_clusters=len(concern_labels),
-        lens_names=[str(x) for x in concern_lens_names],
+        lens_names=c_names,
         soft_weights_mat=c_w,
         baselines=parsed_baselines,
         ai_label=target_ai,
@@ -351,7 +399,7 @@ def compute_ai_fingerprint(
         cluster_ids,
         kind="benefit",
         n_clusters=len(benefit_labels),
-        lens_names=[str(x) for x in benefit_lens_names],
+        lens_names=b_names,
         soft_weights_mat=b_w,
         baselines=parsed_baselines,
         ai_label=target_ai,
@@ -362,6 +410,8 @@ def compute_ai_fingerprint(
         "fingerprint_parameters_used": {
             "baselines": parsed_baselines,
             "ai_label": target_ai,
+            "lens_run": resolved_run,
+            "sigma2_rule": resolved_rule,
         },
     }
 
@@ -410,20 +460,29 @@ def ai_fingerprint_views(
             "cluster_fingerprint_spec": {},
         }
 
+    def _primary_baseline_key(fp: Mapping[str, Any]) -> str:
+        bs = [str(b) for b in (fp.get("baselines") or []) if str(b).strip()]
+        if "technology_weighted" in bs or not bs:
+            return "technology_weighted"
+        return bs[0]
+
     def build_lens_table(fp: Mapping[str, Any]) -> List[Dict[str, Any]]:
         names = list(fp.get("lens_names") or [])
-        ai_sh = (fp.get("lens_ai_shares") or {}).get("technology_weighted") or []
-        base_tw = (fp.get("lens_baselines") or {}).get("technology_weighted") or []
+        primary_b = _primary_baseline_key(fp)
+        ai_sh = (fp.get("lens_ai_shares") or {}).get(primary_b) or []
+        base_tw = (fp.get("lens_baselines") or {}).get(primary_b) or []
         gaps = fp.get("lens_gaps_pp") or {}
         g_tw = gaps.get("technology_weighted") or [0.0] * len(names)
         g_pool = gaps.get("pooled") or [0.0] * len(names)
         g_doc = gaps.get("document_weighted") or [0.0] * len(names)
+        g_sort = gaps.get(primary_b) or g_tw
 
         rows: List[Dict[str, Any]] = []
         for j, name in enumerate(names):
             tw = float(g_tw[j]) if j < len(g_tw) else 0.0
             pl = float(g_pool[j]) if j < len(g_pool) else 0.0
             dc = float(g_doc[j]) if j < len(g_doc) else 0.0
+            sr = float(g_sort[j]) if j < len(g_sort) else 0.0
             rows.append(
                 {
                     "lens": str(name),
@@ -432,10 +491,18 @@ def ai_fingerprint_views(
                     "tech_weighted_gap_pp": round(tw, 2),
                     "pooled_gap_pp": round(pl, 2),
                     "doc_weighted_gap_pp": round(dc, 2),
-                    "direction": "AI over-indexed" if tw >= 0.0 else "AI under-indexed",
+                    "direction": "AI over-indexed" if sr >= 0.0 else "AI under-indexed",
                 }
             )
-        rows.sort(key=lambda r: -r["tech_weighted_gap_pp"])
+        rows.sort(
+            key=lambda r: -(
+                r["tech_weighted_gap_pp"]
+                if primary_b == "technology_weighted"
+                else r["pooled_gap_pp"]
+                if primary_b == "pooled"
+                else r["doc_weighted_gap_pp"]
+            )
+        )
         return rows
 
     def build_cluster_table(
@@ -449,8 +516,9 @@ def ai_fingerprint_views(
             if isinstance(raw_sizes, (Sequence, np.ndarray)) and not is_missing_scalar(raw_sizes)
             else [0] * n_k
         )
-        ai_sh = (fp.get("cluster_ai_shares") or {}).get("technology_weighted") or [0.0] * n_k
-        base_tw = (fp.get("cluster_baselines") or {}).get("technology_weighted") or [0.0] * n_k
+        primary_b = _primary_baseline_key(fp)
+        ai_sh = (fp.get("cluster_ai_shares") or {}).get(primary_b) or [0.0] * n_k
+        base_tw = (fp.get("cluster_baselines") or {}).get(primary_b) or [0.0] * n_k
         gaps = fp.get("cluster_gaps_pp") or {}
         g_tw = gaps.get("technology_weighted") or [0.0] * n_k
         g_pool = gaps.get("pooled") or [0.0] * n_k
@@ -471,7 +539,15 @@ def ai_fingerprint_views(
                     "doc_weighted_gap_pp": round(float(g_doc[cid]), 2) if cid < len(g_doc) else 0.0,
                 }
             )
-        rows.sort(key=lambda r: -r["tech_weighted_gap_pp"])
+        rows.sort(
+            key=lambda r: -(
+                r["tech_weighted_gap_pp"]
+                if primary_b == "technology_weighted"
+                else r["pooled_gap_pp"]
+                if primary_b == "pooled"
+                else r["doc_weighted_gap_pp"]
+            )
+        )
         return rows
 
     c_lens_rows = build_lens_table(c_fp)

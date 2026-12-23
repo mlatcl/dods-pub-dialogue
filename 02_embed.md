@@ -13,7 +13,7 @@ permalink: /02_embed/
 #   output        _data/corpus/phrases.parquet (phrase grain; read by 03_cluster)
 #
 # Write-up: text-embedding-3-large, then L2-normalise.
-# Compute: merge_phrase_lists, llm_embed_extraction_phrases (vongole CIP-0008).
+# Compute: merge_phrase_lists, check_embed_out_of_date, llm_embed_extraction_phrases (CIP-0002).
 # =============================================================================
 
 referia_config_version: 2
@@ -50,17 +50,20 @@ parameters:
   index: index
   select: pub-dialogue-v1
 
-# One row per unit; extraction_phrases carries the vectors in cache so reload
+# One row per unit; embedded_phrases carries the vectors in cache so reload
 # shows what is already embedded and mid-batch Embed all flushes checkpoints
-# without re-exploding phrases.parquet.
+# without overwriting live extraction_phrases from 02_extract.
 cache:
   type: parquet
   filename: _embed_cache.parquet
   directory: _data/02_embed
   index: unit_id
   strict_columns: false
-  columns:
+  omit_columns:
     - extraction_phrases
+    - store_status
+  columns:
+    - embedded_phrases
     - embed_notes
     - refresh_embed
 
@@ -71,7 +74,7 @@ output:
   index: phrase_id
   strict_columns: false
   explode:
-    field: extraction_phrases
+    field: embedded_phrases
     index: phrase_id
     drop_incomplete: true
     inherit:
@@ -135,15 +138,32 @@ viewer:
 
       ## What this page is
 
-      Each **row is one unit** inherited from `02_extract`. **Embed** writes
-      vectors onto each unit's merged phrase list; **Save** writes
-      `_embed_cache.parquet` (one row per unit, vectors included) and explodes
-      `phrases.parquet` (one row per embedded phrase) for `03_cluster`.
-      **Embed all** skips units already embedded; check **Refresh embed** or
-      use **Refresh all** to overwrite.
+      Each **row is one unit** inherited from `02_extract`. `extraction_phrases`
+      reflects the current upstream phrases on every load; **Embed** writes
+      vectors onto `embedded_phrases`; **Save** writes `_embed_cache.parquet`
+      (one row per unit, vectors included) and explodes `phrases.parquet`
+      (one row per embedded phrase) for `03_cluster`. Units whose extracted and
+      embedded phrases differ are marked **Refresh embed** automatically so
+      **Embed all** re-embeds them.
       {% if store_status.llm_diskcache.exists %}
       **LLM diskcache** `{{ store_status.llm_diskcache.path }}` — {{ store_status.llm_diskcache.label }}
       {% endif %}
+
+compute:
+  # Live phrase list per unit (concerns then benefits) refreshed from 02_extract
+  # on load/reload and kept separate from cached embedded_phrases (CIP-0002).
+  - function: merge_phrase_lists
+    field: extraction_phrases
+    refresh: true
+    row_args:
+      concern_phrases: concern_phrases
+      benefit_phrases: benefit_phrases
+  - function: check_embed_out_of_date
+    field: refresh_embed
+    refresh: true
+    row_args:
+      extraction_phrases: extraction_phrases
+      embedded_phrases: embedded_phrases
 
 review:
   - type: precompute
@@ -151,15 +171,6 @@ review:
       - function: named_store_status
         field: store_status
         refresh: true
-      # One phrase list per unit (concerns then benefits) so a single-field
-      # explode gives one row per phrase. refresh: false keeps embeddings
-      # already written onto extraction_phrases.
-      - function: merge_phrase_lists
-        field: extraction_phrases
-        refresh: false
-        row_args:
-          concern_phrases: concern_phrases
-          benefit_phrases: benefit_phrases
 
   - type: Section
     title: Embed parameters
@@ -201,12 +212,12 @@ review:
           description: Refresh all
           skip_filled: false
           skip_empty: extraction_phrases
-          target: extraction_phrases
+          target: embedded_phrases
           filled_key: embedding
           filled_label: embedded
           compute: &embed_compute
             function: llm_embed_extraction_phrases
-            field: extraction_phrases
+            field: embedded_phrases
             refresh: true
             row_args:
               extraction_phrases: extraction_phrases
@@ -231,7 +242,7 @@ review:
       skip_empty: extraction_phrases
       filled_key: embedding
       filled_label: embedded
-      target: extraction_phrases
+      target: embedded_phrases
       requires: extraction_phrases
       compute: *embed_compute
 

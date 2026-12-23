@@ -49,12 +49,13 @@ viewer:
       ## Access / Assess / Address
 
       **Access.** Phrase metadata, cluster assignments, and labels
-      (`codebook.parquet`) plus headline framing lenses with constrained
-      PPCA soft weights (`lenses.yml`). **Save** writes
+      (`codebook.parquet`) plus framing-lens groupings and PPCA soft-weight
+      arms (`lenses.yml`). **Save** writes
       `_data/corpus/ai_fingerprint.yml`.
 
-      **Assess.** Baseline variants (`{{ baselines }}`) characterise
-      sensitivity of the AI vs non-AI gap to corpus weighting.
+      **Assess.** Baseline variants (`{{ baselines }}`), lens run (`{{ lens_run }}`,
+      where `0` is headline and `1`–`5` are free runs), and PPCA softness rule
+      (`{{ sigma2_rule }}`) characterise sensitivity of the AI vs non-AI gap.
 
       **Address.** Write-up question 2 (§5.2): what is distinctive about public
       views of `{{ ai_label }}` relative to earlier emerging technologies?
@@ -72,13 +73,14 @@ viewer:
 
   - watch:
       - concern_fingerprint
+      - fingerprint_parameters_used
       - concern_lens_gap_table
       - benefit_lens_gap_table
     liquid: |
       ## Framing-lens prominence gaps (AI minus non-AI, pp)
 
       {% if concern_lens_gap_table and concern_lens_gap_table.size > 0 %}
-      **Comparison:** `{{ concern_fingerprint.ai_label }}` ({{ concern_fingerprint.n_ai_reports }} reports) vs non-AI ({{ concern_fingerprint.n_non_ai_reports }} reports).
+      **Comparison:** `{{ concern_fingerprint.ai_label }}` ({{ concern_fingerprint.n_ai_reports }} reports) vs non-AI ({{ concern_fingerprint.n_non_ai_reports }} reports){% if fingerprint_parameters_used.sigma2_rule %} · lens run `{{ fingerprint_parameters_used.lens_run }}` · σ² rule `{{ fingerprint_parameters_used.sigma2_rule }}`{% endif %}.
 
       ### Concerns
 
@@ -167,6 +169,14 @@ review:
             benefit_soft_weights: benefit_soft_weights
             baselines: baselines
             ai_label: ai_label
+            lens_run: lens_run
+            sigma2_rule: sigma2_rule
+            soft_weight_arms: soft_weight_arms
+            concern_lens_headline: concern_lens_headline
+            benefit_lens_headline: benefit_lens_headline
+            concern_lens_runs: concern_lens_runs
+            benefit_lens_runs: benefit_lens_runs
+            lens_arm_names: lens_arm_names
         - function: ai_fingerprint_views
           field:
             - concern_lens_gap_table
@@ -193,6 +203,21 @@ review:
   - type: Section
     title: AI fingerprint parameters
     entries:
+      - type: BoundedIntText
+        field: lens_run
+        args:
+          description: Framing-lens run (0 = headline, 1–5 = free runs)
+          min: 0
+          max: 20
+      - type: Dropdown
+        field: sigma2_rule
+        args:
+          description: PPCA softness rule (σ²)
+          options:
+            - constrained
+            - harder
+            - softer
+            - hard
       - type: Text
         field: baselines
         args:

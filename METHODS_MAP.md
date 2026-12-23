@@ -30,10 +30,10 @@ here, not ported from `pub-dialogue` Python.
 
 | Write-up | This stage | Grain target |
 |----------|------------|--------------|
-| Two LLM passes, gpt-4o-mini, temp 0; 3–10 word phrases | `02_extract` | — |
-| Tech-term filter (word boundary) | `02_extract` / `analysis.tech_filter` | — |
-| Truncate input at 8,000 chars | `02_extract` parameters | — |
-| Retained phrase counts | `02_extract` output | 19,384 concerns; 7,815 benefits |
+| Two LLM passes, gpt-4o-mini, temp 0; 3–10 word phrases; up to 8 items per pass (`max_items: 8`) | `02_extract` (`llm_extract_variant`) | — |
+| Tech-term filter (word boundary; skipped on `C_no_decon` prompt arm) | `02_extract` / `analysis.tech_filter` | — |
+| Truncate input at 8,000 chars (`max_chars: 8000`) | `02_extract` parameters | — |
+| Retained phrase counts | `02_extract` output (`extracts.parquet`) | 19,384 concerns; 7,815 benefits |
 
 ---
 
@@ -41,10 +41,10 @@ here, not ported from `pub-dialogue` Python.
 
 | Write-up | This stage | Grain target |
 |----------|------------|--------------|
-| `text-embedding-3-large` + L2 | `02_embed` | — |
-| K-means k=75, seed 42, 10 inits; separate concern/benefit | `03_cluster` | Cluster size ranges in Results |
-| Label from 8 nearest phrases (no tech names) | `03_cluster` | Table 4 largest clusters |
-| LLM lenses 8–12; five runs; canonical Table 5 names; PPCA + σ² | `04_grain` | Table 5 lens lists |
+| `text-embedding-3-large` + L2 (`extraction_phrases` merged on load; vectors cached on `embedded_phrases`) | `02_embed` (`merge_phrase_lists`, `check_embed_out_of_date`, `llm_embed_extraction_phrases`) | — |
+| K-means k=75, seed 42, 10 inits; separate concern/benefit | `03_cluster` (`kmeans_by_kind`) | Cluster size ranges in Results |
+| Label from 8 nearest phrases (no tech names) | `03_cluster` (`llm_label_clusters`) | Table 4 largest clusters |
+| LLM lenses 8–12; five free runs + canonical Table 5 names; PPCA + four σ² rules precomputed into `soft_weight_arms` | `04_grain` (`llm_group_lenses`, `ppca_lens_soft_weights`) | Table 5 lens lists |
 
 ---
 
@@ -52,10 +52,10 @@ here, not ported from `pub-dialogue` Python.
 
 | Write-up | This stage | Grain target |
 |----------|------------|--------------|
-| Cross-cutting coverage (≥ half mean in ≥ ceil(0.5×T) techs); 1000 perms | `05_shared` | 48/75 concern, 37/75 benefit cross-cutting |
-| Report EMD; cosine ground on centroids; MDS; PERMANOVA 9999; PERMDISP | `06_distance` | Distance map / tech association |
-| AI vs non-AI gaps (tech-weighted / pooled / doc-weighted) | `07_fingerprint` | §3 pp gaps |
-| AI windows; normalised entropy; temporal PERMANOVA; ChatGPT split | `08_temporal` | High entropy; no regime shift |
+| Cross-cutting coverage (≥ half mean in ≥ ceil(0.5×T) techs); 1000 perms | `05_shared` (`compute_shared_structure`) | 48/75 concern, 37/75 benefit cross-cutting |
+| Report EMD; cosine ground on centroids; MDS; PERMANOVA 9999; PERMDISP | `06_distance` (`compute_document_emd`) | Distance map / tech association |
+| AI vs non-AI gaps across `lens_run` (0..5), `sigma2_rule` (`constrained`, `harder`, `softer`, `hard`), and `baselines` (tech-weighted / pooled / doc-weighted) | `07_fingerprint` (`compute_ai_fingerprint`) | §3 pp gaps |
+| AI windows; normalised entropy; temporal PERMANOVA; ChatGPT split | `08_temporal` (`compute_temporal_dynamics`) | High entropy; no regime shift |
 
 ---
 

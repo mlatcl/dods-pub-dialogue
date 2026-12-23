@@ -47,8 +47,17 @@ def test_extract_parameters_include_prompt_variants():
         "concern_prompt_B_broader",
         "concern_prompt_C_no_decon",
         "tech_words",
+        "max_items",
     ):
         assert key in text
+
+
+def test_fingerprint_parameters_include_lens_arm_selectors():
+    params = yaml.safe_load((ROOT / "_data/07_fingerprint/parameters.yml").read_text())
+    row = params[0] if isinstance(params, list) else params
+    assert row["lens_run"] == 0
+    assert row["sigma2_rule"] == "constrained"
+    assert "technology_weighted" in row["baselines"]
 
 
 def test_chunk_frontmatter_inherits_fetch_and_uses_document_segment():

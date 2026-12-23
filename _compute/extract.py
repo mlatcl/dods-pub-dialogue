@@ -53,6 +53,7 @@ def phrase_count(phrases: Any) -> int:
             "temperature": "float",
             "min_words": "int",
             "max_words": "int",
+            "max_items": "int",
             "char_cap": "int",
             "tech_words": "sequence",
         },
@@ -71,13 +72,26 @@ def llm_extract_variant(
     prompt_A_current: str = "",
     prompt_B_broader: str = "",
     prompt_C_no_decon: str = "",
+    max_items: int = 8,
     **kwargs: Any,
 ) -> Tuple[Dict[str, str], List[Dict[str, Any]], int, bool]:
     """Pick the variant's prompt and run ``llm_extract_phrases``.
 
     Returns ``(payload, phrases, n_phrases, has_phrases)``.
     """
+    import inspect
+
     from referia.assess.compute.phrases import llm_extract_phrases
+    from vongole.functions import phrases as _vphrases
+
+    accepted = set(inspect.signature(_vphrases.llm_extract_phrases).parameters) - {
+        "text",
+        "prompt_template",
+        "max_items",
+        "kwargs",
+    }
+    extra = {k: v for k, v in kwargs.items() if k not in accepted}
+    _vphrases.check_extract_kwargs(extra)
 
     prompt = select_variant_prompt(
         prompt_variant,
@@ -89,6 +103,11 @@ def llm_extract_variant(
     )
     if clean_str(prompt_variant, "A_current") in KEEPS_TECH_TERMS:
         kwargs.pop("tech_words", None)
-    payload, phrases = llm_extract_phrases(text, prompt_template=prompt, **kwargs)
+    payload, phrases = llm_extract_phrases(
+        text,
+        prompt_template=prompt,
+        max_items=max_items,
+        **kwargs,
+    )
     n = phrase_count(phrases)
     return payload, phrases, n, n > 0

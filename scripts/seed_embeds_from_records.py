@@ -1,6 +1,6 @@
 """Migrate a legacy packed store into _embed_cache.parquet and phrases.parquet.
 
-02_embed keeps per-unit ``extraction_phrases`` (with vectors) in
+02_embed keeps per-unit ``embedded_phrases`` (with vectors) in
 ``_data/02_embed/_embed_cache.parquet`` and explodes complete phrase vectors to
 ``_data/corpus/phrases.parquet``. Checkouts from before CIP-0028 may hold the
 only copy of vectors in an archived legacy pack file passed via ``--legacy-pack``.
@@ -62,7 +62,7 @@ def build_embeds(extracts: pd.DataFrame, legacy_pack: pd.Series) -> pd.DataFrame
                 unmatched.append(item.get("phrase_id"))
             else:
                 item["embedding"] = vec
-        rows.append({"unit_id": unit_id, "extraction_phrases": merged})
+        rows.append({"unit_id": unit_id, "embedded_phrases": merged})
     if unmatched:
         raise SystemExit(
             f"{len(unmatched)} phrases have no pre-computed vector "
@@ -95,7 +95,7 @@ def main(argv=None) -> int:
     joined = chunks.join(embeds, how="inner").reset_index()
     tall = io.explode_list_field(
         joined,
-        field="extraction_phrases",
+        field="embedded_phrases",
         index="phrase_id",
         inherit=["unit_id", "doc_id", "Name", "filename", "technology", "technology_data_split", "year"],
         drop_incomplete=True,
