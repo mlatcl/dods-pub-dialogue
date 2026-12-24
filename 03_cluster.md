@@ -153,6 +153,10 @@ viewer:
       observe: true
       aspect_ratio: 4/3
 
+execute:
+  - fit_kmeans_by_kind
+  - label_clusters_llm
+
 review:
   - type: precompute
     specifications:
@@ -180,6 +184,7 @@ review:
   - type: PopulateButton
     field: fit_kmeans_by_kind
     args:
+      grain: corpus
       description: Fit k-means by kind (concern & benefit)
       target: concern_exemplars
       compute:
@@ -220,6 +225,7 @@ review:
   - type: PopulateButton
     field: label_clusters_llm
     args:
+      grain: corpus
       description: Label clusters (LLM)
       target: concern_labels
       compute:

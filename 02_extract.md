@@ -166,6 +166,10 @@ viewer:
       **LLM diskcache** `{{ store_status.llm_diskcache.path }}` — {{ store_status.llm_diskcache.label }}
       {% endif %}
 
+execute:
+  - _extract_concern
+  - _extract_benefit
+
 review:
   - type: precompute
     specifications:

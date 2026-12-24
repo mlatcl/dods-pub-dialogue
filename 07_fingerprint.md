@@ -137,6 +137,9 @@ viewer:
       {% endfor %}
       {% endif %}
 
+execute:
+  - compute_fingerprint
+
 review:
   - type: precompute
     specifications:
@@ -147,6 +150,7 @@ review:
   - type: PopulateButton
     field: compute_fingerprint
     args:
+      grain: corpus
       description: Compute AI fingerprint
       target: lens_fingerprint_spec
       compute:

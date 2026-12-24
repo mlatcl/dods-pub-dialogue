@@ -192,6 +192,10 @@ viewer:
       {% endfor %}
       {% endif %}
 
+execute:
+  - group_lenses_llm
+  - fit_ppca_soft_weights
+
 review:
   - type: precompute
     specifications:
@@ -202,6 +206,7 @@ review:
   - type: PopulateButton
     field: group_lenses_llm
     args:
+      grain: corpus
       description: Group clusters into lenses (LLM)
       target: concern_lens_table
       compute:
@@ -250,6 +255,7 @@ review:
   - type: PopulateButton
     field: fit_ppca_soft_weights
     args:
+      grain: corpus
       description: Fit PPCA soft weights & σ² curve
       target: concern_sigma2_spec
       compute:
