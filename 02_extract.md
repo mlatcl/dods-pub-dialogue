@@ -399,6 +399,40 @@ review:
     field: extract_notes
     args:
       description: Extract notes
+
+# CIP-0030 checks. on_fail: stop because 02_embed pays for embeddings.
+checks:
+  - name: chunks with concerns
+    store: _data/corpus/extracts.parquet
+    where: {has_concerns: true}
+    measure: rows
+    expect: 6542
+    tolerance: 0.2
+    on_fail: stop
+    source: "write-up 2026-12-17, Methods: Extracting concerns and benefits, Table 2"
+  - name: chunks with benefits
+    store: _data/corpus/extracts.parquet
+    where: {has_benefits: true}
+    measure: rows
+    expect: 2671
+    tolerance: 0.2
+    on_fail: stop
+    source: "write-up 2026-12-17, Methods: Extracting concerns and benefits, Table 2"
+  - name: chunks without concern extraction
+    store: _data/corpus/extracts.parquet
+    measure: missing
+    column: n_concerns
+    max: 0
+    on_fail: stop
+    source: a missing count means the concern extraction failed for that chunk
+  - name: chunks without benefit extraction
+    store: _data/corpus/extracts.parquet
+    measure: missing
+    column: n_benefits
+    max: 0
+    on_fail: stop
+    source: a missing count means the benefit extraction failed for that chunk
+
 ---
 
 # Extract concern & benefit phrases

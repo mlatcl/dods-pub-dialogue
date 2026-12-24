@@ -260,6 +260,33 @@ review:
     field: embed_notes
     args:
       description: Embed notes
+
+# CIP-0030 checks. on_fail: stop because 03_cluster labels clusters with an LLM.
+checks:
+  - name: concern phrases
+    store: _data/corpus/phrases.parquet
+    where: {kind: concern}
+    measure: rows
+    expect: 19384
+    tolerance: 0.2
+    on_fail: stop
+    source: "write-up 2026-12-17, Methods: Extracting concerns and benefits; Table 1 (retained phrases)"
+  - name: benefit phrases
+    store: _data/corpus/phrases.parquet
+    where: {kind: benefit}
+    measure: rows
+    expect: 7815
+    tolerance: 0.2
+    on_fail: stop
+    source: "write-up 2026-12-17, Methods: Extracting concerns and benefits; Table 1 (retained phrases)"
+  - name: phrases without embedding
+    store: _data/corpus/phrases.parquet
+    measure: missing
+    column: embedding
+    max: 0
+    on_fail: stop
+    source: a missing embedding means the embedding call failed for that phrase
+
 ---
 
 # Embed phrases & explode corpus

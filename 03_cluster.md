@@ -337,6 +337,18 @@ review:
         field: notes
         args:
           description: Cluster notes
+
+# CIP-0030 checks. on_fail: stop because 04_grain groups lenses with an LLM.
+checks:
+  - name: clustered phrases
+    store: _data/corpus/codebook.parquet
+    measure: value
+    column: vq_n_phrases
+    expect: 27199
+    tolerance: 0.2
+    on_fail: stop
+    source: "write-up 2026-12-17, Methods: Identifying topics and themes (19,384 concern + 7,815 benefit phrases, each in one cluster)"
+
 ---
 
 # K-means themes & cluster labels
