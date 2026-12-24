@@ -349,6 +349,22 @@ checks:
     on_fail: stop
     source: "write-up 2026-12-17, Methods: Identifying topics and themes (19,384 concern + 7,815 benefit phrases, each in one cluster)"
 
+  - name: concern clusters
+    store: _data/corpus/codebook.parquet
+    measure: items
+    column: concern_labels
+    expect: 75
+    on_fail: stop
+    source: "write-up 2026-12-17, Methods: Identifying topics and themes (k=75 clusters for concerns)"
+
+  - name: benefit clusters
+    store: _data/corpus/codebook.parquet
+    measure: items
+    column: benefit_labels
+    expect: 75
+    on_fail: stop
+    source: "write-up 2026-12-17, Methods: Identifying topics and themes (k=75 clusters for benefits)"
+
 ---
 
 # K-means themes & cluster labels
