@@ -57,3 +57,4 @@ files/replaced/
 
 # CIP-0030 data snapshots (referia snapshot)
 _snapshots/
+_runs/
