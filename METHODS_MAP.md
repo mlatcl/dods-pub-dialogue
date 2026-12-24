@@ -98,7 +98,7 @@ We recomputed the concern Privacy and Data Security gap from the refreshed `code
 | 32 AI reports, data reports removed | +3.59 | +5.63 | +6.91 |
 | 12 data reports against everything else | +20.91 | +21.13 | +18.53 |
 
-The split label brings the gap close to the write-up's −3.4 pp, which suggests the write-up used it; we have not confirmed this from its methods. The choice of label is open question 6 in CIP-0003.
+The split label brings the Privacy gap closer to the write-up's −3.4 pp, but it does not restore the write-up's other lens directions (Safety and Well-being stays at −3.81 pp, Trust and Mistrust at +3.80 pp). The write-up's Robustness section treats the split as a metadata sensitivity check, so the primary run keeps `technology` (CIP-0003, question 6).
 
 Cross-cutting counts and phrase totals are the largest departures from the write-up. The temporal result matches it: high entropy and no regime shift.
 
