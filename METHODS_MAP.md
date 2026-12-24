@@ -69,6 +69,24 @@ here, not ported from `pub-dialogue` Python.
 
 ---
 
+## Primary run, refreshed 2026-12-24 (CIP-0002)
+
+The run covers `02_extract` through `08_temporal` on the filtered extracts and the split embed fields. It re-extracted three long units; all 12,172 units are current in the embed cache. Counts differ from the write-up's grain targets, so we state them here and leave the reconciliation open.
+
+| Stage | Result | Write-up target |
+|-------|--------|-----------------|
+| `02_embed` | 39,745 phrases (24,810 concern; 14,935 benefit) | 19,384 concerns; 7,815 benefits |
+| `03_cluster` | k = 75 per kind; concern sizes 102–932 (median 307); benefit sizes 76–509 (median 181) | Size ranges in Results |
+| `04_grain` | 5 free lens runs; Jaccard stability 0.35 (concern), 0.41 (benefit); σ² selected 0.0562 (constrained), 0.0316 (harder), 0.1 (softer), 0.0001 (hard) | Table 5 lens lists |
+| `05_shared` | 52 of 75 concern and 55 of 75 benefit clusters cross-cutting (69.3%, 73.3%); coverage permutation p = 0.893 (concern), 0.338 (benefit) | 48/75 concern, 37/75 benefit |
+| `06_distance` | Concerns: technology PERMANOVA R² 31.8% (pseudo-F 2.74, p = 0.0001); AI vs non-AI R² 16.5% (pseudo-F 13.46, p = 0.0001) | Distance map / tech association |
+| `07_fingerprint` | Largest concern gap: Privacy and Data Security, 17.4% AI vs 6.4% non-AI (+10.97 pp, technology-weighted); largest benefit gap: Technology Efficiency (+4.79 pp) | §3 pp gaps |
+| `08_temporal` | PERMANOVA across three windows: concerns R² 6.5% (p = 0.101), benefits R² 6.3% (p = 0.132); ChatGPT split: concerns p = 0.120, benefits p = 0.658; normalised entropy 0.92–0.94 | High entropy; no regime shift |
+
+Cross-cutting counts and phrase totals are the largest departures from the write-up. The temporal result matches it: high entropy and no regime shift.
+
+---
+
 ## Deliberate differences from dods-ai-dialogue
 
 - Source units are **PDF body chunks** (`pub_dialogue.v1`), not chatbot/workshop DOCX dialogue units.
