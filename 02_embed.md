@@ -165,6 +165,9 @@ compute:
       extraction_phrases: extraction_phrases
       embedded_phrases: embedded_phrases
 
+execute:
+  - _embed
+
 review:
   - type: precompute
     specifications:

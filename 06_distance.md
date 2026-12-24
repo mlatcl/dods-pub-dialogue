@@ -164,6 +164,9 @@ viewer:
       {% endfor %}
       {% endif %}
 
+execute:
+  - compute_distance
+
 review:
   - type: precompute
     specifications:
@@ -174,6 +177,7 @@ review:
   - type: PopulateButton
     field: compute_distance
     args:
+      grain: corpus
       description: Compute EMD / MDS / PERMANOVA
       target: concern_mds_spec
       compute:

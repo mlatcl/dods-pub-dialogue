@@ -172,6 +172,9 @@ viewer:
       {% endfor %}
       {% endif %}
 
+execute:
+  - compute_shared
+
 review:
   - type: precompute
     specifications:
@@ -182,6 +185,7 @@ review:
   - type: PopulateButton
     field: compute_shared
     args:
+      grain: corpus
       description: Compute shared structure
       target: shared_coverage_spec
       compute:

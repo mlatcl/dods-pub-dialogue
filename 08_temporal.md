@@ -141,6 +141,9 @@ viewer:
       {% endfor %}
       {% endif %}
 
+execute:
+  - compute_temporal
+
 review:
   - type: precompute
     specifications:
@@ -151,6 +154,7 @@ review:
   - type: PopulateButton
     field: compute_temporal
     args:
+      grain: corpus
       description: Compute temporal analysis
       target: temporal_entropy_spec
       compute:
