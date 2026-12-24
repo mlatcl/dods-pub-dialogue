@@ -241,6 +241,32 @@ review:
     field: chunk_notes
     args:
       description: Segment notes
+
+# CIP-0030 checks. Reference counts are from the write-up, which covered 66
+# reports; on_fail: stop because 02_extract is the first paid LLM stage.
+checks:
+  - name: reports
+    store: _data/corpus/chunks.yml
+    measure: distinct
+    column: doc_id
+    min: 66
+    on_fail: stop
+    source: "write-up 2026-12-17, Methods: Data and text preparation (corpus of 66 reports)"
+  - name: chunks
+    store: _data/corpus/chunks.yml
+    measure: rows
+    expect: 10047
+    tolerance: 0.2
+    on_fail: stop
+    source: "write-up 2026-12-17, Methods: Data and text preparation (10,047 chunks)"
+  - name: chunks without text
+    store: _data/corpus/chunks.yml
+    measure: missing
+    column: text
+    max: 0
+    on_fail: stop
+    source: every chunk must carry text to extract from
+
 ---
 
 # Public dialogue sources — segment & explode
