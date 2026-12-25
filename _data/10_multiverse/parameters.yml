@@ -5,10 +5,13 @@
   sigma2_rules: "constrained,harder,softer,hard"
   baselines: "technology_weighted,pooled"
   thresholds: "0.4,0.5,0.6"
-  # Lowest cosine of centred centroids for a match (CIP-0003, question 8). Unset:
-  # choose it from "Choosing the cut-off" on the page, which uses only the primary
-  # run, before reading any variant result. The gather is incomplete until then.
-  match_min_cosine: null
+  # Lowest cosine of centred centroids for a match (CIP-0003, question 8).
+  # Set 2026-12-25 from the temperature-0 primary run's free lens runs, matched
+  # one-to-one to run 0 with no cut-off. Matched and unmatched similarities
+  # overlap, so no cut-off lies between the two ranges. 0.52 is the concern
+  # unmatched 95th percentile, rounded to two decimals. Ranges and the pairs
+  # that remain eligible are recorded in CIP-0003.
+  match_min_cosine: 0.52
   # The primary run's own choices, used to read its value of each finding.
   primary_baseline: technology_weighted
   primary_threshold: 0.5

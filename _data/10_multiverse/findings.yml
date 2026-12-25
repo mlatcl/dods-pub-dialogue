@@ -18,13 +18,12 @@
 #   primary_value          the primary value as a number, checked against the primary run
 #   primary_text           the primary value as recorded in the CIP
 #
-# TO BE RESTATED from the temperature-0 primary run (CIP-0003, question 7; backlog
-# 2026-12-25_cip0003-restate-findings). Until then the gather lists the findings
-# that disagree with the primary run and gives no verdict.
-#
-# Primary values are from the run refreshed 2026-12-24 (AI = technology label,
-# technology-weighted baseline, lens run 0, constrained σ²). Gaps are in
-# percentage points.
+# Restated 2026-12-25 from the temperature-0 primary run that the variants share
+# (CIP-0003, question 7; backlog 2026-12-25_cip0003-restate-findings).
+# AI = technology label, technology-weighted baseline, lens run 0, constrained σ².
+# Gaps are in percentage points. No lens changed direction. One cluster name
+# left the run: Data Privacy and Transparency Concerns is replaced by Data Use
+# and Sharing Concerns, the largest uniquely named concern-cluster gap.
 - index: pub-dialogue-v1
   headline_findings:
     - id: concern_cross_cutting
@@ -34,8 +33,8 @@
       kind: concern
       measure: cross_cutting_fraction
       holds_if: {op: gt, value: 0.5}
-      primary_value: 0.69
-      primary_text: "52 of 75 (0.69)"
+      primary_value: 0.6133
+      primary_text: "46 of 75 (0.613)"
 
     - id: benefit_cross_cutting
       group: Shared structure
@@ -44,8 +43,8 @@
       kind: benefit
       measure: cross_cutting_fraction
       holds_if: {op: gt, value: 0.5}
-      primary_value: 0.73
-      primary_text: "55 of 75 (0.73)"
+      primary_value: 0.7067
+      primary_text: "53 of 75 (0.707)"
 
     - id: concern_coverage_permutation
       group: Shared structure
@@ -54,8 +53,8 @@
       kind: concern
       measure: coverage_pvalue
       holds_if: {op: ge, value: 0.05}
-      primary_value: 0.893
-      primary_text: "Coverage permutation p = 0.893"
+      primary_value: 0.908
+      primary_text: "Coverage permutation p = 0.908"
 
     - id: benefit_coverage_permutation
       group: Shared structure
@@ -64,8 +63,8 @@
       kind: benefit
       measure: coverage_pvalue
       holds_if: {op: ge, value: 0.05}
-      primary_value: 0.338
-      primary_text: "Coverage permutation p = 0.338"
+      primary_value: 0.995
+      primary_text: "Coverage permutation p = 0.995"
 
     - id: ai_composition_differs
       group: AI distinctiveness
@@ -75,7 +74,7 @@
       measure: permanova_ai_vs_non_ai.pvalue
       holds_if: {op: lt, value: 0.05}
       primary_value: 0.0001
-      primary_text: "PERMANOVA R² 16.5%, p = 0.0001"
+      primary_text: "PERMANOVA R² 16.9%, p = 0.0001"
 
     - id: concern_lens_privacy_and_data_security
       group: AI distinctiveness
@@ -85,8 +84,8 @@
       measure: lens_gap
       item: Privacy and Data Security
       holds_if: {op: gt, value: 0.0}
-      primary_value: 10.97
-      primary_text: "+10.97"
+      primary_value: 11.92
+      primary_text: "+11.92"
 
     - id: concern_lens_trust_and_mistrust
       group: AI distinctiveness
@@ -96,8 +95,8 @@
       measure: lens_gap
       item: Trust and Mistrust
       holds_if: {op: gt, value: 0.0}
-      primary_value: 3.53
-      primary_text: "+3.53"
+      primary_value: 1.69
+      primary_text: "+1.69"
 
     - id: concern_lens_inequality_and_access
       group: AI distinctiveness
@@ -107,8 +106,8 @@
       measure: lens_gap
       item: Inequality and Access
       holds_if: {op: gt, value: 0.0}
-      primary_value: 1.6
-      primary_text: "+1.60"
+      primary_value: 1.16
+      primary_text: "+1.16"
 
     - id: concern_lens_long_term_implications
       group: AI distinctiveness
@@ -118,8 +117,8 @@
       measure: lens_gap
       item: Long-Term Implications
       holds_if: {op: lt, value: 0.0}
-      primary_value: -6.53
-      primary_text: "−6.53"
+      primary_value: -2.03
+      primary_text: "−2.03"
 
     - id: concern_lens_safety_and_well_being
       group: AI distinctiveness
@@ -129,8 +128,8 @@
       measure: lens_gap
       item: Safety and Well-being
       holds_if: {op: lt, value: 0.0}
-      primary_value: -5.12
-      primary_text: "−5.12"
+      primary_value: -9.35
+      primary_text: "−9.35"
 
     - id: concern_lens_social_impacts
       group: AI distinctiveness
@@ -140,8 +139,8 @@
       measure: lens_gap
       item: Social Impacts
       holds_if: {op: lt, value: 0.0}
-      primary_value: -3.73
-      primary_text: "−3.73"
+      primary_value: -3.60
+      primary_text: "−3.60"
 
     - id: concern_lens_innovation_versus_regulation
       group: AI distinctiveness
@@ -151,8 +150,8 @@
       measure: lens_gap
       item: Innovation Versus Regulation
       holds_if: {op: lt, value: 0.0}
-      primary_value: -3.12
-      primary_text: "−3.12"
+      primary_value: -2.15
+      primary_text: "−2.15"
 
     - id: benefit_lens_technology_efficiency
       group: AI distinctiveness
@@ -162,8 +161,8 @@
       measure: lens_gap
       item: Technology Efficiency
       holds_if: {op: gt, value: 0.0}
-      primary_value: 4.79
-      primary_text: "+4.79"
+      primary_value: 5.37
+      primary_text: "+5.37"
 
     - id: benefit_lens_trust_and_transparency
       group: AI distinctiveness
@@ -173,8 +172,8 @@
       measure: lens_gap
       item: Trust and Transparency
       holds_if: {op: gt, value: 0.0}
-      primary_value: 4.35
-      primary_text: "+4.35"
+      primary_value: 4.36
+      primary_text: "+4.36"
 
     - id: benefit_lens_access_and_equity
       group: AI distinctiveness
@@ -184,8 +183,8 @@
       measure: lens_gap
       item: Access and Equity
       holds_if: {op: gt, value: 0.0}
-      primary_value: 2.26
-      primary_text: "+2.26"
+      primary_value: 2.58
+      primary_text: "+2.58"
 
     - id: benefit_lens_environmental_sustainability
       group: AI distinctiveness
@@ -195,8 +194,8 @@
       measure: lens_gap
       item: Environmental Sustainability
       holds_if: {op: lt, value: 0.0}
-      primary_value: -10.31
-      primary_text: "−10.31"
+      primary_value: -8.91
+      primary_text: "−8.91"
 
     - id: benefit_lens_economic_impact
       group: AI distinctiveness
@@ -206,19 +205,19 @@
       measure: lens_gap
       item: Economic Impact
       holds_if: {op: lt, value: 0.0}
-      primary_value: -2.66
-      primary_text: "−2.66"
+      primary_value: -2.87
+      primary_text: "−2.87"
 
-    - id: concern_cluster_data_privacy_and_transparency_concerns
+    - id: concern_cluster_data_use_and_sharing_concerns
       group: AI distinctiveness
-      statement: AI over-indexes on the concern cluster Data Privacy and Transparency Concerns
+      statement: AI over-indexes on the concern cluster Data Use and Sharing Concerns
       outcome: fingerprint
       kind: concern
       measure: cluster_gap
-      item: Data Privacy and Transparency Concerns
+      item: Data Use and Sharing Concerns
       holds_if: {op: gt, value: 0.0}
-      primary_value: 3.87
-      primary_text: "+3.87"
+      primary_value: 3.61
+      primary_text: "+3.61"
 
     - id: concern_cluster_data_privacy_concerns
       group: AI distinctiveness
@@ -228,8 +227,8 @@
       measure: cluster_gap
       item: Data Privacy Concerns
       holds_if: {op: gt, value: 0.0}
-      primary_value: 3.34
-      primary_text: "+3.34"
+      primary_value: 2.95
+      primary_text: "+2.95"
 
     - id: concern_cluster_concerns_about_automated_decision_making
       group: AI distinctiveness
@@ -239,8 +238,8 @@
       measure: cluster_gap
       item: Concerns about Automated Decision-Making
       holds_if: {op: gt, value: 0.0}
-      primary_value: 2.82
-      primary_text: "+2.82"
+      primary_value: 0.93
+      primary_text: "+0.93"
 
     - id: concern_entropy_wide
       group: Temporal stability
@@ -250,8 +249,8 @@
       measure: window_entropy_kw
       reduce: min
       holds_if: {op: ge, value: 0.9}
-      primary_value: 0.92
-      primary_text: "Normalised entropy 0.92–0.94 in all three windows"
+      primary_value: 0.926
+      primary_text: "Normalised entropy 0.926–0.939 in all three windows"
 
     - id: concern_no_window_shift
       group: Temporal stability
@@ -260,8 +259,8 @@
       kind: concern
       measure: permanova_windows.pvalue
       holds_if: {op: ge, value: 0.05}
-      primary_value: 0.101
-      primary_text: "PERMANOVA p = 0.101"
+      primary_value: 0.082
+      primary_text: "PERMANOVA p = 0.082"
 
     - id: benefit_no_window_shift
       group: Temporal stability
@@ -270,8 +269,8 @@
       kind: benefit
       measure: permanova_windows.pvalue
       holds_if: {op: ge, value: 0.05}
-      primary_value: 0.132
-      primary_text: "PERMANOVA p = 0.132"
+      primary_value: 0.1674
+      primary_text: "PERMANOVA p = 0.167"
 
     - id: concern_no_chatgpt_shift
       group: Temporal stability
@@ -280,8 +279,8 @@
       kind: concern
       measure: permanova_chatgpt_split.pvalue
       holds_if: {op: ge, value: 0.05}
-      primary_value: 0.12
-      primary_text: "p = 0.120"
+      primary_value: 0.0805
+      primary_text: "p = 0.0805"
 
     - id: benefit_no_chatgpt_shift
       group: Temporal stability
@@ -290,5 +289,5 @@
       kind: benefit
       measure: permanova_chatgpt_split.pvalue
       holds_if: {op: ge, value: 0.05}
-      primary_value: 0.658
-      primary_text: "p = 0.658"
+      primary_value: 0.3324
+      primary_text: "p = 0.332"
