@@ -3,15 +3,19 @@
 A [DODS](https://github.com/mlatcl/dods) study: UK published public-dialogue
 reports on science and technology (concerns and benefits across domains).
 
-This repository encodes the analysis described in the dialogue-analyser
-write-up (2026-12-17): 66 PDF reports, eleven technology categories,
+This repository runs the analysis: PDF reports, technology categories,
 LLM phrase extraction, embedding + k-means themes, framing lenses, then
 shared-structure / AI-fingerprint / temporal / multiverse address stages.
 
-The corpus has since grown to 71 reports (five added on 2026-12-21, supplied by
-Jessica Montgomery) and a nine-category technology scheme with Data separate from
-AI; the figures above describe the write-up, not the current corpus.
-`_data/corpus/corpus_metadata.yml` is the current roster.
+The current roster is 71 reports in `_data/corpus/corpus_metadata.yml`.
+The primary analysis settings are **prompt A** (`prompt_variant: A_current`)
+and **k = 75** (`n_vq: 75`). The figures a rerun should recover are those
+of the temperature-0 primary run of 2026-12-25, recorded below.
+
+Headline findings and the multiverse matching rule live in
+`_data/10_multiverse/findings.yml` and CIP-0003. Stage-level numbers from
+that same run are in `METHODS_MAP.md` under "Primary run, temperature 0,
+2026-12-25".
 
 ## What is public, what is not
 
@@ -33,11 +37,14 @@ except the tracked templates, or PDF binaries under `files/pdfs/`.
 
 ## Stages
 
-Run in directory order. Shared stores live in `_data/corpus/`.
+Run in `seq` order. Shared stores live in `_data/corpus/`. The primary
+run is prompt A at temperature 0, k = 75, from `01_chunk` through
+`10_arms`. `10_multiverse` gathers that primary branch with the four
+variants and belongs after those variants have finished.
 
 0. `00_fetch` — download the corpus from its original publishers into `files/` (access only; also `scripts/fetch_sources.py`)
 1. `01_chunk` — catalog PDFs and web pages and segment with lynguine `pub_dialogue.v1`
-2. `02_extract` — concern and benefit phrases (gpt-4o-mini, temp 0)
+2. `02_extract` — concern and benefit phrases (gpt-4o-mini, temperature 0, prompt A)
 3. `02_embed` — embed phrases (`text-embedding-3-large`) and L2-normalise
 4. `03_cluster` — k-means (k=75; seed 42; 10 inits) + cluster labels
 5. `04_grain` — lens grouping (8–12), five runs, PPCA soft membership
@@ -45,12 +52,10 @@ Run in directory order. Shared stores live in `_data/corpus/`.
 7. `06_distance` — report EMD (cosine ground on centroids), MDS, PERMANOVA
 8. `07_fingerprint` — AI vs non-AI cluster and lens gaps
 9. `08_temporal` — AI windows, normalised entropy, temporal PERMANOVA
-10. `09_prompt_sensitivity` — A/B/C prompt agreement on a stratified sample
-11. `10_multiverse` — 600 analysis-choice configurations
-12. `11_corpus_sensitivity` — phrase floors, prominence thresholds, Data split
-
-Read `METHODS_MAP.md` for write-up ↔ stage mapping. Read `GAP.md` before
-treating any grain as published numbers.
+10. `09_prompt_sensitivity` — A/B/C prompt agreement on a stratified sample (primary only)
+11. `10_arms` — cheap analysis choices inside this branch (primary and each variant)
+12. `10_multiverse` — gather the five branches and test the headline findings (primary only)
+13. `11_corpus_sensitivity` — phrase floors, prominence thresholds, Data split (primary only)
 
 ## Data layout
 
@@ -59,13 +64,204 @@ treating any grain as published numbers.
 - `_data/01_chunk/`, `_data/02_extract/`, … — per-stage `parameters.yml`,
   caches, intermediates
 - `files/pdfs/` — PDF reports (gitignored)
+- `_variants/` — k60, k90, prompt_b, prompt_c (gitignored; built from
+  `_data/10_multiverse/variants.yml`)
+- `_runs/` — CLI run records (gitignored)
 
-## Install and run
+## Install
+
+Referia needs Python 3.11 or higher. From the study root:
 
 ```bash
-./install_and_run.sh --local --install-only   # editable referia from ~/lawrennd/referia
-./install_and_run.sh --port 8001              # serve this review root
+./install_and_run.sh --local --install-only
+source .venv/bin/activate
+referia check --root .
 ```
+
+`--local` installs editable referia from `~/lawrennd/referia` and, when
+present, editable lynguine from `~/lawrennd/lynguine`. Use the study
+`.venv`. The compute names this study calls live under `_compute/`, so
+every `run` and `serve` needs `--compute-profile development` and
+`--candidate-path _compute`.
+
+Put the OpenAI key in a gitignored `.env` at the study root:
+
+```
+OPENAI_API_KEY=sk-...
+```
+
+Referia reads `OPENAI_API_KEY` from the environment after loading `.env`.
+Extract, embed, cluster labels and lens grouping all call OpenAI.
+
+Confirm the primary parameters before a rerun:
+
+| File | Setting | Primary value |
+|------|---------|---------------|
+| `_data/02_extract/parameters.yml` | `prompt_variant` | `A_current` |
+| `_data/02_extract/parameters.yml` | `extract_temperature` | `0` |
+| `_data/02_extract/parameters.yml` | `extraction_text_char_cap` | `8000` |
+| `_data/03_cluster/parameters.yml` | `n_vq` | `75` |
+| `_data/03_cluster/parameters.yml` | `seed` | `42` |
+| `_data/04_grain/parameters.yml` | `lens_temperature` | `0.7` |
+
+If `files/pdfs/` and `files/html/` already hold the 71 sources, start at
+`01_chunk`. Otherwise run `00_fetch` first.
+
+Set both PopulateButtons on `02_embed` to `batch: 200` and
+`concurrency: 8`. Each embed flush rewrites `_embed_cache.parquet`
+(about 750 MB once the corpus is embedded), so a small batch spends most
+of its time writing the cache.
+
+`_config.yml` sets `referia.urls: permalink`. Exclude `_snapshots`,
+`_runs` and `_backup` there so `referia serve --root .` can scan the
+stage pages. Snapshot copies otherwise repeat permalinks such as
+`/01_chunk/`.
+
+## Run the primary pipeline (prompt A, k = 75)
+
+The primary run writes the stores the variants share: chunks, prompt A
+extracts, embeddings, the k = 75 codebook, lenses, and
+`multiverse_arms.yml`. `overnight.zsh` is that command.
+
+Dry-run first. The plan should start at `01_chunk` and stop at `10_arms`:
+
+```bash
+cd ~/mlatcl/dods-pub-dialogue
+.venv/bin/referia run --root . --from 01_chunk --to 10_arms --refresh \
+  --compute-profile development --candidate-path _compute \
+  --dry-run --yes --verbose
+```
+
+Then run. `--refresh` recomputes rows that already have output. Five
+stage checks still expect an earlier grain (10,047 chunks; 2,671 chunks
+with benefits; 19,384 / 7,815 concern / benefit phrases; 27,199
+clustered phrases). Prompt A with an 8,000-character cap on the
+12,172-unit corpus produces the counts in the results section, so those
+checks fail on a successful primary run. Pass `--accept` for each
+failing check. The quoted strings are the reasons recorded in the run
+log:
+
+```bash
+cd ~/mlatcl/dods-pub-dialogue
+./overnight.zsh
+```
+
+The same command without the wrapper:
+
+```bash
+cd ~/mlatcl/dods-pub-dialogue
+.venv/bin/referia run --root . --from 01_chunk --to 10_arms --refresh \
+  --compute-profile development --candidate-path _compute \
+  --yes --verbose \
+  --accept "chunks: current corpus yields 12,172 units; the check still expects 10,047" \
+  --accept "chunks with concerns: check still expects 6,542" \
+  --accept "chunks with benefits: current extract yields more than the check's expect of 2,671" \
+  --accept "concern phrases: current extract yields more than the check's expect of 19,384" \
+  --accept "benefit phrases: current extract yields more than the check's expect of 7,815" \
+  --accept "clustered phrases: current codebook yields more than the check's expect of 27,199"
+```
+
+A finished primary run leaves these stores current:
+
+- `_data/corpus/chunks.yml` — 12,172 units from 71 reports
+- `_data/corpus/extracts.parquet` — prompt A extracts
+- `_data/corpus/phrases.parquet` — embedded phrases
+- `_data/corpus/codebook.parquet` — k = 75 concern and benefit clusters
+- `_data/corpus/lenses.yml` — headline lenses (run 0) and five free runs
+- `_data/corpus/multiverse_arms.yml` — 94 rows (80 fingerprint, 6
+  cross-cutting, and the distance and temporal rows)
+
+The CLI record is under `_runs/<run_id>/run.yml`. Stage pages also show
+the check values.
+
+To watch a run:
+
+```bash
+.venv/bin/referia serve --root . --port 8002 \
+  --compute-profile development --candidate-path _compute
+```
+
+Open `http://127.0.0.1:8002/`. Each stage is a permalink (`/01_chunk/`
+is `01_chunk.md`).
+
+## Expected primary results (2026-12-25)
+
+These are the temperature-0 prompt A, k = 75 results. Extract, embed and
+the later estimators ran on that extract. AI is the `technology` label
+(44 reports). Fingerprint gaps use the technology-weighted baseline,
+lens run 0 and the constrained σ² rule. Gaps are percentage points.
+
+Compare a rerun in this order: stage counts, then the headline
+directions and "holds if" rules, then the point values. Chunk count is
+fixed by the corpus files. Extract and embed run at temperature 0, so
+those counts should land close to the table. Cluster labels use
+gpt-4o-mini at temperature 0. Lens grouping uses temperature 0.7, so
+lens names and gap sizes can move. The concern temporal p-values sit
+near 0.05 (0.082 across windows, 0.0805 at the ChatGPT split); a rerun
+can cross that line.
+
+### Stage counts
+
+| Stage | Check or store | Expected | Check currently expects |
+|-------|----------------|----------|-------------------------|
+| `01_chunk` | reports | 71 | at least 66 |
+| `01_chunk` | chunks | 12,172 | 10,047 ± 20% |
+| `02_extract` | chunks with concerns | 6,494 | 6,542 ± 20% |
+| `02_extract` | chunks with benefits | 4,087 | 2,671 ± 20% |
+| `02_embed` | concern phrases | 25,569 | 19,384 ± 20% |
+| `02_embed` | benefit phrases | 15,466 | 7,815 ± 20% |
+| `03_cluster` | clustered phrases | 36,765 | 27,199 ± 20% |
+| `03_cluster` | concern clusters | 75 | 75 |
+| `03_cluster` | benefit clusters | 75 | 75 |
+| `10_arms` | arm rows | 94 | 94 |
+
+A check whose expected result sits outside its current expect needs
+`--accept` on the primary run: chunks, chunks with benefits, concern
+phrases, benefit phrases, and clustered phrases. Chunks with concerns
+land inside the 20% band around 6,542, so that check passes. Reports,
+cluster counts and arm rows pass without an accept. `overnight.zsh`
+still passes `--accept` for chunks with concerns; that extra flag is
+harmless.
+
+Cluster sizes on that run: concerns 120–801 (median 301); benefits
+63–491 (median 195). `05_shared` used 70 reports.
+
+### Headline findings
+
+These are the values in `_data/10_multiverse/findings.yml`. A finding
+holds when it meets the rule in the last column.
+
+| Group | Finding | Primary value | Holds if |
+|-------|---------|---------------|----------|
+| Shared structure | Most concern clusters are cross-cutting | 46 of 75 (0.613) | Proportion above 0.5 |
+| Shared structure | Most benefit clusters are cross-cutting | 53 of 75 (0.707) | Proportion above 0.5 |
+| Shared structure | Technology adds little beyond document variation | Coverage permutation p = 0.908 (concern), 0.995 (benefit) | p ≥ 0.05 |
+| AI distinctiveness | Report composition differs between AI and non-AI | PERMANOVA R² 16.9%, p = 0.0001 (concern) | p < 0.05 |
+| AI distinctiveness | AI over-indexes on concern lenses Privacy and Data Security, Trust and Mistrust, Inequality and Access | +11.92, +1.69, +1.16 | Gap positive |
+| AI distinctiveness | AI under-indexes on concern lenses Long-Term Implications, Safety and Well-being, Social Impacts, Innovation Versus Regulation | −2.03, −9.35, −3.60, −2.15 | Gap negative |
+| AI distinctiveness | AI over-indexes on benefit lenses Technology Efficiency, Trust and Transparency, Access and Equity | +5.37, +4.36, +2.58 | Gap positive |
+| AI distinctiveness | AI under-indexes on benefit lenses Environmental Sustainability, Economic Impact | −8.91, −2.87 | Gap negative |
+| AI distinctiveness | Concern-cluster gaps | Data Use and Sharing Concerns +3.61; Data Privacy Concerns +2.95; Concerns about Automated Decision-Making +0.93 | Gap positive |
+| Temporal stability | Spread of AI concerns stays wide | Normalised entropy 0.926–0.939 | Entropy ≥ 0.9 in every window |
+| Temporal stability | No regime shift across windows | PERMANOVA p = 0.082 (concern), 0.167 (benefit) | p ≥ 0.05 |
+| Temporal stability | No regime shift at the ChatGPT split | p = 0.0805 (concern), 0.332 (benefit) | p ≥ 0.05 |
+
+Further stage detail is in `METHODS_MAP.md` under "Primary run,
+temperature 0, 2026-12-25": Jaccard lens stability 0.42 (concern) and
+0.39 (benefit); technology PERMANOVA R² 32.3% (p = 0.0001).
+
+If a cluster label in the table is missing after a rerun, the finding
+that names it is not found until the findings file is restated from the
+new primary. Duplicate labels cannot be named.
+
+## After the primary run
+
+Restate `findings.yml`, the CIP-0003 headline table and `METHODS_MAP.md`
+from the new primary, set `match_min_cosine` in
+`_data/10_multiverse/parameters.yml`, and commit those files. Then run
+the four variants to `10_arms` and gather on the primary with
+`--only 10_multiverse`. `k60` and `k90` change `n_vq`; `prompt_b` and
+`prompt_c` change `prompt_variant`. `10_multiverse` is primary-only.
 
 ## Related
 
