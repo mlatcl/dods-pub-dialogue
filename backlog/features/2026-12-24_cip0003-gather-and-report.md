@@ -50,7 +50,7 @@ These belong in lynguine and referia, each under its own CIP:
 Task created from accepted CIP-0003 with Proposed status. Can be built and tested on synthetic arms files before the variant runs.
 
 ### 2026-12-25 (implementation)
-Status In Progress. Gather logic, candidates, findings and tests are done (130 tests pass). The page is rewritten as a primary-only gather; its load test is skipped until lynguine has `payload_field` and `parquet_directory`. Open: sign-off on the "moves it most" definition, calibration of `match_min_cosine`, and a run on real branches.
+Status In Progress. Gather logic, candidates, findings and tests are done (130 tests pass). The page is rewritten as a primary-only gather over one hstack input (arms leading, `payload_field: lens_rows` for `lenses.yml`, `parquet_directory` for the codebook, output `select: corpus`). With lynguine main it loads, populates (incomplete, as no variants exist yet) and saves; the full-pipeline test skips the page only while the installed lynguine lacks the two readers. Open: sign-off on the "moves it most" definition, calibration of `match_min_cosine`, and a run on real branches.
 
 ### 2026-12-25
 Moved to Ready after the Stage 2 design was recorded in CIP-0003. A trial of `yaml_directory` over the branch arms files found the files but failed to read them, because each file holds a list of records. The fix is in lynguine. The basis store, the freshness precompute and the primary-only marker were added to the design.

@@ -11,7 +11,7 @@ lives in ``analysis/gather.py``.
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from _compute._candidate import Spec, candidate, clean_str, is_missing_scalar
 from analysis import gather as g
@@ -45,6 +45,21 @@ def _by_branch(source: Sequence[Any], *columns: Sequence[Any]) -> Dict[str, List
             continue
         out.setdefault(g.branch_name(src), []).append(cells)
     return out
+
+
+LENS_FIELDS = ("concern_lens_headline", "benefit_lens_headline", "concern_lens_runs", "benefit_lens_runs")
+
+
+def _lens_record(cell: Any) -> Optional[Tuple[Any, Any, Any, Any]]:
+    """The four lens fields from a branch's `lenses.yml` cell, or None when absent.
+
+    The cell is the file's list of records; the first record is the singleton row
+    04_grain writes.
+    """
+    record = cell[0] if isinstance(cell, (list, tuple)) and cell else cell
+    if not isinstance(record, Mapping) or not all(_present(record.get(f)) for f in LENS_FIELDS):
+        return None
+    return tuple(record[f] for f in LENS_FIELDS)  # type: ignore[return-value]
 
 
 def _as_mapping(value: Any) -> Mapping[str, Any]:
@@ -81,10 +96,7 @@ def compute_variant_status(study_root: str = ".") -> Dict[str, Any]:
             "arms_source": "sequence",
             "arms": "sequence",
             "lenses_source": "sequence",
-            "concern_lens_headline": "sequence",
-            "benefit_lens_headline": "sequence",
-            "concern_lens_runs": "sequence",
-            "benefit_lens_runs": "sequence",
+            "lens_rows": "sequence",
             "codebook_source": "sequence",
             "concern_centroids": "sequence",
             "benefit_centroids": "sequence",
@@ -125,10 +137,7 @@ def compute_multiverse_gather(
     arms_source: Sequence[Any],
     arms: Sequence[Any],
     lenses_source: Sequence[Any],
-    concern_lens_headline: Sequence[Any],
-    benefit_lens_headline: Sequence[Any],
-    concern_lens_runs: Sequence[Any],
-    benefit_lens_runs: Sequence[Any],
+    lens_rows: Sequence[Any],
     codebook_source: Sequence[Any],
     concern_centroids: Sequence[Any],
     benefit_centroids: Sequence[Any],
@@ -169,9 +178,14 @@ def compute_multiverse_gather(
     expected_branches = [g.PRIMARY, *declared]
 
     arms_by = _by_branch(arms_source, arms)
-    lens_by = _by_branch(
-        lenses_source, concern_lens_headline, benefit_lens_headline, concern_lens_runs, benefit_lens_runs
-    )
+    # `lenses.yml` is a list holding one record (04_grain's singleton row); its cell
+    # arrives here under `payload_field`. A branch counts as having lenses only when
+    # that record carries all four lens fields.
+    lens_by = {
+        branch: _lens_record(cells[0][0])
+        for branch, cells in _by_branch(lenses_source, lens_rows).items()
+        if _lens_record(cells[0][0]) is not None
+    }
     code_by = _by_branch(
         codebook_source, concern_centroids, benefit_centroids, concern_labels, benefit_labels
     )
@@ -213,7 +227,7 @@ def compute_multiverse_gather(
         }
 
     def branch_data(name: str) -> Dict[str, Any]:
-        c_head, b_head, c_runs, b_runs = lens_by[name][0]
+        c_head, b_head, c_runs, b_runs = lens_by[name]
         c_cent, b_cent, c_lab, b_lab = code_by[name][0]
         lenses: Dict[str, Dict[int, Mapping[str, Any]]] = {}
         for kind, head, runs in (("concern", c_head, c_runs), ("benefit", b_head, b_runs)):

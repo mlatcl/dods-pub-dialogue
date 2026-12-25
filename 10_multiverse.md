@@ -15,10 +15,12 @@ permalink: /10_multiverse/
 # It is a primary-only stage (CIP-0032): it runs once, in the primary run,
 # and reads the variant branches through `_variants/*`. It inherits nothing.
 #
-# The declarations below rely on two lynguine readers that are being added:
-# `payload_field` for a directory of list-valued YAML files (CIP-0036) and
-# `parquet_directory` with column projection (CIP-0037). The page does not
-# load until both have landed.
+# The three per-branch stores are read as one hstack input indexed by
+# `sourceDirectory`, with the arms store leading (a left join: a branch with no
+# arms has no row, and the gather reports it as missing). It relies on two
+# lynguine readers: `payload_field` for a directory of list-valued YAML files
+# (CIP-0036) and `parquet_directory` with column projection (CIP-0037). The
+# output is the singleton `corpus` row, as in 03_cluster.
 # =============================================================================
 
 referia_config_version: 2
@@ -50,46 +52,47 @@ parameters:
   index: index
   select: pub-dialogue-v1
 
-# The arms of every branch: one file per branch, each a list of result rows.
+# One row per branch, joined on sourceDirectory (CIP-0036, CIP-0037): the arms
+# (one file per branch, each a list of result rows), the lenses, and the
+# codebook projected to the columns the matching reads. The first store leads the
+# join, so a branch with no arms has no row and the gather reports it missing.
 input:
-  type: yaml_directory
+  type: hstack
   index: sourceDirectory
   mapping: {}
-  source:
-    - directory: _data/corpus
-      glob: multiverse_arms.yml
+  specifications:
+    - type: yaml_directory
+      index: sourceDirectory
       payload_field: arms
-    - directory: _variants
-      glob: "*/_data/corpus/multiverse_arms.yml"
-      payload_field: arms
-
-# Lens arms of every branch (04_grain's headline lens, plus the free runs).
-roster:
-  type: yaml_directory
-  index: sourceDirectory
-  source:
-    - directory: _data/corpus
-      glob: lenses.yml
-    - directory: _variants
-      glob: "*/_data/corpus/lenses.yml"
-
-# Codebook of every branch, projected to the columns the matching reads.
-grain:
-  type: parquet_directory
-  index: sourceDirectory
-  source:
-    - directory: _data/corpus
-      glob: codebook.parquet
-      columns: [concern_centroids, benefit_centroids, concern_labels, benefit_labels]
-    - directory: _variants
-      glob: "*/_data/corpus/codebook.parquet"
-      columns: [concern_centroids, benefit_centroids, concern_labels, benefit_labels]
+      source:
+        - directory: _data/corpus
+          glob: multiverse_arms.yml
+        - directory: _variants
+          glob: "*/_data/corpus/multiverse_arms.yml"
+    - type: yaml_directory
+      index: sourceDirectory
+      payload_field: lens_rows
+      source:
+        - directory: _data/corpus
+          glob: lenses.yml
+        - directory: _variants
+          glob: "*/_data/corpus/lenses.yml"
+    - type: parquet_directory
+      index: sourceDirectory
+      source:
+        - directory: _data/corpus
+          glob: codebook.parquet
+          columns: [concern_centroids, benefit_centroids, concern_labels, benefit_labels]
+        - directory: _variants
+          glob: "*/_data/corpus/codebook.parquet"
+          columns: [concern_centroids, benefit_centroids, concern_labels, benefit_labels]
 
 output:
   type: yaml
   filename: multiverse.yml
   directory: _data/corpus
   index: Name
+  select: corpus
   strict_columns: false
   columns:
     - variant_status
@@ -222,6 +225,16 @@ review:
             - n_cross_cutting_results
             - n_distance_results
             - n_temporal_results
+          column_args:
+            arms_source: sourceDirectory
+            arms: arms
+            lenses_source: sourceDirectory
+            lens_rows: lens_rows
+            codebook_source: sourceDirectory
+            concern_centroids: concern_centroids
+            benefit_centroids: benefit_centroids
+            concern_labels: concern_labels
+            benefit_labels: benefit_labels
 
   - type: SaveButton
 

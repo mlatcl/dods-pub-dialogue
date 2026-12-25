@@ -183,10 +183,19 @@ def _call(branches, statuses=None, findings=None, **overrides):
         arms_source=[b.directory for b in branches],
         arms=[b.arms for b in branches],
         lenses_source=[b.directory for b in branches],
-        concern_lens_headline=[b.lens_headline for b in branches],
-        benefit_lens_headline=[b.lens_headline for b in branches],
-        concern_lens_runs=[b.runs for b in branches],
-        benefit_lens_runs=[b.runs for b in branches],
+        # lenses.yml holds a list of one record (04_grain's singleton row).
+        lens_rows=[
+            [
+                {
+                    "Name": "corpus",
+                    "concern_lens_headline": b.lens_headline,
+                    "benefit_lens_headline": b.lens_headline,
+                    "concern_lens_runs": b.runs,
+                    "benefit_lens_runs": b.runs,
+                }
+            ]
+            for b in branches
+        ],
         codebook_source=[b.directory for b in branches],
         concern_centroids=[b.centroids["concern"].tolist() for b in branches],
         benefit_centroids=[b.centroids["benefit"].tolist() for b in branches],
