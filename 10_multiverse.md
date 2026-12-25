@@ -51,9 +51,11 @@ viewer:
   - liquid: |
       ## Paper reconstruction
 
-      600 configurations: (k ∈ {60,75,90} with A_current) ∪ (B_broader,
-      C_no_decon at k=75), × five lens runs × four σ² rules × two
-      baselines × three cross-cutting thresholds.
+      600 configurations: five representations × five lens runs × four σ²
+      rules × two baselines × three cross-cutting thresholds. The
+      representations are the primary run (k = 75, A_current) and the four
+      variants in `_data/10_multiverse/variants.yml`: k = 60, k = 90, and
+      prompts B_broader and C_no_decon at k = 75.
 
   - liquid: |
       ## Store status
@@ -86,14 +88,6 @@ review:
   - type: Section
     title: Multiverse parameters
     entries:
-      - type: Text
-        field: ks
-        args:
-          description: Cluster counts k (comma-separated)
-      - type: Text
-        field: prompts_at_k75
-        args:
-          description: Prompt variants evaluated at k=75
       - type: BoundedIntText
         field: mv_n_lens_runs
         args:
