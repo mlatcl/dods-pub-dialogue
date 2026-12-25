@@ -26,6 +26,7 @@ STAGES = [
     "07_fingerprint",
     "08_temporal",
     "09_prompt_sensitivity",
+    "10_arms",
     "10_multiverse",
     "11_corpus_sensitivity",
 ]
@@ -42,6 +43,7 @@ EXPECTED_INHERIT = {
     "07_fingerprint": "06_distance.md",
     "08_temporal": "07_fingerprint.md",
     "09_prompt_sensitivity": "08_temporal.md",
+    "10_arms": "08_temporal.md",
     "10_multiverse": "08_temporal.md",
     "11_corpus_sensitivity": "08_temporal.md",
 }
@@ -433,6 +435,11 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
                     "2024_DSITCDEI_TrackerWave4.pdf",
                     "2016_EA_Nanotechnology_and_Environment.pdf",
                 }
+            if stage == "10_arms":
+                # Arms read upstream parameters through inheritance.
+                assert cdf.get_value_column("n_lens_runs") is not None
+                assert cdf.get_value_column("sigma2_rules")
+                assert cdf.get_value_column("arm_baselines") == "technology_weighted,pooled"
             if stage == "11_corpus_sensitivity":
                 assert list(cdf.get_value_column("technologies_data_split")) == [
                     "Nanotechnology",

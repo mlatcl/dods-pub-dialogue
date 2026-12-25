@@ -6,6 +6,7 @@ renaming. Maths lives in ``analysis``; these wrappers own the Spec, the
 argument coercion and the LLM calls.
 """
 
+from _compute.arms import compute_multiverse_arms
 from _compute.clusters import kmeans_by_kind, llm_label_clusters
 from _compute.distance import compute_document_emd, document_distance_views
 from _compute.embed import check_embed_out_of_date
@@ -47,4 +48,5 @@ __all__ = [
     "compute_temporal_dynamics",
     "temporal_dynamics_views",
     "run_corpus_sensitivity",
+    "compute_multiverse_arms",
 ]
