@@ -1,0 +1,4 @@
+- index: pub-dialogue-v1
+  # Lens runs (1..n_lens_runs) and σ² rules are inherited from 04_grain.
+  arm_baselines: technology_weighted,pooled
+  arm_crosscut_thresholds: 0.4,0.5,0.6
