@@ -70,18 +70,26 @@ variants and belongs after those variants have finished.
 
 ## Install
 
-Referia needs Python 3.11 or higher. From the study root:
+Referia needs Python 3.11, 3.12 or 3.13. GitHub lynguine `main` pins
+pandas 2, which has wheels for those versions. When `python3` is newer,
+the install script uses `python3.13` if it is on `PATH`. From the study
+root:
 
 ```bash
-./install_and_run.sh --local --install-only
+./install_and_run.sh --install-only
 source .venv/bin/activate
 referia check --root .
 ```
 
-`--local` installs editable referia from `~/lawrennd/referia` and, when
-present, editable lynguine from `~/lawrennd/lynguine`. Use the study
-`.venv`. The compute names this study calls live under `_compute/`, so
-every `run` and `serve` needs `--compute-profile development` and
+The script installs referia, lynguine and vongole from GitHub `main`.
+Those commits implement the readers and run controls this study uses.
+A second run of the same command fetches current `main` and reinstalls
+the three packages. If `.venv` was created with Python 3.14 or 3.15,
+recreate it with `./install_and_run.sh --reinstall --install-only`.
+`--local` instead installs editable checkouts from `~/lawrennd/referia`,
+`~/lawrennd/lynguine` and `~/lawrennd/vongole`. Use the study `.venv`.
+The compute names this study calls live under `_compute/`, so every
+`run` and `serve` needs `--compute-profile development` and
 `--candidate-path _compute`.
 
 Put the OpenAI key in a gitignored `.env` at the study root:
