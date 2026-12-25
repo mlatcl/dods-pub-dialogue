@@ -1,0 +1,166 @@
+# Headline findings for the multiverse (CIP-0003, question 3). Written before the
+# variants are run, so the findings are not chosen to suit the results.
+#
+# Fixed lens and cluster names are primary-run names (headline mapping, run 0);
+# each branch is matched to them by centroid cosine similarity. An item that
+# cannot be matched makes the finding "not found" in that configuration, not
+# "reverses".
+#
+# Fields
+#   id, group, statement   labels shown on the page
+#   outcome                fingerprint | cross_cutting | distance | temporal
+#   kind                   concern | benefit
+#   measure                lens_gap | cluster_gap (need ``items``), or a path into the
+#                          arms row's ``estimates`` (for example coverage_pvalue)
+#   reduce                 min | max for list-valued measures (default min)
+#   holds_if               op (gt, ge, lt, le) and value
+#   primary_text           the primary value as recorded in the CIP
+#
+# Primary values are from the run refreshed 2026-12-24 (AI = technology label,
+# technology-weighted baseline, lens run 0, constrained σ²). Gaps are in
+# percentage points.
+- index: pub-dialogue-v1
+  headline_findings:
+    - id: concern_cross_cutting
+      group: Shared structure
+      statement: Most concern clusters are cross-cutting
+      outcome: cross_cutting
+      kind: concern
+      measure: cross_cutting_fraction
+      holds_if: {op: gt, value: 0.5}
+      primary_text: "52 of 75 (0.69)"
+
+    - id: benefit_cross_cutting
+      group: Shared structure
+      statement: Most benefit clusters are cross-cutting
+      outcome: cross_cutting
+      kind: benefit
+      measure: cross_cutting_fraction
+      holds_if: {op: gt, value: 0.5}
+      primary_text: "55 of 75 (0.73)"
+
+    - id: concern_coverage_permutation
+      group: Shared structure
+      statement: Technology adds little beyond document variation (concern)
+      outcome: cross_cutting
+      kind: concern
+      measure: coverage_pvalue
+      holds_if: {op: ge, value: 0.05}
+      primary_text: "Coverage permutation p = 0.893"
+
+    - id: benefit_coverage_permutation
+      group: Shared structure
+      statement: Technology adds little beyond document variation (benefit)
+      outcome: cross_cutting
+      kind: benefit
+      measure: coverage_pvalue
+      holds_if: {op: ge, value: 0.05}
+      primary_text: "Coverage permutation p = 0.338"
+
+    - id: ai_composition_differs
+      group: AI distinctiveness
+      statement: Report composition differs between AI and non-AI
+      outcome: distance
+      kind: concern
+      measure: permanova_ai_vs_non_ai.pvalue
+      holds_if: {op: lt, value: 0.05}
+      primary_text: "PERMANOVA R² 16.5%, p = 0.0001"
+
+    - id: concern_lenses_over
+      group: AI distinctiveness
+      statement: AI over-indexes on the concern lenses Privacy and Data Security, Trust and Mistrust, and Inequality and Access
+      outcome: fingerprint
+      kind: concern
+      measure: lens_gap
+      items: [Privacy and Data Security, Trust and Mistrust, Inequality and Access]
+      holds_if: {op: gt, value: 0.0}
+      primary_text: "+10.97, +3.53, +1.60"
+
+    - id: concern_lenses_under
+      group: AI distinctiveness
+      statement: AI under-indexes on the concern lenses Long-Term Implications, Safety and Well-being, Social Impacts, and Innovation Versus Regulation
+      outcome: fingerprint
+      kind: concern
+      measure: lens_gap
+      items: [Long-Term Implications, Safety and Well-being, Social Impacts, Innovation Versus Regulation]
+      holds_if: {op: lt, value: 0.0}
+      primary_text: "−6.53, −5.12, −3.73, −3.12"
+
+    - id: benefit_lenses_over
+      group: AI distinctiveness
+      statement: AI over-indexes on the benefit lenses Technology Efficiency, Trust and Transparency, and Access and Equity
+      outcome: fingerprint
+      kind: benefit
+      measure: lens_gap
+      items: [Technology Efficiency, Trust and Transparency, Access and Equity]
+      holds_if: {op: gt, value: 0.0}
+      primary_text: "+4.79, +4.35, +2.26"
+
+    - id: benefit_lenses_under
+      group: AI distinctiveness
+      statement: AI under-indexes on the benefit lenses Environmental Sustainability and Economic Impact
+      outcome: fingerprint
+      kind: benefit
+      measure: lens_gap
+      items: [Environmental Sustainability, Economic Impact]
+      holds_if: {op: lt, value: 0.0}
+      primary_text: "−10.31, −2.66"
+
+    - id: concern_cluster_gaps
+      group: AI distinctiveness
+      statement: The largest concern-cluster gaps are data privacy and automated decision-making
+      outcome: fingerprint
+      kind: concern
+      measure: cluster_gap
+      items:
+        - Data Privacy and Transparency Concerns
+        - Data Privacy Concerns
+        - Concerns about Automated Decision-Making
+      holds_if: {op: gt, value: 0.0}
+      primary_text: "+3.87, +3.34, +2.82"
+
+    - id: concern_entropy_wide
+      group: Temporal stability
+      statement: The spread of AI concerns stays wide
+      outcome: temporal
+      kind: concern
+      measure: window_entropy_kw
+      reduce: min
+      holds_if: {op: ge, value: 0.9}
+      primary_text: "Normalised entropy 0.92–0.94 in all three windows"
+
+    - id: concern_no_window_shift
+      group: Temporal stability
+      statement: No regime shift across windows (concern)
+      outcome: temporal
+      kind: concern
+      measure: permanova_windows.pvalue
+      holds_if: {op: ge, value: 0.05}
+      primary_text: "PERMANOVA p = 0.101"
+
+    - id: benefit_no_window_shift
+      group: Temporal stability
+      statement: No regime shift across windows (benefit)
+      outcome: temporal
+      kind: benefit
+      measure: permanova_windows.pvalue
+      holds_if: {op: ge, value: 0.05}
+      primary_text: "PERMANOVA p = 0.132"
+
+    - id: concern_no_chatgpt_shift
+      group: Temporal stability
+      statement: No regime shift at the ChatGPT split (concern)
+      outcome: temporal
+      kind: concern
+      measure: permanova_chatgpt_split.pvalue
+      holds_if: {op: ge, value: 0.05}
+      primary_text: "p = 0.120"
+
+    - id: benefit_no_chatgpt_shift
+      group: Temporal stability
+      statement: No regime shift at the ChatGPT split (benefit)
+      outcome: temporal
+      kind: benefit
+      measure: permanova_chatgpt_split.pvalue
+      holds_if: {op: ge, value: 0.05}
+      primary_text: "p = 0.658"

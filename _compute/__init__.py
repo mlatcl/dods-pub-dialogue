@@ -18,6 +18,7 @@ from _compute.fetch import (
     source_presence,
 )
 from _compute.fingerprint import ai_fingerprint_views, compute_ai_fingerprint
+from _compute.gather import compute_multiverse_gather, compute_variant_status
 from _compute.lenses import (
     lens_grain_views,
     llm_group_lenses,
@@ -49,4 +50,6 @@ __all__ = [
     "temporal_dynamics_views",
     "run_corpus_sensitivity",
     "compute_multiverse_arms",
+    "compute_multiverse_gather",
+    "compute_variant_status",
 ]

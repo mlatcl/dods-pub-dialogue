@@ -113,7 +113,7 @@ nodes:
 
   - id: 10_multiverse
     permalink: /10_multiverse/
-    title: Multiverse (600 configs)
+    title: Multiverse (gather)
     parameters_path: _data/10_multiverse/parameters.yml
 
   - id: 11_corpus_sensitivity
@@ -158,9 +158,15 @@ edges:
   - from: 08_temporal
     to: 10_arms
     via: inherit (+ temporal.yml)
-  - from: 08_temporal
+  - from: 10_arms
     to: 10_multiverse
-    via: inherit (+ temporal.yml)
+    via: _data/corpus/multiverse_arms.yml (primary + _variants/*)
+  - from: 03_cluster
+    to: 10_multiverse
+    via: _data/corpus/codebook.parquet (primary + _variants/*)
+  - from: 04_grain
+    to: 10_multiverse
+    via: _data/corpus/lenses.yml (primary + _variants/*)
   - from: 08_temporal
     to: 11_corpus_sensitivity
     via: inherit (+ temporal.yml)

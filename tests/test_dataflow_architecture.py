@@ -44,7 +44,7 @@ EXPECTED_INHERIT = {
     "08_temporal": "07_fingerprint.md",
     "09_prompt_sensitivity": "08_temporal.md",
     "10_arms": "08_temporal.md",
-    "10_multiverse": "08_temporal.md",
+    "10_multiverse": None,  # primary-only gather (CIP-0003 Stage 2): reads stores, inherits none
     "11_corpus_sensitivity": "08_temporal.md",
 }
 
@@ -199,6 +199,7 @@ def _stage_workspace(tmp_path: Path) -> Path:
         dst_dir = tmp_path / "_data" / stage
         dst_dir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / "_data" / stage / "parameters.yml", dst_dir / "parameters.yml")
+    shutil.copy2(ROOT / "_data" / "10_multiverse" / "findings.yml", tmp_path / "_data" / "10_multiverse" / "findings.yml")
 
     corpus_dir = tmp_path / "_data" / "corpus"
     corpus_dir.mkdir(parents=True, exist_ok=True)
@@ -299,6 +300,17 @@ def _stage_workspace(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def _lynguine_reads_multiverse_stores() -> bool:
+    """True once lynguine has `parquet_directory` (CIP-0037) and `payload_field` (CIP-0036)."""
+    import inspect
+
+    from lynguine.access import io, io_types
+
+    return "parquet_directory" in getattr(io_types, "RESERVED_IO_TYPES", ()) and (
+        "payload_field" in inspect.signature(io.read_files).parameters
+    )
+
+
 def _open_reviewer(ws: Path, stage: str) -> WebReviewer:
     return WebReviewer(
         user_file=f"{stage}.md",
@@ -320,6 +332,10 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
     (ws / "_data" / "corpus" / "phrases.parquet").unlink()
 
     for stage in STAGES:
+        if stage == "10_multiverse" and not _lynguine_reads_multiverse_stores():
+            # The gather reads list-valued YAML (CIP-0036) and projected Parquet (CIP-0037)
+            # across branches; its page cannot load until lynguine ships both readers.
+            continue
         rev = _open_reviewer(ws, stage)
         cdf = rev._data
 
@@ -424,6 +440,23 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
             rev.run_populate({"compute": fit_entry["args"]["compute"]})
             rev.save_flows()
             assert (ws / "_data" / "corpus" / "codebook.parquet").exists()
+
+        elif stage == "10_multiverse":
+            # Primary-only gather (CIP-0003 Stage 2): the input rows are the branches
+            # (here only the primary run, named "."), reduced into a singleton output.
+            assert list(cdf.index) == ["."]
+            assert isinstance(cdf._d["output"], pd.Series)
+            assert cdf._d["output"].name == "corpus"
+            fm_10 = _frontmatter("10_multiverse")
+            gather_entry = next(
+                e for e in fm_10["review"] if e.get("field") == "gather_multiverse"
+            )
+            rev.run_populate({"compute": gather_entry["args"]["compute"]})
+            # Only the primary branch exists here, so the gather must say it is incomplete.
+            assert cdf.get_value_column("multiverse_complete") is False
+            assert cdf.get_value_column("multiverse_problems")
+            rev.save_flows()
+            assert (ws / "_data" / "corpus" / "multiverse.yml").exists()
 
         else:
             # All corpus-grain stages 04_grain .. 11_corpus_sensitivity inherit along output
