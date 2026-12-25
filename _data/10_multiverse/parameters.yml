@@ -1,6 +1,16 @@
 - index: pub-dialogue-v1
-  # 600 configs: 5 representations (primary + the four in variants.yml) × 5 lens × 4 σ² × 2 baseline × 3 threshold
-  mv_n_lens_runs: 5
-  mv_sigma2_rules: "constrained,harder,softer,hard"
-  mv_baselines: "technology_weighted,pooled"
-  crosscut_thresholds: "0.4,0.5,0.6"
+  # The grid, as 10_arms declares it. 5 branches x 40 fingerprint arms x 3 thresholds = 600
+  # configurations, which collapse to 215 distinct results per kind pair (CIP-0003).
+  n_lens_runs: 5
+  sigma2_rules: "constrained,harder,softer,hard"
+  baselines: "technology_weighted,pooled"
+  thresholds: "0.4,0.5,0.6"
+  # Matching a branch's clusters and lenses to the primary run's (CIP-0003).
+  # Placeholder: set from the similarity seen when a free lens run is matched
+  # to run 0 in the primary run, before reading any variant verdict.
+  match_min_cosine: 0.8
+  # The primary run's own choices, used to read its value of each finding.
+  primary_baseline: technology_weighted
+  primary_threshold: 0.5
+  # Study root for the variant status (CIP-0032); the page runs in the primary run.
+  study_root: "."

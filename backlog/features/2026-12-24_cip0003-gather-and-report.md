@@ -1,7 +1,7 @@
 ---
 id: "2026-12-24_cip0003-gather-and-report"
 title: "Gather the branches and report the multiverse in 10_multiverse"
-status: "Ready"
+status: "In Progress"
 priority: "High"
 created: "2026-12-24"
 last_updated: "2026-12-25"
@@ -30,13 +30,14 @@ These belong in lynguine and referia, each under its own CIP:
 
 ## Acceptance Criteria
 
-- [ ] `10_arms` writes `multiverse_basis.parquet`: cluster labels and centroids, plus lens memberships for runs 0 to 5, for each kind.
-- [ ] `10_multiverse` no longer inherits `08_temporal`, and carries `variants: primary_only`.
-- [ ] Headline findings and their "Holds if" rules are in `_data/10_multiverse/findings.yml` before the variant runs finish.
-- [ ] A missing or out-of-date branch gives "incomplete" and no percentages.
-- [ ] Checks for five branches, and for each kind 200 fingerprint, 15 cross-cutting, 5 distance and 5 temporal results.
-- [ ] Matching a branch to itself pairs every lens and cluster with itself at similarity 1.
-- [ ] Expanding the results reproduces the 600 rows from `enumerate_multiverse_configs`.
+- [x] No basis store: the gather reads `codebook.parquet` and `lenses.yml` of each branch directly (decided 2026-12-25).
+- [x] `10_multiverse` no longer inherits `08_temporal`, and carries `variants: primary_only`.
+- [x] Headline findings and their "Holds if" rules are in `_data/10_multiverse/findings.yml` before the variant runs finish.
+- [x] A missing or out-of-date branch gives "incomplete" and no percentages.
+- [x] Checks for five branches, and 400 fingerprint, 30 cross-cutting, 10 distance and 10 temporal results across the two kinds.
+- [x] Matching a branch to itself pairs every lens and cluster with itself at similarity 1.
+- [x] Expanding the results reproduces the 600 rows from `enumerate_multiverse_configs`.
+- [ ] The page loads and gathers on real branches (needs lynguine CIP-0036 and CIP-0037).
 - [ ] The report lists every headline finding from CIP-0003 with the fields above.
 
 ## Related
@@ -47,6 +48,9 @@ These belong in lynguine and referia, each under its own CIP:
 
 ### 2026-12-24
 Task created from accepted CIP-0003 with Proposed status. Can be built and tested on synthetic arms files before the variant runs.
+
+### 2026-12-25 (implementation)
+Status In Progress. Gather logic, candidates, findings and tests are done (130 tests pass). The page is rewritten as a primary-only gather; its load test is skipped until lynguine has `payload_field` and `parquet_directory`. Open: sign-off on the "moves it most" definition, calibration of `match_min_cosine`, and a run on real branches.
 
 ### 2026-12-25
 Moved to Ready after the Stage 2 design was recorded in CIP-0003. A trial of `yaml_directory` over the branch arms files found the files but failed to read them, because each file holds a list of records. The fix is in lynguine. The basis store, the freshness precompute and the primary-only marker were added to the design.
