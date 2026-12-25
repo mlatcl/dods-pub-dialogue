@@ -58,3 +58,6 @@ files/replaced/
 # CIP-0030 data snapshots (referia snapshot)
 _snapshots/
 _runs/
+
+# referia CIP-002F variant folders (built from _data/10_multiverse/variants.yml)
+_variants/

@@ -11,7 +11,7 @@ from analysis.shared_structure import (
 )
 from analysis.emd import cosine_ground_cost
 from analysis.temporal import normalised_entropy, parse_windows
-from analysis.multiverse import enumerate_multiverse_configs
+from analysis.multiverse import enumerate_multiverse_configs, multiverse_representations
 from analysis.cluster import l2_normalise, nearest_phrase_indices
 from analysis.fingerprint import gaps_pp, technology_weighted_baseline
 
@@ -53,7 +53,20 @@ def test_parse_windows():
 
 
 def test_multiverse_count_600():
-    configs = enumerate_multiverse_configs()
+    import yaml
+    from pathlib import Path
+
+    data = Path(__file__).resolve().parents[1] / "_data"
+    variants = yaml.safe_load((data / "10_multiverse" / "variants.yml").read_text())
+    reps = multiverse_representations(variants, primary_k=75, primary_prompt="A_current")
+    assert [(r["k"], r["prompt"]) for r in reps] == [
+        (75, "A_current"),
+        (60, "A_current"),
+        (90, "A_current"),
+        (75, "B_broader"),
+        (75, "C_no_decon"),
+    ]
+    configs = enumerate_multiverse_configs(reps)
     assert len(configs) == 600
 
 

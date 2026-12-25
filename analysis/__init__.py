@@ -13,7 +13,7 @@ from analysis.shared_structure import (
 )
 from analysis.emd import cosine_ground_cost, emd_distance_matrix
 from analysis.temporal import normalised_entropy, parse_windows
-from analysis.multiverse import enumerate_multiverse_configs
+from analysis.multiverse import enumerate_multiverse_configs, multiverse_representations
 
 __all__ = [
     "DEFAULT_TECH_WORDS",
@@ -26,4 +26,5 @@ __all__ = [
     "normalised_entropy",
     "parse_windows",
     "enumerate_multiverse_configs",
+    "multiverse_representations",
 ]

@@ -2,43 +2,57 @@
 
 from __future__ import annotations
 
-from typing import Dict, Iterable, List, Sequence
+from typing import Any, Dict, List, Mapping, Sequence
 
 
 def _split_csv(spec: str) -> List[str]:
     return [p.strip() for p in spec.split(",") if p.strip()]
 
 
-def enumerate_multiverse_configs(
+def multiverse_representations(
+    variants: Sequence[Mapping[str, Any]],
     *,
-    ks: Sequence[int] | str = (60, 75, 90),
-    prompts_at_k75: Sequence[str] | str = ("B_broader", "C_no_decon"),
+    primary_k: int,
+    primary_prompt: str,
+) -> List[Dict]:
+    """Representation arms: the primary run, then one per entry of ``variants.yml``.
+
+    A variant inherits the primary ``k`` (``03_cluster.n_vq``) and prompt
+    (``02_extract.prompt_variant``) unless its ``set`` changes them.
+    """
+    representations = [{"name": "primary", "k": int(primary_k), "prompt": primary_prompt}]
+    for variant in variants:
+        changes = variant.get("set") or {}
+        representations.append(
+            {
+                "name": str(variant["name"]),
+                "k": int(changes.get("03_cluster", {}).get("n_vq", primary_k)),
+                "prompt": changes.get("02_extract", {}).get("prompt_variant", primary_prompt),
+            }
+        )
+    return representations
+
+
+def enumerate_multiverse_configs(
+    representations: Sequence[Mapping[str, Any]],
+    *,
     n_lens_runs: int = 5,
     sigma2_rules: Sequence[str] | str = ("constrained", "harder", "softer", "hard"),
     baselines: Sequence[str] | str = ("technology_weighted", "pooled"),
     crosscut_thresholds: Sequence[float] | str = (0.4, 0.5, 0.6),
 ) -> List[Dict]:
-    """Build the 600-config Cartesian product described in the write-up.
+    """Build the Cartesian product described in the write-up.
 
-    Representation arms: A_current at each k, plus alt prompts at k=75 only.
-    Then × lens_run × σ² × baseline × crosscut threshold.
+    Each representation (from :func:`multiverse_representations`) is crossed
+    with lens_run × σ² × baseline × crosscut threshold; five representations
+    give the write-up's 600 configurations.
     """
-    if isinstance(ks, str):
-        ks = [int(x) for x in _split_csv(ks)]
-    if isinstance(prompts_at_k75, str):
-        prompts_at_k75 = _split_csv(prompts_at_k75)
     if isinstance(sigma2_rules, str):
         sigma2_rules = _split_csv(sigma2_rules)
     if isinstance(baselines, str):
         baselines = _split_csv(baselines)
     if isinstance(crosscut_thresholds, str):
         crosscut_thresholds = [float(x) for x in _split_csv(crosscut_thresholds)]
-
-    representations: List[Dict] = []
-    for k in ks:
-        representations.append({"k": int(k), "prompt": "A_current"})
-    for prompt in prompts_at_k75:
-        representations.append({"k": 75, "prompt": prompt})
 
     configs: List[Dict] = []
     config_id = 0
@@ -51,7 +65,8 @@ def enumerate_multiverse_configs(
                         configs.append(
                             {
                                 "config_id": config_id,
-                                "k": rep["k"],
+                                "representation": rep.get("name", ""),
+                                "k": int(rep["k"]),
                                 "prompt": rep["prompt"],
                                 "lens_run": lens_run,
                                 "sigma2_rule": sigma2,

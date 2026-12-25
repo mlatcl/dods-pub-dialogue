@@ -1,0 +1,12 @@
+# CIP-0003: the four branches beside the primary run (k = 75, prompt A_current).
+# Each branch changes one costly parameter; the cheap choices (lens run, σ² rule,
+# baseline, cross-cutting threshold) are calculated inside every branch by 10_arms.
+# Read by referia CIP-002F to build _variants/<name>/.
+- name: k60
+  set: {03_cluster: {n_vq: 60}}
+- name: k90
+  set: {03_cluster: {n_vq: 90}}
+- name: prompt_b
+  set: {02_extract: {prompt_variant: B_broader}}
+- name: prompt_c
+  set: {02_extract: {prompt_variant: C_no_decon}}
