@@ -102,6 +102,22 @@ The split label brings the Privacy gap closer to the write-up's −3.4 pp, but i
 
 Cross-cutting counts and phrase totals are the largest departures from the write-up. The temporal result matches it: high entropy and no regime shift.
 
+## Primary run, temperature 0, 2026-12-25 (CIP-0003)
+
+This is the run the variant branches share. Prompt A was re-extracted at temperature 0; the stages from `02_embed` through `10_arms` then ran on those extracts. Counts still differ from the write-up's grain targets. The privacy-gap sweep above was not recomputed on this run.
+
+| Stage | Result | Write-up target |
+|-------|--------|-----------------|
+| `02_embed` | 41,035 phrases (25,569 concern; 15,466 benefit); 36,765 clustered | 19,384 concerns; 7,815 benefits |
+| `03_cluster` | k = 75 per kind; concern sizes 120–801 (median 301); benefit sizes 63–491 (median 195) | Size ranges in Results |
+| `04_grain` | 5 free lens runs; Jaccard stability 0.42 (concern), 0.39 (benefit); σ² selected 0.0562 (constrained), 0.0316 (harder), 0.1 (softer), 0.0001 (hard) | Table 5 lens lists |
+| `05_shared` | 46 of 75 concern and 53 of 75 benefit clusters cross-cutting (61.3%, 70.7%); coverage permutation p = 0.908 (concern), 0.995 (benefit); 70 reports | 48/75 concern, 37/75 benefit |
+| `06_distance` | Concerns: technology PERMANOVA R² 32.3% (pseudo-F 2.82, p = 0.0001); AI vs non-AI R² 16.9% (pseudo-F 13.79, p = 0.0001) | Distance map / tech association |
+| `07_fingerprint` | AI = `technology` label (44 reports). Largest concern gap: Privacy and Data Security, 18.2% AI vs 6.3% non-AI (+11.92 pp, technology-weighted); largest benefit gap: Technology Efficiency (+5.37 pp) | §3 pp gaps |
+| `08_temporal` | PERMANOVA across three windows: concerns R² 6.85% (p = 0.082), benefits R² 6.09% (p = 0.167); ChatGPT split: concerns p = 0.0805, benefits p = 0.332; normalised entropy 0.926–0.939 | High entropy; no regime shift |
+
+The headline findings in CIP-0003 and `_data/10_multiverse/findings.yml` are restated from this run. Lens directions are unchanged from 2026-12-24. The cluster `Data Privacy and Transparency Concerns` is not in this run; the largest uniquely named concern-cluster gap is Data Use and Sharing Concerns (+3.61 pp).
+
 ---
 
 ## Deliberate differences from dods-ai-dialogue

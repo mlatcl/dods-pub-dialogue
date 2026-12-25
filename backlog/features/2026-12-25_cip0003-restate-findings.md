@@ -1,7 +1,7 @@
 ---
 id: "2026-12-25_cip0003-restate-findings"
 title: "Restate the headline findings and set the match cut-off from the temperature-0 primary run"
-status: "Ready"
+status: "Completed"
 priority: "High"
 created: "2026-12-25"
 last_updated: "2026-12-25"
@@ -36,10 +36,10 @@ result.**
 
 ## Acceptance Criteria
 
-- [ ] The CIP table, `findings.yml` and `METHODS_MAP.md` give the temperature-0 values.
-- [ ] Every finding that changed direction or name since 2026-12-24 is listed in the CIP.
-- [ ] `match_min_cosine` is set, with the similarities it was chosen from.
-- [ ] Both were committed before the variant results were read.
+- [x] The CIP table, `findings.yml` and `METHODS_MAP.md` give the temperature-0 values.
+- [x] Every finding that changed direction or name since 2026-12-24 is listed in the CIP.
+- [x] `match_min_cosine` is set, with the similarities it was chosen from.
+- [x] Both were committed before the variant results were read.
 
 ## Related
 
@@ -49,3 +49,9 @@ result.**
 
 ### 2026-12-25
 Task created with Ready status.
+
+### 2026-12-25
+Status In Progress. Gathered the primary run only. Restated `findings.yml`, the CIP table and `METHODS_MAP.md` from that run. Replaced the missing cluster `Data Privacy and Transparency Concerns` with `Data Use and Sharing Concerns`. Set `match_min_cosine` to 0.52. Matched and unmatched similarities overlap; the ranges are in CIP-0003.
+
+### 2026-12-25
+Status Completed. Findings and `match_min_cosine` committed before any variant result was read.

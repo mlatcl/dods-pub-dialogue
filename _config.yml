@@ -38,6 +38,9 @@ exclude:
   - .bundle
   - .jekyll-cache
   - scripts
+  - _snapshots
+  - _runs
+  - _backup
   - tests
   - pytest.ini
   - "**/parameters.yml"

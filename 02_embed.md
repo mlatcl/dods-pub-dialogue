@@ -218,6 +218,11 @@ review:
           target: embedded_phrases
           filled_key: embedding
           filled_label: embedded
+          # Each flush rewrites _embed_cache.parquet (~750 MB once embedded), so a
+          # small batch spends most of its time writing the cache. After the
+          # prefetch, rows only look vectors up, so concurrency is cheap.
+          batch: 200
+          concurrency: 8
           compute: &embed_compute
             function: llm_embed_extraction_phrases
             field: embedded_phrases
@@ -245,6 +250,8 @@ review:
       skip_empty: extraction_phrases
       filled_key: embedding
       filled_label: embedded
+      batch: 200
+      concurrency: 8
       target: embedded_phrases
       requires: extraction_phrases
       compute: *embed_compute
