@@ -38,7 +38,10 @@ def test_study_declares_the_four_variants():
         assert v.set == {stage: {param: value}}
         assert first_changed_stage(stages, v) == stage
         owned = owned_stages(stages, v)
-        assert owned[0] == stage and "10_arms" in owned
+        # Runs stop at 10_arms. A stage owned after it would never run, and the
+        # variant would never be current.
+        assert owned[0] == stage and owned[-1] == "10_arms"
+        assert not {"09_prompt_sensitivity", "10_multiverse", "11_corpus_sensitivity"} & set(owned)
     assert git_ignores(ROOT, "_variants/k60/variant.yml") is True
 
 

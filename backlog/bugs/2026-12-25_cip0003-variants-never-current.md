@@ -1,7 +1,7 @@
 ---
 id: "2026-12-25_cip0003-variants-never-current"
 title: "Variants run to 10_arms are never current, so the multiverse is never complete"
-status: "In Progress"
+status: "Completed"
 priority: "High"
 created: "2026-12-25"
 last_updated: "2026-12-25"
@@ -30,9 +30,9 @@ for the Data split). Neither is a multiverse axis, and neither has an `execute` 
 
 ## Acceptance Criteria
 
-- [ ] Both pages carry `variants: primary_only`.
-- [ ] Each declared variant owns its first changed stage through `10_arms`, and nothing after.
-- [ ] A variant run to `10_arms` is `current`.
+- [x] Both pages carry `variants: primary_only`.
+- [x] Each declared variant owns its first changed stage through `10_arms`, and nothing after.
+- [x] A variant run to `10_arms` is `current`.
 
 ## Related
 
@@ -44,3 +44,7 @@ for the Data split). Neither is a multiverse axis, and neither has an `execute` 
 Task created. In a variant folder that has already run, referia versions without
 2026-12-25_cip002f-changed-settings-marked-current drop every freshness record
 when the owned stages change. Update referia before rebuilding such a folder.
+
+Fixed. Both pages carry `variants: primary_only`. `tests/test_cip0003_variants.py`
+checks that every declared variant owns nothing after `10_arms`, and
+`tests/test_cip0003_five_branches.py` that variants run to `10_arms` are `current`.

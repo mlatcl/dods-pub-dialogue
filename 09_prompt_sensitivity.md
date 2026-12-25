@@ -16,6 +16,9 @@ inherit:
   ignore:
     - viewer
 
+# A check on the primary run, not a multiverse axis: variants do not own it (CIP-0003).
+variants: primary_only
+
 display:
   layout: side_by_side
 
