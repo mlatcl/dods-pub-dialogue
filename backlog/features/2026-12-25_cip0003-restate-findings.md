@@ -30,7 +30,7 @@ result.**
 
 1. Run the primary to `10_arms`.
 2. Open `/10_multiverse/` and press **Gather**. It works without the variants and fills "Primary run".
-3. For each finding, copy the value now into `primary_value` and `primary_text`. If the direction or a cluster name has changed, change the finding and say so in the CIP.
+3. For each finding, copy the value now into `primary_value` and `primary_text`. If the direction or a cluster name has changed, change the finding and say so in the CIP. A finding cannot use a cluster name that two clusters share, because the page cannot tell which one is meant. Choose another cluster, or record that naming one by its number is needed.
 4. Read "Choosing the cut-off". Set `match_min_cosine` between the similarities of matched and other pairs, and record both ranges in the CIP.
 5. Gather again. No problem should mention a finding or the cut-off.
 

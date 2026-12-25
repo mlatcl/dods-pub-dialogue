@@ -36,6 +36,7 @@ HEADLINE_CLUSTERS = [
 def _fake_llm():
     """Replies for the cluster-label and lens prompts, read off the topic number in each phrase."""
     rng = np.random.default_rng(0)
+    given: set[str] = set()
 
     def reply(prompt, **_kwargs):
         if "Give a short label" in prompt:
@@ -43,6 +44,9 @@ def _fake_llm():
             topic = int(re.search(r"topic(\d+)", exemplar).group(1))
             is_concern = "phrases are concerns" in prompt
             label = HEADLINE_CLUSTERS[topic] if is_concern and topic < 3 else f"Theme {topic}"
+            if label in given:  # two clusters on one topic; a name is used once
+                label = f"{label} ({len(given)})"
+            given.add(label)
             return json.dumps({"label": label, "description": exemplar})
         topics = [int(t) for t in re.findall(r"^\d+: .*?topic(\d+)", prompt, re.M)]
         if "exactly these" in prompt:
@@ -104,15 +108,26 @@ def _set_parameters(ws, stage, **values):
     path.write_text(yaml.safe_dump(records), encoding="utf-8")
 
 
+def _open(root, ws, page):
+    """Open a page with the study's candidates loaded from the repository."""
+    return WebReviewer(
+        page, str(root), allowed_roots=[str(root), str(ws)],
+        compute_profile="development", candidate_paths=[str(ROOT / "_compute")],
+        project_root=str(ROOT),
+    )
+
+
+def _page_text(ws):
+    """The text of the gather page's viewers, as it is served."""
+    page = _open(ws, ws, "10_multiverse.md")
+    return re.sub(r"<[^>]+>", " ", "".join(page.render_viewer_html(v) for v in page.get_viewer_specs()))
+
+
 def _run(root, ws, **selection):
-    """`referia run`, with the study's candidates loaded from the repository."""
+    """`referia run` over the study's pages."""
 
     def opener(path):
-        return WebReviewer(
-            path.rsplit("/", 1)[-1], str(root), allowed_roots=[str(root), str(ws)],
-            compute_profile="development", candidate_paths=[str(ROOT / "_compute")],
-            project_root=str(ROOT),
-        )
+        return _open(root, ws, path.rsplit("/", 1)[-1])
 
     plan = plan_run(root, count_rows=False, opener=opener, **selection)
     # The write-up's cluster and phrase counts do not apply to a synthetic corpus.
@@ -157,14 +172,80 @@ def _gather(ws):
     return result, record
 
 
+def _write_findings(ws, findings):
+    (ws / "_data" / "10_multiverse" / "findings.yml").write_text(
+        yaml.safe_dump([{"index": "pub-dialogue-v1", "headline_findings": findings}], sort_keys=False)
+    )
+
+
+def _restated(primary):
+    """The shipped findings, turned to agree with this primary run.
+
+    Follows backlog 2026-12-25_cip0003-restate-findings: take the value now, and
+    turn the rule round where the direction has changed. A finding with no value
+    in the synthetic corpus is left out.
+    """
+    opposite = {"gt": "le", "ge": "lt", "lt": "ge", "le": "gt"}
+    holds = {"gt": np.greater, "ge": np.greater_equal, "lt": np.less, "le": np.less_equal}
+    shipped = yaml.safe_load((ROOT / "_data/10_multiverse/findings.yml").read_text())[0]
+    out = []
+    for f, now in zip(shipped["headline_findings"], primary["findings"], strict=True):
+        assert f["id"] == now["id"]
+        if now["value"] is None:
+            continue
+        rule = dict(f["holds_if"])
+        if not holds[rule["op"]](now["value"], rule["value"]):
+            rule["op"] = opposite[rule["op"]]
+        out.append({**f, "holds_if": rule, "primary_value": round(now["value"], 4)})
+    return out
+
+
+@pytest.fixture(scope="module")
+def unsettled(branches):
+    """The first gather: findings from another run, and no cut-off."""
+    return (*_gather(branches), _page_text(branches))
+
+
+@pytest.fixture(scope="module")
+def settled(branches, unsettled):
+    """The study once the findings are restated and the cut-off is set."""
+    findings = _restated(unsettled[1]["multiverse_primary"])
+    _write_findings(branches, findings)
+    _set_parameters(branches, "10_multiverse", match_min_cosine=0.5)
+    return branches, findings
+
+
 def test_variants_run_to_the_arms_are_current(branches):
     assert {s["name"]: (s["status"], s["changed"]) for s in variant_statuses(branches)} == {
         name: ("current", []) for name in VARIANT_K
     }
 
 
-def test_five_branches_gather_to_a_complete_multiverse(branches):
-    result, record = _gather(branches)
+def test_no_verdict_until_the_findings_and_the_cut_off_are_settled(unsettled):
+    result, record, page = unsettled
+    assert result.state == "failed"
+    assert record["n_branches"] == 5  # nothing is missing but the decisions
+    assert record["multiverse_complete"] is False
+    assert not record["multiverse_findings"] and not record["multiverse_matches"]
+    problems = record["multiverse_problems"]
+    assert problems[0].startswith("match_min_cosine is not set")
+    assert len(problems) > 1 and all(p.startswith("finding ") for p in problems[1:])
+
+    primary = record["multiverse_primary"]
+    assert len(primary["findings"]) == 25
+    assert len(primary["lens_gaps"]["concern"]) == 10 and len(primary["lens_gaps"]["benefit"]) == 11
+    assert len(primary["largest_cluster_gaps"]["concern"]) == 10
+    for kind in ("concern", "benefit"):
+        assert primary["matching"][kind]["matched"]["n"] > 0
+
+    assert "Not a verdict." in page and "Withheld until the gather is complete." in page
+    assert "Complete:" not in page
+    assert "Choosing the cut-off" in page
+
+
+def test_five_branches_gather_to_a_complete_multiverse(settled):
+    ws, declared = settled
+    result, record = _gather(ws)
     assert result.state == "completed", result.error
     assert record["multiverse_complete"] is True, record["multiverse_problems"]
     assert record["n_branches"] == 5
@@ -172,9 +253,9 @@ def test_five_branches_gather_to_a_complete_multiverse(branches):
     assert record["n_cross_cutting_results"] == 30
     assert record["n_distance_results"] == record["n_temporal_results"] == 10
 
-    declared = yaml.safe_load((ROOT / "_data/10_multiverse/findings.yml").read_text())[0]
     findings = {f["id"]: f for f in record["multiverse_findings"]}
-    assert list(findings) == [f["id"] for f in declared["headline_findings"]]
+    assert list(findings) == [f["id"] for f in declared]
+    assert {f["outcome"] for f in declared} == {"fingerprint", "cross_cutting", "distance", "temporal"}
     distinct = {"lens_gap": 200, "cluster_gap": 10}
     by_outcome = {"cross_cutting": 15, "distance": 5, "temporal": 5}
     for f in findings.values():
@@ -182,8 +263,23 @@ def test_five_branches_gather_to_a_complete_multiverse(branches):
         assert f["n_configurations"] == expected, f["id"]
         assert f["holds"] + f["reverses"] + f["not_found"] == expected, f["id"]
 
+    page = _page_text(ws)
+    assert "Complete: 5 branches" in page
+    assert "Not a verdict." not in page and "Withheld" not in page
 
-def test_running_again_notices_a_branch_that_has_gone(branches):
+    # No branch item is matched to two primary items.
+    for branch in record["multiverse_matches"]["branches"].values():
+        for records in branch["clusters"].values():
+            used = [r["match"] for r in records if r["match"] is not None]
+            assert len(used) == len(set(used))
+        for runs in branch["lenses"].values():
+            for lenses in runs.values():
+                used = [r["match"] for r in lenses.values() if r["match"] is not None]
+                assert len(used) == len(set(used))
+
+
+def test_running_again_notices_a_branch_that_has_gone(settled):
+    branches, _ = settled
     assert _gather(branches)[1]["multiverse_complete"] is True
     arms = branches / "_variants" / "v2" / "_data" / "corpus" / "multiverse_arms.yml"
     saved = arms.read_bytes()

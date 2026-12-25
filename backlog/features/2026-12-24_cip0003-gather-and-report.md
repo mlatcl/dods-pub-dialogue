@@ -49,6 +49,9 @@ These belong in lynguine and referia, each under its own CIP:
 ### 2026-12-24
 Task created from accepted CIP-0003 with Proposed status. Can be built and tested on synthetic arms files before the variant runs.
 
+### 2026-12-25 (matching and findings)
+CIP-0003 questions 7 to 9 are answered and applied: centred one-to-one matching, one finding per lens or cluster, and no verdict until the findings match the primary run and the cut-off is set. The remaining step before reading results is 2026-12-25_cip0003-restate-findings.
+
 ### 2026-12-25 (five synthetic branches)
 Running the page on five branches written by the real stages failed, and showed that it could call one branch a complete multiverse. The faults and fixes are in 2026-12-25_cip0003-gather-fails-on-real-stores and 2026-12-25_cip0003-variants-never-current. The matching rule and the findings still need decisions before results are read: see 2026-12-25_cip0003-settle-matching-and-findings.
 

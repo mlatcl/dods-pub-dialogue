@@ -1,7 +1,7 @@
 ---
 id: "2026-12-25_cip0003-page-says-complete"
 title: "10_multiverse shows Complete when the gather is incomplete"
-status: "In Progress"
+status: "Completed"
 priority: "High"
 created: "2026-12-25"
 last_updated: "2026-12-25"
@@ -26,9 +26,9 @@ The stored value and the stage checks are right. Only the page is wrong.
 
 ## Acceptance Criteria
 
-- [ ] An incomplete gather shows "Not a verdict" and withholds the findings table.
-- [ ] A complete gather shows its counts and the table.
-- [ ] Both are tested on the rendered page.
+- [x] An incomplete gather shows "Not a verdict" and withholds the findings table.
+- [x] A complete gather shows its counts and the table.
+- [x] Both are tested on the rendered page.
 
 ## Implementation Notes
 
@@ -46,3 +46,7 @@ lynguine.
 
 ### 2026-12-25
 Task created. Found by looking at the rendered page.
+
+Fixed on the page. `tests/test_cip0003_five_branches.py` reads the rendered text
+of an incomplete and of a complete gather. The task in referia or lynguine is not
+created yet.
