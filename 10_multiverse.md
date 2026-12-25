@@ -204,6 +204,9 @@ review:
     field: gather_multiverse
     args:
       grain: corpus
+      # Always recompute: the inputs belong to other branches, so a filled result
+      # says nothing about whether they have changed.
+      skip_filled: false
       description: Gather
       target: multiverse_findings
       compute:
@@ -212,6 +215,9 @@ review:
           field:
             - variant_status
             - n_variants
+          refresh: true
+          row_args:
+            study_root: study_root
         - function: compute_multiverse_gather
           field:
             - multiverse_findings
@@ -225,6 +231,17 @@ review:
             - n_cross_cutting_results
             - n_distance_results
             - n_temporal_results
+          refresh: true
+          row_args:
+            variant_status: variant_status
+            headline_findings: headline_findings
+            n_lens_runs: n_lens_runs
+            sigma2_rules: sigma2_rules
+            baselines: baselines
+            thresholds: thresholds
+            match_min_cosine: match_min_cosine
+            primary_baseline: primary_baseline
+            primary_threshold: primary_threshold
           column_args:
             arms_source: sourceDirectory
             arms: arms

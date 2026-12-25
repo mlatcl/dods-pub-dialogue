@@ -175,13 +175,22 @@ GRID = dict(
 )
 
 
+def _as_parquet(values):
+    """A cell as `parquet_directory` returns it: numpy arrays, nested ones too."""
+    out = np.empty(len(values), dtype=object)
+    for i, v in enumerate(values):
+        out[i] = v if isinstance(v, dict) else np.asarray(v)
+    return out
+
+
 def _call(branches, statuses=None, findings=None, **overrides):
     branches = list(branches)
     if statuses is None:
         statuses = [{"name": n, "declared": True, "status": "current"} for n in ("v1", "v2")]
     kwargs = dict(
         arms_source=[b.directory for b in branches],
-        arms=[b.arms for b in branches],
+        # multiverse_arms.yml holds a list of one record, with the rows inside it.
+        arms=[[{"Name": "corpus", "multiverse_arms": b.arms}] for b in branches],
         lenses_source=[b.directory for b in branches],
         # lenses.yml holds a list of one record (04_grain's singleton row).
         lens_rows=[
@@ -197,10 +206,10 @@ def _call(branches, statuses=None, findings=None, **overrides):
             for b in branches
         ],
         codebook_source=[b.directory for b in branches],
-        concern_centroids=[b.centroids["concern"].tolist() for b in branches],
-        benefit_centroids=[b.centroids["benefit"].tolist() for b in branches],
-        concern_labels=[b.labels["concern"] for b in branches],
-        benefit_labels=[b.labels["benefit"] for b in branches],
+        concern_centroids=[_as_parquet(b.centroids["concern"]) for b in branches],
+        benefit_centroids=[_as_parquet(b.centroids["benefit"]) for b in branches],
+        concern_labels=[_as_parquet(b.labels["concern"]) for b in branches],
+        benefit_labels=[_as_parquet(b.labels["benefit"]) for b in branches],
         variant_status=statuses,
         headline_findings=FINDINGS if findings is None else findings,
         match_min_cosine=0.8,
@@ -282,6 +291,30 @@ def test_a_stale_branch_gives_incomplete_and_no_percentages(study):
     assert not out["multiverse_complete"]
     assert out["multiverse_summary"].startswith("Incomplete")
     assert any("v1" in p and "out_of_date" in p for p in out["multiverse_problems"])
+
+
+@pytest.mark.parametrize("statuses", [None, []])
+def test_no_variant_status_is_incomplete_not_a_multiverse_of_one(study, statuses):
+    _, branches = study
+    out = _call(branches[:1], variant_status=statuses)
+    assert not out["multiverse_complete"]
+    assert any("no variant status" in p for p in out["multiverse_problems"])
+    assert out["multiverse_summary"].startswith("Incomplete")
+
+
+def test_no_headline_findings_is_incomplete(study):
+    _, branches = study
+    out = _call(branches, headline_findings=None)
+    assert not out["multiverse_complete"]
+    assert "no headline findings" in out["multiverse_problems"]
+
+
+def test_a_branch_whose_arms_file_has_no_rows_is_missing_its_arms(study):
+    _, branches = study
+    broken = copy.deepcopy(branches)
+    broken[2].arms = []
+    out = _call(broken)
+    assert "v2: missing arms" in out["multiverse_problems"]
 
 
 def test_wrong_result_counts_make_the_gather_incomplete(study):

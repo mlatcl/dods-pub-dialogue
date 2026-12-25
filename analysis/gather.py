@@ -120,8 +120,9 @@ def match_vectors(reference: np.ndarray, other: np.ndarray, min_cosine: float) -
 
 
 def _labels(raw: Any) -> List[str]:
+    # A Parquet cell is a numpy array, whose truth value is ambiguous.
     out = []
-    for item in raw or []:
+    for item in raw if raw is not None else []:
         if isinstance(item, Mapping):
             out.append(str(item.get("label") or ""))
         else:
@@ -469,14 +470,22 @@ def completeness(
     statuses: Mapping[str, str],
     counts: Mapping[str, Mapping[str, int]],
     expected: Mapping[str, Mapping[str, int]],
+    n_findings: int,
 ) -> Dict[str, Any]:
     """Whether the gather covers every branch, current, with the expected counts.
+
+    Without any variant, or without findings, there is no multiverse to report,
+    so either makes the gather incomplete.
 
     ``present`` maps a branch to ``{arms, lenses, codebook}`` booleans;
     ``statuses`` maps a variant to its freshness (``current``, ``out_of_date``,
     ``not_run``); the primary run needs no status.
     """
     problems: List[str] = []
+    if not any(b != PRIMARY for b in expected_branches):
+        problems.append("no variant status: the branches to expect are unknown")
+    if not n_findings:
+        problems.append("no headline findings")
     for b in expected_branches:
         have = present.get(b) or {}
         missing = [s for s in ("arms", "lenses", "codebook") if not have.get(s)]

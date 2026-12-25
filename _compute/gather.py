@@ -62,6 +62,21 @@ def _lens_record(cell: Any) -> Optional[Tuple[Any, Any, Any, Any]]:
     return tuple(record[f] for f in LENS_FIELDS)  # type: ignore[return-value]
 
 
+def _arms_rows(cell: Any) -> List[Mapping[str, Any]]:
+    """The arms rows in a branch's `multiverse_arms.yml` cell.
+
+    The cell is the file's list of records; 10_arms writes one singleton record
+    with its rows under `multiverse_arms`.
+    """
+    records = cell if isinstance(cell, (list, tuple)) else [cell]
+    return [
+        row
+        for record in records
+        if isinstance(record, Mapping)
+        for row in (record.get("multiverse_arms") or [])
+    ]
+
+
 def _as_mapping(value: Any) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
 
@@ -171,7 +186,7 @@ def compute_multiverse_gather(
     # Freshness of the variants, in declaration order, tells which branches to expect.
     statuses: Dict[str, str] = {}
     declared: List[str] = []
-    for s in variant_status or []:
+    for s in variant_status if variant_status is not None else []:
         if isinstance(s, Mapping) and s.get("declared", True):
             declared.append(str(s["name"]))
             statuses[str(s["name"])] = str(s.get("status") or "")
@@ -190,18 +205,23 @@ def compute_multiverse_gather(
         codebook_source, concern_centroids, benefit_centroids, concern_labels, benefit_labels
     )
 
+    rows_by = {b: [row for (cell,) in cells for row in _arms_rows(cell)] for b, cells in arms_by.items()}
+    findings_in = [f for f in (headline_findings if headline_findings is not None else []) if isinstance(f, Mapping)]
+
     present = {
-        b: {"arms": b in arms_by, "lenses": b in lens_by, "codebook": b in code_by}
+        b: {"arms": bool(rows_by.get(b)), "lenses": b in lens_by, "codebook": b in code_by}
         for b in expected_branches
     }
     branch_arms = {
-        b: g.index_arms(row for (cell,) in arms_by[b] for row in (cell if isinstance(cell, (list, tuple)) else []))
+        b: g.index_arms(rows_by[b])
         for b in expected_branches
-        if b in arms_by
+        if rows_by.get(b)
     }
     counts = g.count_results(branch_arms)
     expected = g.expected_counts(len(expected_branches), grid)
-    status = g.completeness(expected_branches, present, statuses, counts, expected)
+    status = g.completeness(
+        expected_branches, present, statuses, counts, expected, n_findings=len(findings_in)
+    )
 
     summary_scalars = {
         "n_branches": len(branch_arms),
@@ -248,8 +268,7 @@ def compute_multiverse_gather(
 
     findings = [
         g.evaluate_finding(f, branch_arms, matches, primary_labels, choice)
-        for f in (headline_findings or [])
-        if isinstance(f, Mapping)
+        for f in findings_in
     ]
     shared = {
         kind: sum(
