@@ -102,6 +102,7 @@ output:
     - multiverse_counts
     - multiverse_complete
     - multiverse_problems
+    - multiverse_primary
     - multiverse_summary
     - n_branches
     - n_fingerprint_results
@@ -118,10 +119,11 @@ viewer:
       from the primary run and from each variant under `_variants/`. Nothing
       is computed here, and no branch is run from this page.
 
-      **Assess.** Each variant's clusters and lenses are matched to the primary
-      run's by centroid cosine. A match needs a cosine of at least
-      `{{ match_min_cosine }}`; a cluster with no such match is _not found_,
-      and is never counted as holding.
+      **Assess.** Each variant's clusters and lenses are matched one-to-one to
+      the primary run's by the cosine of their centred centroids. A match needs a
+      cosine of at least {% if match_min_cosine %}`{{ match_min_cosine }}`{% else %}`match_min_cosine`, which is **not set yet**{% endif %};
+      a cluster or lens with no match is _not found_, and is never counted as
+      holding.
 
       **Address.** Each headline finding is read over every configuration it
       touches. The page reports how many hold, how many reverse and how many
@@ -149,11 +151,14 @@ viewer:
       - n_cross_cutting_results
       - n_distance_results
       - n_temporal_results
+    # A stored true or false loads as a numpy bool. Liquid counts numpy's False as
+    # true, and neither equals `true`, so the value is compared as text.
     liquid: |
       ## Gather
 
+      {% assign complete = multiverse_complete | append: "" | downcase %}
       {% if multiverse_summary %}
-      {% if multiverse_complete %}
+      {% if complete == "true" %}
       Complete: {{ n_branches }} branches; {{ n_fingerprint_results }} fingerprint,
       {{ n_cross_cutting_results }} cross-cutting, {{ n_distance_results }} distance and
       {{ n_temporal_results }} temporal results.
@@ -168,10 +173,57 @@ viewer:
       {{ multiverse_summary }}
       ```
 
-      Run or refresh the branches named above, then gather again.
+      Settle the findings and the cut-off first (see "Primary run"), then run or
+      refresh the branches named above, and gather again.
       {% endif %}
       {% else %}
       _Not gathered yet._
+      {% endif %}
+
+  - watch:
+      - multiverse_primary
+    liquid: |
+      ## Primary run
+
+      {% if multiverse_primary.findings %}
+      Read from the primary run only, so this can be used before any variant
+      result is seen. A finding with a problem must be restated in
+      `findings.yml` and in CIP-0003.
+
+      | Finding | Recorded | Now | Problem |
+      |---|---|---|---|
+      {% for f in multiverse_primary.findings %}| {{ f.statement }} | {{ f.recorded }} | {% if f.value == nil %}—{% else %}{{ f.value | round: 4 }}{% endif %} | {{ f.problem }} |
+      {% endfor %}
+
+      ### Lens gaps
+
+      | Kind | Lens | Gap (pp) |
+      |---|---|---|
+      {% for g in multiverse_primary.lens_gaps.concern %}| concern | {{ g.lens }} | {{ g.gap | round: 2 }} |
+      {% endfor %}{% for g in multiverse_primary.lens_gaps.benefit %}| benefit | {{ g.lens }} | {{ g.gap | round: 2 }} |
+      {% endfor %}
+
+      ### Largest cluster gaps
+
+      | Kind | Cluster | Gap (pp) |
+      |---|---|---|
+      {% for g in multiverse_primary.largest_cluster_gaps.concern %}| concern | {{ g.cluster }} | {{ g.gap | round: 2 }} |
+      {% endfor %}{% for g in multiverse_primary.largest_cluster_gaps.benefit %}| benefit | {{ g.cluster }} | {{ g.gap | round: 2 }} |
+      {% endfor %}
+
+      ### Choosing the cut-off
+
+      The primary run's free lens runs, matched one-to-one to run 0 with no
+      cut-off. Set `match_min_cosine` between the matched pairs and the others.
+
+      | Kind | Pairs | Lowest | 5% | Median | 95% | Highest |
+      |---|---|---|---|---|---|---|
+      {% assign m = multiverse_primary.matching.concern.matched %}| concern | matched ({{ m.n }}) | {{ m.min | round: 3 }} | {{ m.p5 | round: 3 }} | {{ m.median | round: 3 }} | {{ m.p95 | round: 3 }} | {{ m.max | round: 3 }} |
+      {% assign m = multiverse_primary.matching.concern.others %}| concern | others ({{ m.n }}) | {{ m.min | round: 3 }} | {{ m.p5 | round: 3 }} | {{ m.median | round: 3 }} | {{ m.p95 | round: 3 }} | {{ m.max | round: 3 }} |
+      {% assign m = multiverse_primary.matching.benefit.matched %}| benefit | matched ({{ m.n }}) | {{ m.min | round: 3 }} | {{ m.p5 | round: 3 }} | {{ m.median | round: 3 }} | {{ m.p95 | round: 3 }} | {{ m.max | round: 3 }} |
+      {% assign m = multiverse_primary.matching.benefit.others %}| benefit | others ({{ m.n }}) | {{ m.min | round: 3 }} | {{ m.p5 | round: 3 }} | {{ m.median | round: 3 }} | {{ m.p95 | round: 3 }} | {{ m.max | round: 3 }} |
+      {% else %}
+      _Run and save the primary run to `/10_arms/`, then click **Gather**._
       {% endif %}
 
   - watch:
@@ -180,15 +232,14 @@ viewer:
     liquid: |
       ## Headline findings
 
-      {% if multiverse_complete and multiverse_findings %}
+      {% assign complete = multiverse_complete | append: "" | downcase %}
+      {% if complete == "true" %}
       | Finding | Primary | Holds | Reverse | Not found | Configurations |
       |---|---|---|---|---|---|
       {% for f in multiverse_findings %}| {{ f.statement }} | {{ f.primary_text }} | {{ f.holds }} | {{ f.reverses }} | {{ f.not_found }} | {{ f.n_configurations }} |
       {% endfor %}
-      {% elsif multiverse_findings %}
-      _Withheld: the gather is incomplete._
       {% else %}
-      _No findings yet._
+      _Withheld until the gather is complete._
       {% endif %}
 
 execute:
@@ -225,6 +276,7 @@ review:
             - multiverse_counts
             - multiverse_complete
             - multiverse_problems
+            - multiverse_primary
             - multiverse_summary
             - n_branches
             - n_fingerprint_results
@@ -279,7 +331,7 @@ review:
       - type: FloatText
         field: match_min_cosine
         args:
-          description: Minimum cosine for a match
+          description: Minimum cosine for a match (centred)
 
   - type: Section
     title: Multiverse notes

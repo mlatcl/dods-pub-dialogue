@@ -133,6 +133,7 @@ def compute_variant_status(study_root: str = ".") -> Dict[str, Any]:
             "multiverse_counts": "mapping",
             "multiverse_complete": "bool",
             "multiverse_problems": "sequence",
+            "multiverse_primary": "mapping",
             "multiverse_summary": "str",
             "n_branches": "int",
             "n_fingerprint_results": "int",
@@ -144,8 +145,9 @@ def compute_variant_status(study_root: str = ".") -> Dict[str, Any]:
     ),
     note=(
         "CIP-0003 Stage 2: match each branch's clusters and lenses to the primary run's by "
-        "centroid cosine, evaluate the headline findings over every configuration, and "
-        "report completeness. Withholds the verdict when a branch is missing or stale."
+        "centred centroid cosine, evaluate the headline findings over every configuration, "
+        "and report completeness. Withholds the verdict when a branch is missing or stale, "
+        "the cut-off is unset, or a finding does not match the primary run."
     ),
 )
 def compute_multiverse_gather(
@@ -164,7 +166,7 @@ def compute_multiverse_gather(
     sigma2_rules: str = ",".join(VALID_SIGMA2_RULES),
     baselines: str = "technology_weighted,pooled",
     thresholds: str = "0.4,0.5,0.6",
-    match_min_cosine: float = 0.8,
+    match_min_cosine: Optional[float] = None,
     primary_baseline: str = "technology_weighted",
     primary_threshold: float = 0.5,
 ) -> Dict[str, Any]:
@@ -175,7 +177,7 @@ def compute_multiverse_gather(
         "baselines": _csv(baselines, "technology_weighted,pooled"),
         "thresholds": [float(t) for t in _csv(thresholds, "0.4,0.5,0.6")],
     }
-    min_cos = 0.8 if is_missing_scalar(match_min_cosine) else float(match_min_cosine)
+    min_cos = None if is_missing_scalar(match_min_cosine) else float(match_min_cosine)
     choice = {
         "lens_run": 0,
         "sigma2_rule": "constrained",
@@ -219,32 +221,6 @@ def compute_multiverse_gather(
     }
     counts = g.count_results(branch_arms)
     expected = g.expected_counts(len(expected_branches), grid)
-    status = g.completeness(
-        expected_branches, present, statuses, counts, expected, n_findings=len(findings_in)
-    )
-
-    summary_scalars = {
-        "n_branches": len(branch_arms),
-        "n_fingerprint_results": sum(counts["fingerprint"].values()),
-        "n_cross_cutting_results": sum(counts["cross_cutting"].values()),
-        "n_distance_results": sum(counts["distance"].values()),
-        "n_temporal_results": sum(counts["temporal"].values()),
-    }
-    base = {
-        "multiverse_counts": {"found": counts, "expected": expected},
-        "multiverse_complete": bool(status["complete"]),
-        "multiverse_problems": list(status["problems"]),
-        **summary_scalars,
-    }
-
-    # Without every branch there is nothing to compare: say so, and give no verdict.
-    if not all(all(p.values()) for p in present.values()):
-        return {
-            "multiverse_findings": [],
-            "multiverse_matches": {},
-            "multiverse_summary": g.summarise([], status),
-            **base,
-        }
 
     def branch_data(name: str) -> Dict[str, Any]:
         c_head, b_head, c_runs, b_runs = lens_by[name]
@@ -260,6 +236,53 @@ def compute_multiverse_gather(
             "lenses": lenses,
         }
 
+    # The primary run on its own says whether the findings still describe it.
+    primary: Dict[str, Any] = {}
+    input_problems: List[str] = []
+    if min_cos is None:
+        input_problems.append("match_min_cosine is not set: choose it from the primary run's similarities")
+    elif not 0.0 < min_cos <= 1.0:
+        input_problems.append(f"match_min_cosine is {min_cos:g}: it must lie in (0, 1]")
+    if all(present[g.PRIMARY].values()):
+        primary = g.primary_report(
+            findings_in, branch_arms[g.PRIMARY], branch_data(g.PRIMARY), choice, n_runs
+        )
+        input_problems += [f"finding {f['id']}: {f['problem']}" for f in primary["findings"] if f["problem"]]
+    status = g.completeness(
+        expected_branches,
+        present,
+        statuses,
+        counts,
+        expected,
+        n_findings=len(findings_in),
+        input_problems=input_problems,
+    )
+
+    summary_scalars = {
+        "n_branches": len(branch_arms),
+        "n_fingerprint_results": sum(counts["fingerprint"].values()),
+        "n_cross_cutting_results": sum(counts["cross_cutting"].values()),
+        "n_distance_results": sum(counts["distance"].values()),
+        "n_temporal_results": sum(counts["temporal"].values()),
+    }
+    base = {
+        "multiverse_counts": {"found": counts, "expected": expected},
+        "multiverse_complete": bool(status["complete"]),
+        "multiverse_problems": list(status["problems"]),
+        "multiverse_primary": primary,
+        **summary_scalars,
+    }
+
+    # An incomplete gather stores no counts, so none can be read before the
+    # branches, the findings and the cut-off are settled.
+    if not status["complete"]:
+        return {
+            "multiverse_findings": [],
+            "multiverse_matches": {},
+            "multiverse_summary": g.summarise([], status),
+            **base,
+        }
+
     data = {b: branch_data(b) for b in expected_branches}
     matches = {
         b: g.match_branch(data[g.PRIMARY], data[b], min_cos, n_runs) for b in expected_branches
@@ -270,19 +293,19 @@ def compute_multiverse_gather(
         g.evaluate_finding(f, branch_arms, matches, primary_labels, choice)
         for f in findings_in
     ]
-    shared = {
-        kind: sum(
-            1
-            for b in expected_branches
-            if b != g.PRIMARY
-            for rec in matches[b]["clusters"][kind]
-            if rec["match"] is None
-        )
+    cluster_records = {
+        kind: [rec for b in expected_branches if b != g.PRIMARY for rec in matches[b]["clusters"][kind]]
         for kind in g.KINDS
     }
+    unmatched = {k: sum(r["match"] is None for r in recs) for k, recs in cluster_records.items()}
+    contested = {k: sum(r["contested"] for r in recs) for k, recs in cluster_records.items()}
     return {
         "multiverse_findings": findings,
-        "multiverse_matches": {"clusters_unmatched": shared, "branches": _serialisable(matches, primary_labels)},
+        "multiverse_matches": {
+            "clusters_unmatched": unmatched,
+            "clusters_contested": contested,
+            "branches": _serialisable(matches, primary_labels),
+        },
         "multiverse_summary": g.summarise(findings, status),
         **base,
     }
@@ -299,6 +322,7 @@ def _serialisable(matches: Mapping[str, Any], primary_labels: Mapping[str, Seque
                         "primary": primary_labels[kind][r["index"]] if r["index"] < len(primary_labels[kind]) else None,
                         "match": r["match"],
                         "similarity": r["similarity"],
+                        "contested": r["contested"],
                     }
                     for r in recs
                 ]

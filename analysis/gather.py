@@ -5,8 +5,11 @@ things: the arms rows (``multiverse_arms.yml``), the lens groupings
 (``lenses.yml``) and the cluster centroids (``codebook.parquet``). Branches
 number their clusters and lenses independently, so a result is compared with
 the primary run only after the branch's clusters and lenses have been matched
-to the primary's by cosine similarity of centroids. A finding that cannot be
-matched is reported as *not found*; it is never counted as holding.
+one-to-one to the primary's by cosine similarity of centred centroids. A finding
+that cannot be matched is reported as *not found*; it is never counted as holding.
+
+The findings are claims about the primary run, so no verdict is given until they
+agree with the primary run that the branches share.
 
 Nothing here opens a file. The compute wrapper in ``_compute/gather.py`` passes
 the data in.
@@ -19,6 +22,7 @@ import operator
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
+from scipy.optimize import linear_sum_assignment
 
 KINDS = ("concern", "benefit")
 PRIMARY = "primary"
@@ -30,6 +34,13 @@ NOT_FOUND = "not_found"
 
 _OPS = {"gt": operator.gt, "ge": operator.ge, "lt": operator.lt, "le": operator.le}
 _LOWER_IS_BETTER = ("lt", "le")
+
+# Half a unit in the second decimal, the precision the primary values are recorded to.
+PRIMARY_TOLERANCE = 0.006
+N_LARGEST_CLUSTER_GAPS = 10
+
+# Measures of one named lens or cluster (CIP-0003, open question 9).
+ITEM_MEASURES = ("lens_gap", "cluster_gap")
 
 # The analysis choices that vary within each outcome. ``branch`` is an axis for
 # every outcome; the others come from the arms rows.
@@ -102,20 +113,48 @@ def lens_centroids(centroids: np.ndarray, lenses: Mapping[str, Any]) -> Tuple[Li
     return names, np.vstack(vecs)
 
 
-def match_vectors(reference: np.ndarray, other: np.ndarray, min_cosine: float) -> List[Dict[str, Any]]:
-    """Match each reference vector to its most similar vector in ``other``.
+def centred(centroids: np.ndarray) -> np.ndarray:
+    """Centroids less their mean, the part that every cluster shares.
 
-    Returns one record per reference vector: ``match`` (index into ``other`` or
-    ``None`` when the best cosine is below ``min_cosine``) and ``similarity``.
-    A vector is matched to its best partner even when another reference vector
-    prefers the same partner; ``n_shared_matches`` in the summary reports that.
+    Uncentred phrase embeddings all point in a similar direction, and averaging
+    clusters into a lens strengthens that, so unrelated lenses look alike.
     """
-    sims = _unit_rows(reference) @ _unit_rows(other).T
+    return centroids - centroids.mean(axis=0, keepdims=True)
+
+
+def similarity_matrix(reference: np.ndarray, other: np.ndarray) -> np.ndarray:
+    """Cosine similarity of each reference row (rows) to each other row (columns)."""
+    return _unit_rows(reference) @ _unit_rows(other).T
+
+
+def match_vectors(reference: np.ndarray, other: np.ndarray, min_cosine: float) -> List[Dict[str, Any]]:
+    """Match reference vectors one-to-one to vectors in ``other``.
+
+    The pairs chosen have the highest total similarity among those that reach
+    ``min_cosine``. Returns one record per reference vector:
+
+    - ``match``: index into ``other``, or ``None`` when it is not found;
+    - ``similarity``: cosine with its match, or with the nearest vector when
+      not found;
+    - ``contested``: not found although some vector reaches ``min_cosine``,
+      because every such vector was matched to another reference vector.
+    """
+    sims = similarity_matrix(reference, other)
+    allowed = sims >= float(min_cosine)
+    # A pair below the cut-off is worth nothing, so it never displaces one above it.
+    rows, cols = linear_sum_assignment(np.where(allowed, sims, 0.0), maximize=True)
+    partner = {int(i): int(j) for i, j in zip(rows, cols) if allowed[i, j]}
     out: List[Dict[str, Any]] = []
     for i in range(sims.shape[0]):
-        j = int(np.argmax(sims[i]))
-        s = float(sims[i, j])
-        out.append({"index": i, "match": j if s >= float(min_cosine) else None, "similarity": s})
+        j = partner.get(i)
+        out.append(
+            {
+                "index": i,
+                "match": j,
+                "similarity": float(sims[i, j] if j is not None else sims[i].max()),
+                "contested": j is None and bool(allowed[i].any()),
+            }
+        )
     return out
 
 
@@ -192,24 +231,26 @@ def match_branch(
     ``lenses`` (kind → ``{run: lens mapping}``, run 0 being the headline
     grouping). Returns ``clusters[kind]`` (list of match records) and
     ``lenses[kind][run]`` (mapping from primary lens name to a record carrying
-    the branch's lens name).
+    the branch's lens name). Each branch and kind is centred on its own mean.
     """
     clusters: Dict[str, List[Dict[str, Any]]] = {}
     lens_matches: Dict[str, Dict[int, Dict[str, Dict[str, Any]]]] = {}
     for kind in KINDS:
-        clusters[kind] = match_vectors(primary["centroids"][kind], branch["centroids"][kind], min_cosine)
-        p_names, p_vecs = lens_centroids(primary["centroids"][kind], primary["lenses"][kind][0])
+        p_centroids, b_centroids = centred(primary["centroids"][kind]), centred(branch["centroids"][kind])
+        clusters[kind] = match_vectors(p_centroids, b_centroids, min_cosine)
+        p_names, p_vecs = lens_centroids(p_centroids, primary["lenses"][kind][0])
         lens_matches[kind] = {}
         for run in range(0, int(n_lens_runs) + 1):
             mapping = (branch["lenses"][kind] or {}).get(run)
             if not mapping:
                 continue
-            b_names, b_vecs = lens_centroids(branch["centroids"][kind], mapping)
+            b_names, b_vecs = lens_centroids(b_centroids, mapping)
             matched = match_vectors(p_vecs, b_vecs, min_cosine)
             lens_matches[kind][run] = {
                 p_names[m["index"]]: {
                     "match": b_names[m["match"]] if m["match"] is not None else None,
                     "similarity": m["similarity"],
+                    "contested": m["contested"],
                 }
                 for m in matched
             }
@@ -257,7 +298,7 @@ def _config_label(branch: str, row: Mapping[str, Any]) -> Dict[str, Any]:
 
 
 def validate_finding(finding: Mapping[str, Any]) -> None:
-    for field in ("id", "outcome", "kind", "measure", "holds_if"):
+    for field in ("id", "outcome", "kind", "measure", "holds_if", "primary_value"):
         if field not in finding:
             raise ValueError(f"Finding {finding.get('id')!r} lacks {field!r}.")
     if finding["kind"] not in KINDS:
@@ -265,48 +306,54 @@ def validate_finding(finding: Mapping[str, Any]) -> None:
     rule = finding["holds_if"]
     if rule.get("op") not in _OPS or _number(rule.get("value")) is None:
         raise ValueError(f"Finding {finding['id']!r}: holds_if needs op in {sorted(_OPS)} and a numeric value.")
-    if finding["measure"] in ("lens_gap", "cluster_gap") and not finding.get("items"):
-        raise ValueError(f"Finding {finding['id']!r}: measure {finding['measure']} needs items.")
+    if _number(finding["primary_value"]) is None:
+        raise ValueError(f"Finding {finding['id']!r}: primary_value must be a number.")
+    if finding["measure"] in ITEM_MEASURES and not isinstance(finding.get("item"), str):
+        raise ValueError(f"Finding {finding['id']!r}: measure {finding['measure']} needs one item.")
 
 
 def _axis_kind(finding: Mapping[str, Any]) -> str:
     return finding["measure"] if finding["measure"] in AXES else finding["outcome"]
 
 
-def _item_values(
-    finding: Mapping[str, Any],
-    branch: str,
-    row: Mapping[str, Any],
-    matches: Mapping[str, Mapping[str, Any]],
-    primary_labels: Mapping[str, Sequence[str]],
-) -> List[Optional[float]]:
-    """Values of a lens_gap or cluster_gap finding's items in one configuration."""
-    kind = finding["kind"]
-    estimates = row.get("estimates") or {}
-    values: List[Optional[float]] = []
-    if finding["measure"] == "lens_gap":
-        run = row.get("lens_run")
-        names = list(estimates.get("lens_names") or [])
-        gaps = list(estimates.get("lens_gaps_pp") or [])
-        table = ((matches.get(branch) or {}).get("lenses", {}).get(kind, {})).get(run, {})
-        for item in finding["items"]:
-            rec = table.get(item)
-            target = rec["match"] if rec else None
-            if target is None or target not in names or names.index(target) >= len(gaps):
-                values.append(None)
-            else:
-                values.append(_number(gaps[names.index(target)]))
+def _gap(estimates: Mapping[str, Any], kind_labels: Sequence[str], measure: str, item: Optional[str]) -> Optional[float]:
+    """The gap of the lens or cluster called ``item`` in one arms row."""
+    if measure == "lens_gap":
+        names, gaps = list(estimates.get("lens_names") or []), list(estimates.get("lens_gaps_pp") or [])
     else:
-        gaps = list(estimates.get("cluster_gaps_pp") or [])
-        labels = list(primary_labels[kind])
-        recs = (matches.get(branch) or {}).get("clusters", {}).get(kind, [])
-        for item in finding["items"]:
-            if item not in labels:
-                raise ValueError(f"Finding {finding['id']!r}: {item!r} is not a primary {kind} cluster label.")
-            rec = recs[labels.index(item)] if labels.index(item) < len(recs) else None
-            j = rec["match"] if rec else None
-            values.append(_number(gaps[j]) if j is not None and j < len(gaps) else None)
-    return values
+        names, gaps = list(kind_labels), list(estimates.get("cluster_gaps_pp") or [])
+    if item is None or item not in names or names.index(item) >= len(gaps):
+        return None
+    return _number(gaps[names.index(item)])
+
+
+def _matched_gap(
+    finding: Mapping[str, Any],
+    row: Mapping[str, Any],
+    match: Mapping[str, Any],
+    primary_labels: Mapping[str, Sequence[str]],
+) -> Optional[float]:
+    """The finding's gap in one configuration, or ``None`` when its item is not found."""
+    kind, item = finding["kind"], finding["item"]
+    estimates = row.get("estimates") or {}
+    if finding["measure"] == "lens_gap":
+        record = ((match.get("lenses") or {}).get(kind) or {}).get(row.get("lens_run"), {}).get(item)
+        return _gap(estimates, (), "lens_gap", record["match"] if record else None)
+    labels = list(primary_labels[kind])
+    if item not in labels:
+        raise ValueError(f"Finding {finding['id']!r}: {item!r} is not a primary {kind} cluster label.")
+    j = match["clusters"][kind][labels.index(item)]["match"]
+    gaps = list(estimates.get("cluster_gaps_pp") or [])
+    return _number(gaps[j]) if j is not None and j < len(gaps) else None
+
+
+def _estimate(finding: Mapping[str, Any], row: Mapping[str, Any]) -> Optional[float]:
+    """A finding's value read straight from an arms row; a list is reduced to its min or max."""
+    v = _dig(row.get("estimates") or {}, finding["measure"])
+    if isinstance(v, (list, tuple)):
+        nums = [x for x in (_number(y) for y in v) if x is not None]
+        return {"min": min, "max": max}[finding.get("reduce", "min")](nums) if nums else None
+    return _number(v)
 
 
 def evaluate_finding(
@@ -324,20 +371,6 @@ def evaluate_finding(
     validate_finding(finding)
     outcome, kind, measure = finding["outcome"], finding["kind"], finding["measure"]
     op, thr = finding["holds_if"]["op"], float(finding["holds_if"]["value"])
-    reduce_fn = {"min": min, "max": max}[finding.get("reduce", "min")]
-    items = finding.get("items") or []
-
-    def reduce_values(values: Sequence[Optional[float]]) -> Tuple[str, Optional[float], Optional[float]]:
-        """Status, the value that decides it, and its margin."""
-        if not values or any(v is None for v in values):
-            found = [v for v in values if v is not None]
-            if found and not all(_passes(op, v, thr) for v in found):
-                worst = min(found, key=lambda v: _margin(op, v, thr))
-                return REVERSES, worst, _margin(op, worst, thr)
-            return NOT_FOUND, None, None
-        worst = min(values, key=lambda v: _margin(op, v, thr))
-        ok = all(_passes(op, v, thr) for v in values)
-        return (HOLDS if ok else REVERSES), worst, _margin(op, worst, thr)
 
     results: List[Dict[str, Any]] = []
     for branch, arms in branch_arms.items():
@@ -346,22 +379,17 @@ def evaluate_finding(
                 continue
             if outcome == "fingerprint" and row.get("lens_run") == 0:
                 continue
-            if measure in ("lens_gap", "cluster_gap"):
-                values = _item_values(finding, branch, row, matches, primary_labels)
+            if measure in ITEM_MEASURES:
+                value = _matched_gap(finding, row, matches.get(branch) or {}, primary_labels)
             else:
-                v = _dig(row.get("estimates") or {}, measure)
-                if isinstance(v, (list, tuple)):
-                    nums = [_number(x) for x in v]
-                    v = reduce_fn([x for x in nums if x is not None]) if any(x is not None for x in nums) else None
-                values = [_number(v)]
-            status, deciding, margin = reduce_values(values)
+                value = _estimate(finding, row)
+            status = NOT_FOUND if value is None else HOLDS if _passes(op, value, thr) else REVERSES
             results.append(
                 {
                     **_config_label(branch, row),
                     "status": status,
-                    "value": deciding,
-                    "margin": margin,
-                    "values": values,
+                    "value": value,
+                    "margin": None if value is None else _margin(op, value, thr),
                 }
             )
 
@@ -374,7 +402,6 @@ def evaluate_finding(
         results = list(seen.values())
 
     counts = {s: sum(1 for r in results if r["status"] == s) for s in (HOLDS, REVERSES, NOT_FOUND)}
-    primary_value = _primary_value(finding, branch_arms, matches, primary_labels, primary_choice, reduce_fn)
     return {
         "id": finding["id"],
         "group": finding.get("group"),
@@ -382,9 +409,9 @@ def evaluate_finding(
         "outcome": outcome,
         "kind": kind,
         "measure": measure,
-        "items": list(items),
+        "item": finding.get("item"),
         "holds_if": dict(finding["holds_if"]),
-        "primary": primary_value,
+        "primary": primary_value(finding, branch_arms.get(PRIMARY) or {}, primary_labels, primary_choice),
         "primary_text": finding.get("primary_text"),
         "n_configurations": len(results),
         **counts,
@@ -393,39 +420,141 @@ def evaluate_finding(
     }
 
 
-def _primary_value(
+# ---------------------------------------------------------------------------
+# The primary run on its own
+# ---------------------------------------------------------------------------
+
+
+def _reference_row(
+    arms: Mapping[Tuple[Any, ...], Mapping[str, Any]], outcome: str, kind: str, choice: Mapping[str, Any]
+) -> Mapping[str, Any]:
+    """The arms row of the primary run's own configuration (empty when absent)."""
+    fingerprint = outcome == "fingerprint"
+    return arms.get(
+        (
+            outcome,
+            kind,
+            choice["lens_run"] if fingerprint else None,
+            choice["sigma2_rule"] if fingerprint else None,
+            choice["baseline"] if fingerprint else None,
+            choice["threshold"] if outcome == "cross_cutting" else None,
+        )
+    ) or {}
+
+
+def primary_value(
     finding: Mapping[str, Any],
-    branch_arms: Mapping[str, Mapping[Tuple[Any, ...], Mapping[str, Any]]],
-    matches: Mapping[str, Mapping[str, Any]],
-    primary_labels: Mapping[str, Sequence[str]],
+    arms: Mapping[Tuple[Any, ...], Mapping[str, Any]],
+    labels: Mapping[str, Sequence[str]],
     choice: Mapping[str, Any],
-    reduce_fn: Any,
-) -> Any:
-    """The primary run's own value, from its reference configuration."""
-    arms = branch_arms.get(PRIMARY) or {}
-    outcome, kind = finding["outcome"], finding["kind"]
-    key = (
-        outcome,
-        kind,
-        choice.get("lens_run", 0) if outcome == "fingerprint" else None,
-        choice.get("sigma2_rule", "constrained") if outcome == "fingerprint" else None,
-        choice.get("baseline") if outcome == "fingerprint" else None,
-        choice.get("threshold") if outcome == "cross_cutting" else None,
-    )
-    row = arms.get(key)
-    if row is None:
-        return None
-    if finding["measure"] in ("lens_gap", "cluster_gap"):
-        identity = {PRIMARY: {"clusters": {kind: [{"match": i} for i in range(len(primary_labels[kind]))]}}}
-        if finding["measure"] == "lens_gap":
-            names = list((row.get("estimates") or {}).get("lens_names") or [])
-            identity = {PRIMARY: {"lenses": {kind: {key[2]: {n: {"match": n} for n in names}}}}}
-        return _item_values(finding, PRIMARY, row, identity, primary_labels)
-    v = _dig(row.get("estimates") or {}, finding["measure"])
-    if isinstance(v, (list, tuple)):
-        nums = [x for x in (_number(y) for y in v) if x is not None]
-        v = reduce_fn(nums) if nums else None
-    return _number(v)
+) -> Optional[float]:
+    """The primary run's own value of a finding; ``None`` when its lens or cluster is absent."""
+    row = _reference_row(arms, finding["outcome"], finding["kind"], choice)
+    if finding["measure"] in ITEM_MEASURES:
+        return _gap(row.get("estimates") or {}, labels[finding["kind"]], finding["measure"], finding["item"])
+    return _estimate(finding, row)
+
+
+def _finding_problem(finding: Mapping[str, Any], value: Optional[float]) -> Optional[str]:
+    """Why a finding does not describe this primary run, or ``None`` when it does."""
+    if value is None:
+        what = f"{finding['item']!r} is not in" if finding["measure"] in ITEM_MEASURES else "has no value in"
+        return f"{what} the primary run"
+    recorded = float(finding["primary_value"])
+    if not _passes(finding["holds_if"]["op"], value, float(finding["holds_if"]["value"])):
+        return f"does not hold in the primary run (now {value:.4g}, recorded {recorded:.4g})"
+    if abs(value - recorded) > PRIMARY_TOLERANCE:
+        return f"the primary run now gives {value:.4g}, recorded {recorded:.4g}"
+    return None
+
+
+def _spread_of(values: Sequence[float]) -> Dict[str, Any]:
+    v = np.asarray(values, dtype=float)
+    if not v.size:
+        return {"n": 0}
+    return {
+        "n": int(v.size),
+        "min": float(v.min()),
+        "p5": float(np.quantile(v, 0.05)),
+        "median": float(np.median(v)),
+        "p95": float(np.quantile(v, 0.95)),
+        "max": float(v.max()),
+    }
+
+
+def match_calibration(primary: Mapping[str, Any], n_lens_runs: int) -> Dict[str, Any]:
+    """Similarities for choosing the cut-off, from the primary run alone.
+
+    Each free lens run is matched one-to-one to run 0 with no cut-off. For each
+    kind, ``matched`` summarises the similarities of the pairs and ``others``
+    those of every other pair. A useful cut-off lies between the two.
+    """
+    out: Dict[str, Any] = {}
+    for kind in KINDS:
+        centroids = centred(primary["centroids"][kind])
+        _, reference = lens_centroids(centroids, primary["lenses"][kind][0])
+        matched: List[float] = []
+        others: List[float] = []
+        for run in range(1, int(n_lens_runs) + 1):
+            mapping = primary["lenses"][kind].get(run)
+            if not mapping:
+                continue
+            sims = similarity_matrix(reference, lens_centroids(centroids, mapping)[1])
+            chosen = np.zeros(sims.shape, dtype=bool)
+            chosen[linear_sum_assignment(sims, maximize=True)] = True
+            matched.extend(sims[chosen].tolist())
+            others.extend(sims[~chosen].tolist())
+        out[kind] = {"matched": _spread_of(matched), "others": _spread_of(others)}
+    return out
+
+
+def primary_report(
+    findings: Sequence[Mapping[str, Any]],
+    arms: Mapping[Tuple[Any, ...], Mapping[str, Any]],
+    primary: Mapping[str, Any],
+    choice: Mapping[str, Any],
+    n_lens_runs: int,
+) -> Dict[str, Any]:
+    """What the primary run says now, for restating the findings and choosing the cut-off.
+
+    It uses no variant, so it can be read before the variant results are.
+    """
+    labels = primary["labels"]
+    rows = []
+    for f in findings:
+        validate_finding(f)
+        value = primary_value(f, arms, labels, choice)
+        problem = _finding_problem(f, value)
+        if f["measure"] == "cluster_gap" and list(labels[f["kind"]]).count(f["item"]) > 1:
+            problem = f"{f['item']!r} names more than one cluster in the primary run"
+        rows.append(
+            {
+                "id": f["id"],
+                "statement": f.get("statement"),
+                "recorded": float(f["primary_value"]),
+                "value": value,
+                "problem": problem,
+            }
+        )
+    lens_gaps: Dict[str, Any] = {}
+    cluster_gaps: Dict[str, Any] = {}
+    for kind in KINDS:
+        estimates = _reference_row(arms, "fingerprint", kind, choice).get("estimates") or {}
+        lens_gaps[kind] = [
+            {"lens": n, "gap": _number(x)}
+            for n, x in zip(estimates.get("lens_names") or [], estimates.get("lens_gaps_pp") or [])
+        ]
+        named = [
+            {"cluster": n, "gap": _number(x)}
+            for n, x in zip(labels[kind], estimates.get("cluster_gaps_pp") or [])
+        ]
+        cluster_gaps[kind] = sorted(named, key=lambda c: -abs(c["gap"] or 0.0))[:N_LARGEST_CLUSTER_GAPS]
+    return {
+        "findings": rows,
+        "lens_gaps": lens_gaps,
+        "largest_cluster_gaps": cluster_gaps,
+        "matching": match_calibration(primary, n_lens_runs),
+    }
 
 
 def axis_spreads(results: Sequence[Mapping[str, Any]], axes: Sequence[str]) -> Dict[str, Any]:
@@ -471,17 +600,19 @@ def completeness(
     counts: Mapping[str, Mapping[str, int]],
     expected: Mapping[str, Mapping[str, int]],
     n_findings: int,
+    input_problems: Sequence[str] = (),
 ) -> Dict[str, Any]:
     """Whether the gather covers every branch, current, with the expected counts.
 
     Without any variant, or without findings, there is no multiverse to report,
-    so either makes the gather incomplete.
+    so either makes the gather incomplete. ``input_problems`` are faults in the
+    findings or the cut-off, listed first because they come first to fix.
 
     ``present`` maps a branch to ``{arms, lenses, codebook}`` booleans;
     ``statuses`` maps a variant to its freshness (``current``, ``out_of_date``,
     ``not_run``); the primary run needs no status.
     """
-    problems: List[str] = []
+    problems: List[str] = list(input_problems)
     if not any(b != PRIMARY for b in expected_branches):
         problems.append("no variant status: the branches to expect are unknown")
     if not n_findings:
@@ -528,7 +659,11 @@ __all__ = [
     "branch_name",
     "centroid_matrix",
     "lens_centroids",
+    "centred",
     "match_vectors",
+    "match_calibration",
+    "primary_report",
+    "primary_value",
     "match_branch",
     "index_arms",
     "expected_counts",
