@@ -49,6 +49,9 @@ These belong in lynguine and referia, each under its own CIP:
 ### 2026-12-24
 Task created from accepted CIP-0003 with Proposed status. Can be built and tested on synthetic arms files before the variant runs.
 
+### 2026-12-25 (five synthetic branches)
+Running the page on five branches written by the real stages failed, and showed that it could call one branch a complete multiverse. The faults and fixes are in 2026-12-25_cip0003-gather-fails-on-real-stores and 2026-12-25_cip0003-variants-never-current. The matching rule and the findings still need decisions before results are read: see 2026-12-25_cip0003-settle-matching-and-findings.
+
 ### 2026-12-25 (implementation)
 Status In Progress. Gather logic, candidates, findings and tests are done (130 tests pass). The page is rewritten as a primary-only gather over one hstack input (arms leading, `payload_field: lens_rows` for `lenses.yml`, `parquet_directory` for the codebook, output `select: corpus`). With lynguine main it loads, populates (incomplete, as no variants exist yet) and saves; the full-pipeline test skips the page only while the installed lynguine lacks the two readers. Open: sign-off on the "moves it most" definition, calibration of `match_min_cosine`, and a run on real branches.
 
