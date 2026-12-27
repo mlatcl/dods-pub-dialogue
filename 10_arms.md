@@ -57,7 +57,7 @@ viewer:
       headline grouping (run 0, constrained σ²) is written as the reference.
 
       **Address.** CIP-0003: `10_multiverse` gathers these rows across the
-      primary run and the four variant branches.
+      primary run and the declared prompt-by-k variant branches.
 
   - watch:
       - store_status

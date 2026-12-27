@@ -44,8 +44,8 @@ def enumerate_multiverse_configs(
     """Build the Cartesian product described in the write-up.
 
     Each representation (from :func:`multiverse_representations`) is crossed
-    with lens_run × σ² × baseline × crosscut threshold; five representations
-    give the write-up's 600 configurations.
+    with lens_run × σ² × baseline × crosscut threshold. Twelve representations
+    give 1,440 configurations; the CIP-0003 star of five gave 600.
     """
     if isinstance(sigma2_rules, str):
         sigma2_rules = _split_csv(sigma2_rules)

@@ -11,7 +11,7 @@ working referia/lynguine/vongole environment and private PDF store.
 | Chunk count | 10,047 | Pipeline path verified: Segment one PDF → 574 units → Save writes `_chunk_cache.yml.gz` + explode; full 66 still pending **Segment all** | Offline batch script is not the grain; use referia UI |
 | Phrase counts | 19,384 / 7,815 | not yet run | Needs Extract |
 | Canonical lens membership | committed mapping | Table 5 **names** in parameters; membership reconstructed by LLM runs | Do not paste prior JSON as authority without checking labels |
-| Multiverse | 600 configs | `enumerate_multiverse_configs` builds the grid | Running the product is deferred |
+| Multiverse | 1,440 configs (3 prompts × k = 60, 75, 90, 105) | `enumerate_multiverse_configs` builds the grid | Gathered by `10_multiverse` once every declared branch is current |
 | Human validation sample | mentioned | not specified in write-up detail | Deferred until protocol supplied |
 
 ## Assets borrowed (not code)

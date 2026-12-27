@@ -32,9 +32,13 @@ def test_study_declares_the_four_variants():
     stages = load_study_stages(ROOT)
     variants = load_variants(ROOT)
     check_variants(stages, variants)
-    assert [v.name for v in variants] == list(EXPECTED)
-    for v in variants:
-        stage, param, value = EXPECTED[v.name]
+    names = [v.name for v in variants]
+    assert names[:1] == ["k60"]
+    by_name = {v.name: v for v in variants}
+    for name in EXPECTED:
+        assert name in by_name
+    for name, (stage, param, value) in EXPECTED.items():
+        v = by_name[name]
         assert v.set == {stage: {param: value}}
         assert first_changed_stage(stages, v) == stage
         owned = owned_stages(stages, v)

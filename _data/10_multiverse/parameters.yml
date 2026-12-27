@@ -1,19 +1,9 @@
 - index: pub-dialogue-v1
-  # The grid, as 10_arms declares it. 5 branches x 40 fingerprint arms x 3 thresholds = 600
-  # configurations, which collapse to 215 distinct results per kind pair (CIP-0003).
   n_lens_runs: 5
-  sigma2_rules: "constrained,harder,softer,hard"
-  baselines: "technology_weighted,pooled"
-  thresholds: "0.4,0.5,0.6"
-  # Lowest cosine of centred centroids for a match (CIP-0003, question 8).
-  # Set 2026-12-25 from the temperature-0 primary run's free lens runs, matched
-  # one-to-one to run 0 with no cut-off. Matched and unmatched similarities
-  # overlap, so no cut-off lies between the two ranges. 0.52 is the concern
-  # unmatched 95th percentile, rounded to two decimals. Ranges and the pairs
-  # that remain eligible are recorded in CIP-0003.
+  sigma2_rules: constrained,harder,softer,hard
+  baselines: technology_weighted,pooled
+  thresholds: 0.4,0.5,0.6
   match_min_cosine: 0.52
-  # The primary run's own choices, used to read its value of each finding.
   primary_baseline: technology_weighted
   primary_threshold: 0.5
-  # Study root for the variant status (CIP-0032); the page runs in the primary run.
-  study_root: "."
+  study_root: .

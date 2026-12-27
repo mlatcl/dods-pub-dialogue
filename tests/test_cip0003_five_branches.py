@@ -108,6 +108,28 @@ def _set_parameters(ws, stage, **values):
     path.write_text(yaml.safe_dump(records), encoding="utf-8")
 
 
+def _set_five_branch_checks(ws):
+    """Keep this synthetic study on five branches after the live page moves with the grid."""
+    path = ws / "10_multiverse.md"
+    text = path.read_text()
+    for column, expect in (
+        ("n_branches", 5),
+        ("n_fingerprint_results", 400),
+        ("n_cross_cutting_results", 30),
+        ("n_distance_results", 10),
+        ("n_temporal_results", 10),
+    ):
+        text, n = re.subn(
+            rf"(column: {column}\n    expect: )\d+",
+            rf"\g<1>{expect}",
+            text,
+            count=1,
+        )
+        if n != 1:
+            raise AssertionError(f"could not set {column} check")
+    path.write_text(text)
+
+
 def _open(root, ws, page):
     """Open a page with the study's candidates loaded from the repository."""
     return WebReviewer(
@@ -155,6 +177,7 @@ def branches(tmp_path_factory):
         [{"name": n, "set": {"03_cluster": {"n_vq": k}}} for n, k in VARIANT_K.items()],
         sort_keys=False,
     ))
+    _set_five_branch_checks(ws)
 
     with pytest.MonkeyPatch.context() as patch:
         load_seeds()  # register the real function before replacing it
@@ -202,7 +225,13 @@ def _restated(primary):
 
 @pytest.fixture(scope="module")
 def unsettled(branches):
-    """The first gather: findings from another run, and no cut-off."""
+    """The first gather: findings from another run, and no cut-off.
+
+    The live study now records restated findings and a chosen cut-off, so the
+    workspace copies both. Unset the cut-off here so the unsettled gather still
+    withholds a verdict for that reason.
+    """
+    _set_parameters(branches, "10_multiverse", match_min_cosine=None)
     return (*_gather(branches), _page_text(branches))
 
 

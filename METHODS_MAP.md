@@ -64,7 +64,7 @@ here, not ported from `pub-dialogue` Python.
 | Write-up | This stage | Grain target |
 |----------|------------|--------------|
 | Prompt A/B/C on 198 chunks | `09_prompt_sensitivity` | Pairwise agreement ~0.90–0.92 |
-| 600 multiverse configs | `10_multiverse` | Directional stability of headlines |
+| 1,440 multiverse configs (3 prompts × k = 60, 75, 90, 105) | `10_multiverse` | Directional stability of headlines |
 | Phrase floors; prominence thresholds; drop thin techs; AI/Data split | `11_corpus_sensitivity` | Supplementary tables |
 
 ---

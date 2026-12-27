@@ -5,12 +5,13 @@ permalink: /10_multiverse/
 # Dialogue analyser — 10 multiverse (gather)
 # =============================================================================
 #
-# CIP-0003 Stage 2. This page gathers each branch's arms (10_arms), lens
-# arms (04_grain) and codebook (03_cluster) across the primary run and the
-# four declared variants, matches each variant's clusters and lenses to the
-# primary run's by centroid cosine, and evaluates the headline findings over
-# every configuration. It never computes a branch: a branch that is missing
-# or out of date makes the gather say so and withhold the verdict.
+# CIP-0003 Stage 2, CIP-0004. This page gathers each branch's arms
+# (10_arms), lens arms (04_grain) and codebook (03_cluster) across the
+# primary run and the declared prompt-by-k variants, matches each variant's
+# clusters and lenses to the primary run's by centroid cosine, and evaluates
+# the headline findings over every configuration. It never computes a
+# branch: a branch that is missing or out of date makes the gather say so
+# and withhold the verdict.
 #
 # It is a primary-only stage (CIP-0032): it runs once, in the primary run,
 # and reads the variant branches through `_variants/*`. It inherits nothing.
@@ -26,9 +27,9 @@ permalink: /10_multiverse/
 referia_config_version: 2
 title: "Multiverse (gather)"
 description: >
-  CIP-0003 Stage 2: gather the arms of the primary run and four variant
-  branches, match clusters and lenses to the primary run's, and read each
-  headline finding across every configuration.
+  CIP-0003 Stage 2: gather the arms of the primary run and the declared
+  prompt-by-k variant branches, match clusters and lenses to the primary
+  run's, and read each headline finding across every configuration.
 date: 2026-12-25
 seq: 100
 
@@ -341,48 +342,51 @@ review:
         args:
           description: Multiverse notes
 
-# CIP-0030 checks. 5 branches; 400 fingerprint, 30 cross-cutting, 10 distance and
-# 10 temporal results; and no problems reported by the completeness check.
+# CIP-0030 checks. The declared grid is 12 branches (k = 60, 75, 90, 105
+# on prompts A, B and C); 960 fingerprint, 72 cross-cutting, 24 distance
+# and 24 temporal results; and no problems reported by the completeness
+# check. CIP-0004 omitted k = 120 after the k = 105 size tables failed
+# the stop rule.
 checks:
   - name: branches
     store: _data/corpus/multiverse.yml
     measure: value
     column: n_branches
-    expect: 5
+    expect: 12
     on_fail: stop
-    source: "CIP-0003 Stage 2 (primary + k60, k90, prompt_b, prompt_c)"
+    source: "CIP-0004 (primary plus the eleven declared variants)"
 
   - name: fingerprint results
     store: _data/corpus/multiverse.yml
     measure: value
     column: n_fingerprint_results
-    expect: 400
+    expect: 960
     on_fail: stop
-    source: "CIP-0003 Stage 2 (5 branches x 40 arms, per kind pair)"
+    source: "CIP-0004 (12 branches x 40 arms, per kind pair)"
 
   - name: cross-cutting results
     store: _data/corpus/multiverse.yml
     measure: value
     column: n_cross_cutting_results
-    expect: 30
+    expect: 72
     on_fail: stop
-    source: "CIP-0003 Stage 2 (5 branches x 3 thresholds x 2 kinds)"
+    source: "CIP-0004 (12 branches x 3 thresholds x 2 kinds)"
 
   - name: distance results
     store: _data/corpus/multiverse.yml
     measure: value
     column: n_distance_results
-    expect: 10
+    expect: 24
     on_fail: stop
-    source: "CIP-0003 Stage 2 (5 branches x 2 kinds)"
+    source: "CIP-0004 (12 branches x 2 kinds)"
 
   - name: temporal results
     store: _data/corpus/multiverse.yml
     measure: value
     column: n_temporal_results
-    expect: 10
+    expect: 24
     on_fail: stop
-    source: "CIP-0003 Stage 2 (5 branches x 2 kinds)"
+    source: "CIP-0004 (12 branches x 2 kinds)"
 
   - name: gather complete
     store: _data/corpus/multiverse.yml
@@ -395,5 +399,6 @@ checks:
 
 # Multiverse (gather)
 
-Gather the arms of the primary run and the four variant branches for CIP-0003.
-This page reads the saved stores of each branch and never computes one.
+Gather the arms of the primary run and the declared prompt-by-k variant
+branches. This page reads the saved stores of each branch and never
+computes one.
