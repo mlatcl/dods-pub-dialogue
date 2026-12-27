@@ -52,7 +52,11 @@ _data/corpus/*
 files/replaced/
 
 # Local manuscript draft (referenced by CIPs, not tracked in git)
-2026-12-17_dialogue-analyser-write-up.docx
+*_dialogue-analyser-write-up*.docx
+reports/*_writeup-reconciliation/
+
+# Correspondence
+*.eml
 
 
 # CIP-0030 data snapshots (referia snapshot)
