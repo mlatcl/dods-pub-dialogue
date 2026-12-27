@@ -331,6 +331,25 @@ def test_emd_pair_concentrated_weights_with_tiny_tail():
     assert np.isfinite(val) and val >= 0.0
 
 
+def test_emd_pair_prompt_b_k90_concentrated_soft_weights():
+    """prompt_b_k90 04_grain hit HiGHS infeasibility on this 12×11 PPCA pair."""
+    a = np.array([
+        2.66500271e-10, 5.62108995e-13, 6.47480579e-08, 1.21206745e-07,
+        7.90560137e-10, 9.48029630e-09, 2.22442894e-09, 9.99999778e-01,
+        2.27026699e-08, 1.83561116e-17, 7.12493541e-11, 5.18381102e-11,
+    ], dtype=float)
+    b = np.array([
+        7.44667475e-08, 1.46071556e-10, 7.60755522e-07, 2.65067380e-08,
+        6.68522441e-08, 1.45012404e-06, 9.99983239e-01, 7.74759071e-09,
+        6.66183974e-08, 6.85690734e-07, 1.36221463e-05,
+    ], dtype=float)
+    cost = np.full((12, 11), 0.3)
+    cost[7, 6] = 0.17171334672358507
+    val = emd_pair(a, b, cost)
+    assert np.isfinite(val) and val >= 0.0
+    assert val == pytest.approx(0.1717, abs=5e-4)
+
+
 def test_assign_to_nearest_lens_ignores_empty_named_lens():
     """Empty named lenses must not produce NaN means that capture uncovered clusters."""
     mapping = {

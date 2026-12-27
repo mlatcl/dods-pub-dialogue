@@ -72,7 +72,26 @@ def emd_pair(a: np.ndarray, b: np.ndarray, ground_cost: np.ndarray) -> float:
         cols[r, j::m] = 1.0
     a_eq = np.vstack([rows, cols])
     b_eq = np.concatenate([a, b[keep]])
-    res = linprog(c.ravel(), A_eq=a_eq, b_eq=b_eq, bounds=(0, None), method="highs")
+    c_flat = c.ravel()
+    res = linprog(c_flat, A_eq=a_eq, b_eq=b_eq, bounds=(0, None), method="highs")
+    # Concentrated PPCA weights at small σ² leave masses far below HiGHS's
+    # default feasibility tolerance (1e-7). The transport problem is still
+    # feasible; retry with a tighter tolerance before treating it as a failure.
+    if not res.success:
+        for tol in (1e-8, 1e-10, 1e-12):
+            res = linprog(
+                c_flat,
+                A_eq=a_eq,
+                b_eq=b_eq,
+                bounds=(0, None),
+                method="highs",
+                options={
+                    "primal_feasibility_tolerance": tol,
+                    "dual_feasibility_tolerance": tol,
+                },
+            )
+            if res.success:
+                break
     if not res.success:
         raise RuntimeError(f"EMD linear programme failed: {res.message}")
     return max(0.0, float(res.fun))

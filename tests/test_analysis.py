@@ -52,22 +52,18 @@ def test_parse_windows():
     assert w[0] == (2017, 2020, "2017-2020")
 
 
-def test_multiverse_count_600():
+def test_multiverse_count_1440():
     import yaml
     from pathlib import Path
 
     data = Path(__file__).resolve().parents[1] / "_data"
     variants = yaml.safe_load((data / "10_multiverse" / "variants.yml").read_text())
     reps = multiverse_representations(variants, primary_k=75, primary_prompt="A_current")
-    assert [(r["k"], r["prompt"]) for r in reps] == [
-        (75, "A_current"),
-        (60, "A_current"),
-        (90, "A_current"),
-        (75, "B_broader"),
-        (75, "C_no_decon"),
-    ]
+    names = {r["name"] for r in reps}
+    assert {"primary", "k60", "k90", "k105", "prompt_b", "prompt_b_k105", "prompt_c_k105"} <= names
+    assert len(reps) == 12
     configs = enumerate_multiverse_configs(reps)
-    assert len(configs) == 600
+    assert len(configs) == 1440
 
 
 def test_fingerprint_gaps():

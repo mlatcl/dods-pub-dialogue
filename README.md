@@ -39,8 +39,8 @@ except the tracked templates, or PDF binaries under `files/pdfs/`.
 
 Run in `seq` order. Shared stores live in `_data/corpus/`. The primary
 run is prompt A at temperature 0, k = 75, from `01_chunk` through
-`10_arms`. `10_multiverse` gathers that primary branch with the four
-variants and belongs after those variants have finished.
+`10_arms`. `10_multiverse` gathers that primary branch with the declared
+prompt-by-k variants and belongs after those variants have finished.
 
 0. `00_fetch` — download the corpus from its original publishers into `files/` (access only; also `scripts/fetch_sources.py`)
 1. `01_chunk` — catalog PDFs and web pages and segment with lynguine `pub_dialogue.v1`
@@ -54,7 +54,7 @@ variants and belongs after those variants have finished.
 9. `08_temporal` — AI windows, normalised entropy, temporal PERMANOVA
 10. `09_prompt_sensitivity` — A/B/C prompt agreement on a stratified sample (primary only)
 11. `10_arms` — cheap analysis choices inside this branch (primary and each variant)
-12. `10_multiverse` — gather the five branches and test the headline findings (primary only)
+12. `10_multiverse` — gather the twelve branches and test the headline findings (primary only)
 13. `11_corpus_sensitivity` — phrase floors, prominence thresholds, Data split (primary only)
 
 ## Data layout
@@ -64,8 +64,9 @@ variants and belongs after those variants have finished.
 - `_data/01_chunk/`, `_data/02_extract/`, … — per-stage `parameters.yml`,
   caches, intermediates
 - `files/pdfs/` — PDF reports (gitignored)
-- `_variants/` — k60, k90, prompt_b, prompt_c (gitignored; built from
-  `_data/10_multiverse/variants.yml`)
+- `_variants/` — k60, k90, k105, prompt_b, prompt_b_k60, prompt_b_k90,
+  prompt_b_k105, prompt_c, prompt_c_k60, prompt_c_k90, prompt_c_k105
+  (gitignored; built from `_data/10_multiverse/variants.yml`)
 - `_runs/` — CLI run records (gitignored)
 
 ## Install
@@ -267,9 +268,15 @@ new primary. Duplicate labels cannot be named.
 Restate `findings.yml`, the CIP-0003 headline table and `METHODS_MAP.md`
 from the new primary, set `match_min_cosine` in
 `_data/10_multiverse/parameters.yml`, and commit those files. Then run
-the four variants to `10_arms` and gather on the primary with
-`--only 10_multiverse`. `k60` and `k90` change `n_vq`; `prompt_b` and
-`prompt_c` change `prompt_variant`. `10_multiverse` is primary-only.
+the declared variants to `10_arms` and gather on the primary with
+`--only 10_multiverse`. Combined names such as `prompt_b_k60` change
+both `prompt_variant` and `n_vq`; those B and C grain folders reuse the
+existing B or C extracts and embeddings. `k60`, `k90` and `k105`
+change `n_vq` on prompt A; `prompt_b` and `prompt_c` change
+`prompt_variant` at k = 75. B and C also run at k = 60, 90 and 105.
+k = 120 is omitted: prompt B and prompt C each have k = 105 benefit
+clusters below 30 phrases. `10_multiverse` is primary-only. The gathered
+grid is 1,440 configurations and twelve branches.
 
 ## Related
 
