@@ -66,6 +66,7 @@ GRID = {
     "sigma2_rules": ["constrained", "harder", "softer", "hard"],
     "baselines": ["technology_weighted", "pooled"],
     "thresholds": [0.4, 0.5, 0.6],
+    "comparisons": ["all_other", "excluding_data", "data_only"],
 }
 
 
@@ -95,7 +96,7 @@ def test_phase1_grid_gives_nine_representations_and_1080_configs():
     configs = enumerate_multiverse_configs(reps)
     counts = expected_counts(9, GRID)
     assert len(configs) == 1080
-    assert counts["fingerprint"]["concern"] == 360
+    assert counts["fingerprint"]["concern"] == 900
     assert counts["cross_cutting"]["concern"] == 27
     assert counts["distance"]["concern"] == counts["temporal"]["concern"] == 9
 
@@ -114,14 +115,14 @@ def test_k105_grid_gives_twelve_representations_and_1440_configs():
     configs = enumerate_multiverse_configs(reps)
     counts = expected_counts(12, GRID)
     assert len(configs) == 1440
-    assert counts["fingerprint"]["concern"] == 480
+    assert counts["fingerprint"]["concern"] == 1200
     assert counts["cross_cutting"]["concern"] == 36
     assert counts["distance"]["concern"] == counts["temporal"]["concern"] == 12
 
 
 @pytest.mark.parametrize(
     "n_branches,fingerprint,cross_cutting",
-    [(5, 200, 15), (9, 360, 27), (12, 480, 36), (15, 600, 45)],
+    [(5, 500, 15), (9, 900, 27), (12, 1200, 36), (15, 1500, 45)],
 )
 def test_expected_counts_scale_with_the_declared_grid(n_branches, fingerprint, cross_cutting):
     counts = expected_counts(n_branches, GRID)

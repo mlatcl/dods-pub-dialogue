@@ -12,7 +12,9 @@ permalink: /01_chunk/
 #   cache         _data/01_chunk/_chunk_cache.yml.gz
 #   output        _data/corpus/chunks.yml (unit grain; read by 02_extract)
 #
-# Segmentation: lynguine document_segment / pub_dialogue.v1 (body_chunks).
+# Segmentation: segment_source, which calls lynguine document_segment /
+# pub_dialogue.v1 (body_chunks) and records the hash of the file it read.
+# check_source_current re-segments a report whose file has changed (CIP-0005).
 # Write-up: paragraph chunks; split/repack >500 words; drop <40 words or
 # <80 chars; sparse-text sentence fallback.
 # =============================================================================
@@ -20,8 +22,8 @@ permalink: /01_chunk/
 referia_config_version: 2
 title: "Public dialogue sources — segment & explode"
 description: >
-  Access (+ Assess grain). Inherit the 71 UK public-dialogue sources and
-  curated metadata from 00_fetch, segment PDFs and converted web markdown with
+  Access (+ Assess grain). Inherit the 73 UK public-dialogue sources and
+  their year and technology label from 00_fetch, segment PDFs and converted web markdown with
   pub_dialogue.v1 (aspect body_chunks), and explode to one chunk row per unit.
 date: 2026-12-21
 seq: 10
@@ -60,6 +62,7 @@ cache:
   strict_columns: false
   columns:
     - units
+    - source_sha256
     - store_status
     - segment_path
     - segment_reader
@@ -79,8 +82,9 @@ output:
       - filename
       - year
       - technology
-      - technology_data_split
       - doc_id
+      - source_sha256
+      - source_current
   columns:
     - unit_id
     - text
@@ -93,7 +97,8 @@ output:
     - strategy
     - year
     - technology
-    - technology_data_split
+    - source_sha256
+    - source_current
     - segment_strategy
     - aspect
     - source_path
@@ -108,13 +113,13 @@ viewer:
       short **Assess** of grain and coverage. This page does not Address the
       shared-structure or AI-fingerprint questions.
 
-      **Access.** Data: 71 UK public-dialogue reports under `files/` (64 PDFs in
-      `pdfs/`, 7 web pages converted to markdown in `html/`), inherited from
+      **Access.** Data: 73 UK public-dialogue reports under `files/` (67 PDFs in
+      `pdfs/`, 6 web pages converted to markdown in `html/`), inherited from
       `00_fetch` (`_data/corpus/sources.yml` + `_data/corpus/corpus_metadata.yml`,
       including stable `doc_id: <Name>.pdf`). `segment_target` maps each row's
       `kind` and `filename` to `segment_path` (`pdfs/<file>.pdf` with
       `segment_reader: pdf` or `html/<Name>.md` with `segment_reader: markdown`),
-      then `document_segment` segments with `pub_dialogue.v1` and **Save**
+      then `segment_source` segments with `pub_dialogue.v1` and **Save**
       explodes units to `_data/corpus/chunks.yml`.
 
       **Assess.** Chunks under 40 words or 80 characters are excluded by
@@ -143,13 +148,34 @@ viewer:
 
       ## What this page is
 
-      Each **row is one corpus source** inherited from `00_fetch` (71 reports).
+      Each **row is one corpus source** inherited from `00_fetch` (73 reports).
       **Segment** splits a source (`segment_path`, `segment_reader`) into
       paragraph units and greys once that source has units; check **Refresh
       segment** to run it again. **Segment all** skips sources already
       segmented; **Refresh all** re-segments every visible source. Expand
-      **Units** to read chunk text. **Save** writes the cache and exploded
+      **Units** to read chunk text. A report whose file has changed since it
+      was segmented is ticked for **Refresh segment** automatically, and a run
+      stops if any stored unit came from another file. **Save** writes the cache and exploded
       `_data/corpus/chunks.yml`.
+
+compute:
+  # The hash recorded with the units against the file now in files/. Runs for
+  # every row on load, so `referia run` re-segments a replaced report.
+  - function: check_source_current
+    field:
+      - source_current
+      - refresh_segment
+    refresh: true
+    row_args:
+      name: Name
+      filename: filename
+      kind: kind
+      root: root
+      source_sha256: source_sha256
+      refresh_segment: refresh_segment
+
+execute:
+  - _segment
 
 review:
   - type: precompute
@@ -190,8 +216,11 @@ review:
           skip_filled: false
           target: units
           compute: &segment_compute
-            function: document_segment
-            field: units
+            function: segment_source
+            field:
+              - units
+              - source_sha256
+              - source_current
             refresh: true
             row_args:
               path: segment_path
@@ -242,16 +271,30 @@ review:
     args:
       description: Segment notes
 
-# CIP-0030 checks. Reference counts are from the write-up, which covered 66
+# CIP-0030 checks. The chunk count is from the write-up, which covered 66
 # reports; on_fail: stop because 02_extract is the first paid LLM stage.
 checks:
+  - name: chunks not from the current file
+    store: _data/corpus/chunks.yml
+    where: {source_current: false}
+    measure: rows
+    max: 0
+    on_fail: stop
+    source: "CIP-0005: replaced files were analysed from their old text"
+  - name: chunks without a file hash
+    store: _data/corpus/chunks.yml
+    measure: missing
+    column: source_sha256
+    max: 0
+    on_fail: stop
+    source: "CIP-0005: every unit records the file it was read from"
   - name: reports
     store: _data/corpus/chunks.yml
     measure: distinct
     column: doc_id
-    min: 66
+    expect: 73
     on_fail: stop
-    source: "write-up 2026-12-17, Methods: Data and text preparation (corpus of 66 reports)"
+    source: "CIP-0005, section 1 (73 reports, each with at least one chunk)"
   - name: chunks
     store: _data/corpus/chunks.yml
     measure: rows
@@ -271,6 +314,6 @@ checks:
 
 # Public dialogue sources — segment & explode
 
-Access (+ Assess grain). Inherit the 71 UK public-dialogue sources and curated
+Access (+ Assess grain). Inherit the 73 UK public-dialogue sources and their
 metadata from `00_fetch`, segment with `pub_dialogue.v1`, and explode to
 `_data/corpus/chunks.yml`.

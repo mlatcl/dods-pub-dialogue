@@ -24,7 +24,7 @@ referia_config_version: 2
 title: "Shared structure / cross-cutting themes"
 description: >
   Technology-equalised cluster prominence, cross-cutting coverage rule across
-  the eleven technology categories, and report-label permutation test.
+  the compared technology domains, and report-label permutation test.
 date: 2026-12-21
 seq: 50
 
@@ -76,7 +76,7 @@ viewer:
       what is distinctive to AI (`07_fingerprint`).
 
       **Address.** Write-up §5.1 (question 1): whether public dialogues across
-      eleven emerging technology categories draw on a shared repertoire of
+      emerging technology domains draw on a shared repertoire of
       concerns and aspirations.
 
   - liquid: |
@@ -84,15 +84,18 @@ viewer:
 
       Within each technology category and kind, cluster relative prominence is
       the proportion of that technology's extracted phrases assigned to the
-      cluster; cross-technology mean prominence weights all eleven technologies
+      cluster; cross-technology mean prominence weights all compared technologies
       equally so high-volume AI dialogues do not dominate. A cluster has
       substantive presence in a technology when its prominence is at least half
       its equal-technology mean (`coverage_half_mean`), and is classified as
       **cross-cutting** when present in at least `ceil(crosscut_tech_fraction × T)`
-      technologies (six of eleven at `0.5`). A reference distribution from
+      technologies (five of ten at `0.5`). Reports labelled
+      `{{ comparison_excluded_technologies }}` help to build the clusters but are
+      left out here and in every later comparison (CIP-0005). A reference distribution from
       `{{ n_permutations }}` permutations of report technology labels (fixing
       each technology's report count) tests whether observed median coverage is
-      lower than under random technology assignment.
+      lower than under random technology assignment. Mean coverage is reported
+      beside it as a secondary measure, because the median takes few values.
 
   - watch:
       - store_status
@@ -110,6 +113,7 @@ viewer:
       - concern_labels
       - benefit_labels
       - shared_headline_table
+      - shared_parameters_used
       - tech_summary_table
     liquid: |
       ## Shared-structure headline & corpus balance
@@ -119,9 +123,11 @@ viewer:
       {% endunless %}
 
       {% if shared_headline_table and shared_headline_table.size > 0 %}
-      | Kind | Cross-cutting | Share | Rule | Obs. median coverage | Null mean (5–95%) | One-sided *p* |
-      |---|---|---|---|---|---|---|
-      {% for r in shared_headline_table %}| **{{ r.kind }}** | {{ r.n_cross_cutting }} / {{ r.n_clusters }} | {{ r.pct_cross_cutting }}% | {{ r.threshold_rule }} | {{ r.observed_median_coverage }} | {{ r.null_mean }} {{ r.null_interval_90 }} | {{ r.pvalue }} |
+      {{ shared_parameters_used.n_reports }} reports in {{ shared_parameters_used.n_technologies }} domains are compared{% if shared_parameters_used.comparison_excluded_technologies.size > 0 %}; left out: {{ shared_parameters_used.comparison_excluded_technologies | join: ', ' }}{% endif %}.
+
+      | Kind | Cross-cutting | Share | Rule | Obs. median coverage | Null mean (5–95%) | One-sided *p* | Obs. mean coverage | One-sided *p* (mean) |
+      |---|---|---|---|---|---|---|---|---|
+      {% for r in shared_headline_table %}| **{{ r.kind }}** | {{ r.n_cross_cutting }} / {{ r.n_clusters }} | {{ r.pct_cross_cutting }}% | {{ r.threshold_rule }} | {{ r.observed_median_coverage }} | {{ r.null_mean }} {{ r.null_interval_90 }} | {{ r.pvalue }} | {{ r.observed_mean_coverage }} | {{ r.mean_pvalue }} |
       {% endfor %}
 
       {% if tech_summary_table and tech_summary_table.size > 0 %}
@@ -207,6 +213,7 @@ review:
             coverage_half_mean: coverage_half_mean
             crosscut_tech_fraction: crosscut_tech_fraction
             n_permutations: n_permutations
+            comparison_excluded_technologies: comparison_excluded_technologies
         - function: shared_structure_views
           field:
             - shared_headline_table
@@ -252,6 +259,10 @@ review:
           description: Report-label permutations for median-coverage test
           min: 100
           max: 10000
+      - type: Text
+        field: comparison_excluded_technologies
+        args:
+          description: Labels left out of every technology comparison (comma-separated)
       - type: Textarea
         field: shared_notes
         args:
@@ -261,4 +272,4 @@ review:
 # Shared structure / cross-cutting themes
 
 Evaluates cross-technology prominence, cross-cutting coverage, and report-label
-permutation nulls across the eleven dialogue technology categories (write-up §5.1).
+permutation nulls across the compared technology domains (write-up §5.1).

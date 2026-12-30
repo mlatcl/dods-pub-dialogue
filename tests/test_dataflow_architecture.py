@@ -229,7 +229,6 @@ def _stage_workspace(tmp_path: Path) -> Path:
                 "aspect": "body_chunks",
                 "year": m["year"],
                 "technology": m["technology"],
-                "technology_data_split": m["technology_data_split"],
                 "doc_id": m["doc_id"],
                 "chunk_index": 0,
                 "page_start": 1,
@@ -252,7 +251,6 @@ def _stage_workspace(tmp_path: Path) -> Path:
                 "Name": chunks[0]["Name"],
                 "filename": chunks[0]["filename"],
                 "technology": chunks[0]["technology"],
-                "technology_data_split": chunks[0]["technology_data_split"],
                 "year": chunks[0]["year"],
             },
             {
@@ -265,7 +263,6 @@ def _stage_workspace(tmp_path: Path) -> Path:
                 "Name": chunks[0]["Name"],
                 "filename": chunks[0]["filename"],
                 "technology": chunks[0]["technology"],
-                "technology_data_split": chunks[0]["technology_data_split"],
                 "year": chunks[0]["year"],
             },
             {
@@ -278,7 +275,6 @@ def _stage_workspace(tmp_path: Path) -> Path:
                 "Name": chunks[1]["Name"],
                 "filename": chunks[1]["filename"],
                 "technology": chunks[1]["technology"],
-                "technology_data_split": chunks[1]["technology_data_split"],
                 "year": chunks[1]["year"],
             },
             {
@@ -291,7 +287,6 @@ def _stage_workspace(tmp_path: Path) -> Path:
                 "Name": chunks[1]["Name"],
                 "filename": chunks[1]["filename"],
                 "technology": chunks[1]["technology"],
-                "technology_data_split": chunks[1]["technology_data_split"],
                 "year": chunks[1]["year"],
             },
         ]
@@ -340,12 +335,12 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
         cdf = rev._data
 
         if stage == "00_fetch":
-            assert len(cdf.index) == 71
+            assert len(cdf.index) == 73
             rev.save_flows()
             assert (ws / "_data" / "corpus" / "corpus_metadata.yml").exists()
 
         elif stage == "01_chunk":
-            assert len(cdf.index) == 71
+            assert len(cdf.index) == 73
             rev.set_index("2024_DSITCDEI_TrackerWave4")
             assert cdf.get_value_column("segment_path") == "html/2024_DSITCDEI_TrackerWave4.md"
             assert cdf.get_value_column("segment_reader") == "markdown"
@@ -363,14 +358,14 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
                 ],
                 "units",
             )
-            rev.set_index("2016_EA_Nanotechnology_and_Environment")
+            rev.set_index("2006_EA_Nanotechnology_and_Environment")
             assert int(cdf.get_value_column("year")) == 2006
-            assert cdf.get_value_column("segment_path") == "pdfs/2016_EA_Nanotechnology_and_Environment.pdf"
+            assert cdf.get_value_column("segment_path") == "pdfs/2006_EA_Nanotechnology_and_Environment.pdf"
             assert cdf.get_value_column("segment_reader") == "pdf"
             cdf.set_value_column(
                 [
                     {
-                        "unit_id": "2016_EA_Nanotechnology_and_Environment.pdf::c0000",
+                        "unit_id": "2006_EA_Nanotechnology_and_Environment.pdf::c0000",
                         "text": "Participants weighed environmental precaution and public benefit.",
                         "chunk_index": 0,
                         "word_count": 7,
@@ -466,7 +461,7 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
                 assert len(cdf.get_value_column("cluster_ids")) == 4
                 assert set(cdf.get_value_column("doc_ids")) == {
                     "2024_DSITCDEI_TrackerWave4.pdf",
-                    "2016_EA_Nanotechnology_and_Environment.pdf",
+                    "2006_EA_Nanotechnology_and_Environment.pdf",
                 }
             if stage == "10_arms":
                 # Arms read upstream parameters through inheritance.
@@ -474,11 +469,11 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
                 assert cdf.get_value_column("sigma2_rules")
                 assert cdf.get_value_column("arm_baselines") == "technology_weighted,pooled"
             if stage == "11_corpus_sensitivity":
-                assert list(cdf.get_value_column("technologies_data_split")) == [
+                assert list(cdf.get_value_column("technologies")) == [
                     "Nanotechnology",
                     "Nanotechnology",
-                    "AI",
-                    "AI",
+                    "Data and digital technologies",
+                    "Data and digital technologies",
                 ]
             chunks_before = (ws / "_data" / "corpus" / "chunks.yml").read_bytes()
             meta_before = (ws / "_data" / "corpus" / "corpus_metadata.yml").read_bytes()
@@ -501,7 +496,6 @@ def test_fetch_to_chunk_round_trip_preserves_inputs_and_propagates_inherited_edi
     rev_00 = _open_reviewer(ws, "00_fetch")
     cdf_00 = rev_00._data
     rev_00.set_index("2004_RoyalSociety_Nanotechnology")
-    cdf_00.set_value_column("AI", "technology_data_split")
     cdf_00.set_value_column("ok", "status")
     rev_00.save_flows()
 
@@ -512,7 +506,7 @@ def test_fetch_to_chunk_round_trip_preserves_inputs_and_propagates_inherited_edi
         for r in yaml.safe_load((ws / "_data" / "corpus" / "corpus_metadata.yml").read_text())
     }
     row_meta = saved_meta["2004_RoyalSociety_Nanotechnology"]
-    assert row_meta["technology_data_split"] == "AI"
+    assert row_meta["technology"] == "Nanotechnology"
     assert row_meta["status"] == "ok"
     assert "source_url" not in row_meta
     assert "filename" not in row_meta
@@ -522,7 +516,8 @@ def test_fetch_to_chunk_round_trip_preserves_inputs_and_propagates_inherited_edi
     rev_01 = _open_reviewer(ws, "01_chunk")
     cdf_01 = rev_01._data
     rev_01.set_index("2004_RoyalSociety_Nanotechnology")
-    assert cdf_01.get_value_column("technology_data_split") == "AI"
+    assert cdf_01.get_value_column("technology") == "Nanotechnology"
+    assert cdf_01.get_value_column("status") == "ok"
     assert cdf_01.get_value_column("doc_id") == "2004_RoyalSociety_Nanotechnology.pdf"
     cdf_01.set_value_column(
         [
@@ -541,7 +536,7 @@ def test_fetch_to_chunk_round_trip_preserves_inputs_and_propagates_inherited_edi
     assert len(exploded) == 1
     assert exploded[0]["unit_id"] == "2004_RoyalSociety_Nanotechnology.pdf::c0000"
     assert exploded[0]["doc_id"] == "2004_RoyalSociety_Nanotechnology.pdf"
-    assert exploded[0]["technology_data_split"] == "AI"
+    assert exploded[0]["technology"] == "Nanotechnology"
 
 
 def test_embed_stage_computes_have_disjoint_inputs_and_outputs():

@@ -55,7 +55,6 @@ output:
     - unit_ids
     - doc_ids
     - technologies
-    - technologies_data_split
     - years
     - concern_centroids
     - benefit_centroids
@@ -197,7 +196,6 @@ review:
           - unit_ids
           - doc_ids
           - technologies
-          - technologies_data_split
           - years
           - concern_centroids
           - benefit_centroids
@@ -214,7 +212,6 @@ review:
           unit_ids: unit_id
           doc_ids: doc_id
           technologies: technology
-          technologies_data_split: technology_data_split
           years: year
         row_args:
           n_clusters: n_vq

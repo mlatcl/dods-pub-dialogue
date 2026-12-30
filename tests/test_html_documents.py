@@ -20,7 +20,7 @@ HTML_NAMES = {e["Name"] for e in SOURCES if e["kind"] == "html"}
 
 def test_every_source_has_a_known_kind():
     assert {e["kind"] for e in SOURCES} <= {"pdf", "html"}
-    assert len(HTML_NAMES) == 7
+    assert len(HTML_NAMES) == 6
 
 
 def test_html_entries_split_static_hashes_and_fetched_date_across_input_and_output():
@@ -36,7 +36,7 @@ def test_html_entries_split_static_hashes_and_fetched_date_across_input_and_outp
 
 
 def test_segment_target_routes_html_to_markdown_and_preserves_doc_id():
-    assert len(SOURCES) == 71
+    assert len(SOURCES) == 73
     for src in SOURCES:
         target = segment_target(
             name=src["Name"],
@@ -61,29 +61,17 @@ def test_segment_target_and_seed_corpus_metadata_defaults():
         name="x",
         seed_year=2016,
         seed_technology="Nanotechnology",
-        seed_technology_data_split="Nanotechnology",
-        year=None,
-        technology="",
-        technology_data_split=float("nan"),
         doc_id=None,
     )
     assert seeded == {
         "year": 2016,
         "technology": "Nanotechnology",
-        "technology_data_split": "Nanotechnology",
         "doc_id": "x.pdf",
     }
-    reviewed = seed_corpus_metadata(
-        name="x",
-        seed_year=2016,
-        seed_technology="Nanotechnology",
-        seed_technology_data_split="Nanotechnology",
-        year=2006,
-        technology="Nanotechnology",
-        technology_data_split="Nanotechnology",
-        doc_id="x.pdf",
-    )
-    assert reviewed["year"] == 2006
+    # A report without a year or label in sources.yml is an error, not an empty value.
+    for missing in ({"seed_year": None}, {"seed_technology": float("nan")}):
+        with pytest.raises(ValueError, match="no year or technology"):
+            seed_corpus_metadata(**{"name": "x", "seed_year": 2016, "seed_technology": "AI", **missing})
 
 
 def test_markdown_conversion_segments_like_a_pdf_unit(tmp_path):

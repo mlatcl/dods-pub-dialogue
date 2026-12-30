@@ -83,7 +83,6 @@ output:
       - Name
       - filename
       - technology
-      - technology_data_split
       - year
   columns:
     - phrase_id
@@ -99,7 +98,6 @@ output:
     - Name
     - filename
     - technology
-    - technology_data_split
     - year
 
 viewer:

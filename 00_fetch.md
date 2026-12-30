@@ -9,8 +9,8 @@ permalink: /00_fetch/
 # ------
 #   constants     _data/corpus/constants.yml
 #   parameters    _data/00_fetch/parameters.yml
-#   input         _data/corpus/sources.yml          (read-only source URLs, reference hashes, seeds)
-#   output        _data/corpus/corpus_metadata.yml  (curated year/technology + fetch state; inherited by 01_chunk)
+#   input         _data/corpus/sources.yml          (read-only source URLs, reference hashes, year and technology)
+#   output        _data/corpus/corpus_metadata.yml  (year/technology copied from sources.yml + fetch state; inherited by 01_chunk)
 #
 # Access only (Fynesse): fetches bytes and records provenance in the output
 # store. Never writes back to sources.yml. PDFs are saved to files/pdfs/; web
@@ -23,8 +23,8 @@ title: "Corpus sources — fetch PDFs and web pages"
 description: >
   Access. Download each corpus file from its original publisher (Internet
   Archive raw copy as fallback), convert web-published reports to markdown,
-  curate document year and technology coding, and write fetch provenance to
-  _data/corpus/corpus_metadata.yml.
+  copy each report's year and technology label from sources.yml, and write
+  fetch provenance to _data/corpus/corpus_metadata.yml.
 date: 2026-12-21
 seq: 5
 
@@ -64,7 +64,6 @@ output:
     - doc_id
     - year
     - technology
-    - technology_data_split
     - year_hint
     - status
     - url_used
@@ -83,10 +82,11 @@ viewer:
       ## Access / Assess / Address
 
       **Access.** `_data/corpus/sources.yml` is the read-only input store of
-      corpus URLs, reference hashes, and initial spreadsheet seeds (`seed_year`,
-      `seed_technology`, `seed_technology_data_split`). **Fetch** downloads the
-      file under `files/` and **Save** writes only updated fields — curated
-      `year`, `technology`, `technology_data_split`, and fetch provenance — to
+      corpus URLs, reference hashes, and each report's year and technology
+      label (`seed_year`, `seed_technology`). It is the only place a year or
+      label is edited: this page copies both on every load. **Fetch** downloads
+      the file under `files/` and **Save** writes only output fields — `year`,
+      `technology`, and fetch provenance — to
       `_data/corpus/corpus_metadata.yml`, which `01_chunk` inherits together
       with `sources.yml`. **Year per file** (`year_hint`) shows the date the
       file itself carries (PDF creation date or page publication date) so a
@@ -103,6 +103,7 @@ viewer:
       ## Source: `{{ Name }}`
 
       - **Title:** {{ title }} ({{ publisher }})
+      - **Year / technology:** {{ year }} / {{ technology }} (edit in `sources.yml`)
       - **Input file / kind:** `{{ filename }}` (`{{ kind }}`) — [source URL]({{ source_url }})
       - **Fetch status:** `{{ status | default: "not run in this session" }}` · local copy: `{{ local_file | default: "missing" }}` · hash match: `{{ hash_status | default: "—" }}`{% if fetch_note %} ({{ fetch_note }}){% endif %}
 
@@ -122,17 +123,12 @@ review:
         field:
           - year
           - technology
-          - technology_data_split
           - doc_id
-        refresh: false
+        refresh: true
         row_args:
           name: Name
           seed_year: seed_year
           seed_technology: seed_technology
-          seed_technology_data_split: seed_technology_data_split
-          year: year
-          technology: technology
-          technology_data_split: technology_data_split
           doc_id: doc_id
       - function: source_presence
         field:
@@ -186,50 +182,14 @@ review:
     args:
       description: Refresh (re-download although present)
 
-  - type: BoundedIntText
-    field: year
-    args:
-      description: Year
-      min: 1900
-      max: 2100
   - type: Text
     field: year_hint
     args:
       description: "Year per file (recomputed; do not edit)"
-  - type: Dropdown
-    field: technology
-    args:
-      description: Technology (11-category primary coding)
-      options:
-        - AI
-        - Carbon capture
-        - Drones
-        - GM
-        - Gene editing
-        - Genetic technology
-        - Geoengineering
-        - Nanotechnology
-        - Neuraltech
-        - Nuclear
-        - Quantum
-  - type: Dropdown
-    field: technology_data_split
-    args:
-      description: Technology (9-category data-split coding)
-      options:
-        - AI
-        - Climate technologies
-        - Data
-        - Drones
-        - Genetic and biotechnologies
-        - Nanotechnology
-        - Neuraltech
-        - Nuclear
-        - Quantum
   - type: Textarea
     field: fetch_notes
     args:
-      description: Fetch / metadata curation notes
+      description: Fetch notes
       rows: 2
 
   - type: SaveButton
@@ -237,8 +197,8 @@ review:
 
 # Corpus sources — fetch PDFs and web pages
 
-Access. Fetch the 71 corpus files from their original publishers into
-`files/`, converting the seven web-published reports to markdown. Static URLs
-and reference hashes are read from `_data/corpus/sources.yml`; reviewed `year`,
-`technology`, `technology_data_split` and fetch state are written to
+Access. Fetch the 73 corpus files from their original publishers into
+`files/`, converting the web-published reports to markdown. Static URLs,
+reference hashes, `year` and `technology` are read from
+`_data/corpus/sources.yml`; the last two are copied, with the fetch state, to
 `_data/corpus/corpus_metadata.yml` and inherited by `01_chunk`.

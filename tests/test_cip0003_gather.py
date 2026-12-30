@@ -48,6 +48,7 @@ def _arms(prefix: str, lens_order, cluster_perm_inverse):
                 "sigma2_rule": kw.get("sigma2_rule"),
                 "baseline": kw.get("baseline"),
                 "threshold": kw.get("threshold"),
+                "comparison": kw.get("comparison"),
                 "reference": kw.get("lens_run") == 0,
                 "estimates": estimates,
             }
@@ -71,7 +72,10 @@ def _arms(prefix: str, lens_order, cluster_perm_inverse):
             }
             for rule in ("constrained",) if run == 0 else RULES:
                 for baseline in BASELINES:
-                    add("fingerprint", kind, est, lens_run=run, sigma2_rule=rule, baseline=baseline)
+                    add(
+                        "fingerprint", kind, est, lens_run=run, sigma2_rule=rule,
+                        baseline=baseline, comparison="all_other",
+                    )
         for thr in THRESHOLDS:
             add(
                 "cross_cutting",
@@ -180,6 +184,7 @@ GRID = dict(
     sigma2_rules=",".join(RULES),
     baselines=",".join(BASELINES),
     thresholds=",".join(str(t) for t in THRESHOLDS),
+    comparisons="all_other",
 )
 
 
@@ -487,6 +492,7 @@ def test_the_grid_reproduces_the_600_configurations():
             "sigma2_rules": ["constrained", "harder", "softer", "hard"],
             "baselines": ["technology_weighted", "pooled"],
             "thresholds": [0.4, 0.5, 0.6],
+            "comparisons": ["all_other"],
         },
     )
     assert len(configs) == 600

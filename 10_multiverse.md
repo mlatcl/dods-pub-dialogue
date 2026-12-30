@@ -128,7 +128,9 @@ viewer:
 
       **Address.** Each headline finding is read over every configuration it
       touches. The page reports how many hold, how many reverse and how many
-      are not found, and which analysis choice moves the finding most.
+      are not found, and which analysis choice moves the finding most. A
+      fingerprint finding is read in its own AI comparison: all other domains
+      unless `findings.yml` names another.
 
   - watch:
       - variant_status
@@ -292,6 +294,7 @@ review:
             sigma2_rules: sigma2_rules
             baselines: baselines
             thresholds: thresholds
+            comparisons: comparisons
             match_min_cosine: match_min_cosine
             primary_baseline: primary_baseline
             primary_threshold: primary_threshold
@@ -329,6 +332,10 @@ review:
         field: thresholds
         args:
           description: Cross-cutting technology fractions
+      - type: Text
+        field: comparisons
+        args:
+          description: AI comparisons (07_fingerprint)
       - type: FloatText
         field: match_min_cosine
         args:
@@ -343,7 +350,7 @@ review:
           description: Multiverse notes
 
 # CIP-0030 checks. The declared grid is 12 branches (k = 60, 75, 90, 105
-# on prompts A, B and C); 960 fingerprint, 72 cross-cutting, 24 distance
+# on prompts A, B and C); 2,400 fingerprint, 72 cross-cutting, 24 distance
 # and 24 temporal results; and no problems reported by the completeness
 # check. CIP-0004 omitted k = 120 after the k = 105 size tables failed
 # the stop rule.
@@ -360,9 +367,9 @@ checks:
     store: _data/corpus/multiverse.yml
     measure: value
     column: n_fingerprint_results
-    expect: 960
+    expect: 2400
     on_fail: stop
-    source: "CIP-0004 (12 branches x 40 arms, per kind pair)"
+    source: "CIP-0005, section 5 (12 branches x 100 results x 2 kinds)"
 
   - name: cross-cutting results
     store: _data/corpus/multiverse.yml

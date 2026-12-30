@@ -22,7 +22,7 @@ here, not ported from `pub-dialogue` Python.
 | Write-up | This stage | Grain target |
 |----------|------------|--------------|
 | 66 UK dialogue PDFs; 11 technology categories from metadata | `00_fetch` (`sources.yml` → `corpus_metadata.yml`) inherited by `01_chunk` | 66 reports; AI 41, … |
-| Paragraph chunks; split/repack >500 words; drop <40 words / <80 chars; sparse sentence fallback | `01_chunk` (`document_segment`, `pub_dialogue.v1`) | 10,047 chunks; 47.6% AI |
+| Paragraph chunks; split/repack >500 words; drop <40 words / <80 chars; sparse sentence fallback | `01_chunk` (`segment_source`, `pub_dialogue.v1`) | 10,047 chunks; 47.6% AI |
 
 ---
 
@@ -65,7 +65,22 @@ here, not ported from `pub-dialogue` Python.
 |----------|------------|--------------|
 | Prompt A/B/C on 198 chunks | `09_prompt_sensitivity` | Pairwise agreement ~0.90–0.92 |
 | 1,440 multiverse configs (3 prompts × k = 60, 75, 90, 105) | `10_multiverse` | Directional stability of headlines |
-| Phrase floors; prominence thresholds; drop thin techs; AI/Data split | `11_corpus_sensitivity` | Supplementary tables |
+| Phrase floors; prominence thresholds; drop thin techs (the AI/Data split is now a comparison in `07_fingerprint`, CIP-0005) | `11_corpus_sensitivity` | Supplementary tables |
+
+---
+
+## Corpus, labels and comparisons from CIP-0005
+
+These settings apply to runs after 2026-12-30. The results recorded below predate them.
+
+| Setting | Before | Now |
+|---------|--------|-----|
+| Reports | 71 | 73 |
+| Labels | `technology` (11) and `technology_data_split` (9) | one label, `technology`, in 11 domains; AI 24 reports, Data and digital technologies 19 |
+| Technology comparisons | all reports | 71 reports in 10 domains; the 2 Science and research reports stay in the themes |
+| AI compared with | all other reports | all other domains (47, primary), those without Data and digital technologies (28), and Data and digital technologies only (19) |
+| Coverage permutation test | median coverage | median, with mean coverage as a declared secondary measure |
+| Cross-cutting threshold at 0.5 | 6 of 11 domains | 5 of 10 domains |
 
 ---
 

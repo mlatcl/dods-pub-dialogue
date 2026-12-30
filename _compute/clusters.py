@@ -49,7 +49,6 @@ def _plain_seq(values: Sequence[Any]) -> List[Any]:
             "unit_ids": "sequence",
             "doc_ids": "sequence",
             "technologies": "sequence",
-            "technologies_data_split": "sequence",
             "years": "sequence",
         },
         outputs={
@@ -66,7 +65,6 @@ def _plain_seq(values: Sequence[Any]) -> List[Any]:
             "unit_ids": "sequence",
             "doc_ids": "sequence",
             "technologies": "sequence",
-            "technologies_data_split": "sequence",
             "years": "sequence",
         },
         effect="pure-seeded",
@@ -85,7 +83,6 @@ def kmeans_by_kind(
     unit_ids: Sequence[Any] = (),
     doc_ids: Sequence[Any] = (),
     technologies: Sequence[Any] = (),
-    technologies_data_split: Sequence[Any] = (),
     years: Sequence[Any] = (),
 ) -> Dict[str, Any]:
     """Cluster concerns and benefits separately.
@@ -124,7 +121,6 @@ def kmeans_by_kind(
         ("unit_ids", unit_ids),
         ("doc_ids", doc_ids),
         ("technologies", technologies),
-        ("technologies_data_split", technologies_data_split),
         ("years", years),
     ):
         out[key] = [] if is_missing_scalar(seq) else _plain_seq(seq)

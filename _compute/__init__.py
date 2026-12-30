@@ -12,8 +12,10 @@ from _compute.distance import compute_document_emd, document_distance_views
 from _compute.embed import check_embed_out_of_date
 from _compute.extract import llm_extract_variant
 from _compute.fetch import (
+    check_source_current,
     fetch_source,
     seed_corpus_metadata,
+    segment_source,
     segment_target,
     source_presence,
 )
@@ -31,6 +33,8 @@ from _compute.temporal import compute_temporal_dynamics, temporal_dynamics_views
 __all__ = [
     "fetch_source",
     "seed_corpus_metadata",
+    "check_source_current",
+    "segment_source",
     "segment_target",
     "source_presence",
     "kmeans_by_kind",

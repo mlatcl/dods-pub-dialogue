@@ -24,6 +24,8 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
+from analysis.comparison import COMPARISONS, PRIMARY_COMPARISON, n_distinct_baselines
+
 KINDS = ("concern", "benefit")
 PRIMARY = "primary"
 PRIMARY_DIRECTORIES = ("", ".", "_data/corpus")
@@ -182,17 +184,23 @@ def _key(row: Mapping[str, Any]) -> Tuple[Any, ...]:
         row.get("sigma2_rule"),
         row.get("baseline"),
         row.get("threshold"),
+        row.get("comparison"),
     )
 
 
 def index_arms(rows: Iterable[Mapping[str, Any]]) -> Dict[Tuple[Any, ...], Mapping[str, Any]]:
-    """Index arms rows by (outcome, kind, lens_run, sigma2_rule, baseline, threshold)."""
+    """Index arms rows by (outcome, kind, lens_run, sigma2_rule, baseline, threshold, comparison)."""
     return {_key(r): r for r in rows}
 
 
 def expected_counts(n_branches: int, grid: Mapping[str, Any]) -> Dict[str, Dict[str, int]]:
     """Distinct results expected per outcome and kind across ``n_branches``."""
-    n_fp = n_branches * int(grid["n_lens_runs"]) * len(grid["sigma2_rules"]) * len(grid["baselines"])
+    n_fp = (
+        n_branches
+        * int(grid["n_lens_runs"])
+        * len(grid["sigma2_rules"])
+        * n_distinct_baselines(grid["baselines"], grid["comparisons"])
+    )
     n_cc = n_branches * len(grid["thresholds"])
     return {
         "fingerprint": {k: n_fp for k in KINDS},
@@ -294,6 +302,7 @@ def _config_label(branch: str, row: Mapping[str, Any]) -> Dict[str, Any]:
         "sigma2_rule": row.get("sigma2_rule"),
         "baseline": row.get("baseline"),
         "threshold": row.get("threshold"),
+        "comparison": row.get("comparison"),
     }
 
 
@@ -310,6 +319,17 @@ def validate_finding(finding: Mapping[str, Any]) -> None:
         raise ValueError(f"Finding {finding['id']!r}: primary_value must be a number.")
     if finding["measure"] in ITEM_MEASURES and not isinstance(finding.get("item"), str):
         raise ValueError(f"Finding {finding['id']!r}: measure {finding['measure']} needs one item.")
+    if finding.get("comparison") and finding["outcome"] != "fingerprint":
+        raise ValueError(f"Finding {finding['id']!r}: only a fingerprint finding has a comparison.")
+    if finding.get("comparison") not in (None, *COMPARISONS):
+        raise ValueError(f"Finding {finding['id']!r}: comparison must be one of {COMPARISONS}.")
+
+
+def finding_comparison(finding: Mapping[str, Any]) -> Optional[str]:
+    """The AI comparison a fingerprint finding is about; the primary one unless it says."""
+    if finding["outcome"] != "fingerprint":
+        return None
+    return finding.get("comparison") or PRIMARY_COMPARISON
 
 
 def _axis_kind(finding: Mapping[str, Any]) -> str:
@@ -366,9 +386,11 @@ def evaluate_finding(
     """Evaluate one finding over every configuration of every branch.
 
     ``primary_choice`` names the primary run's own configuration
-    (``lens_run``, ``sigma2_rule``, ``baseline``, ``threshold``).
+    (``lens_run``, ``sigma2_rule``, ``baseline``, ``threshold``). A fingerprint
+    finding is read in its own comparison only.
     """
     validate_finding(finding)
+    comparison = finding_comparison(finding)
     outcome, kind, measure = finding["outcome"], finding["kind"], finding["measure"]
     op, thr = finding["holds_if"]["op"], float(finding["holds_if"]["value"])
 
@@ -377,7 +399,9 @@ def evaluate_finding(
         for row in arms.values():
             if row.get("outcome") != outcome or row.get("kind") != kind:
                 continue
-            if outcome == "fingerprint" and row.get("lens_run") == 0:
+            if outcome == "fingerprint" and (
+                row.get("lens_run") == 0 or row.get("comparison") != comparison
+            ):
                 continue
             if measure in ITEM_MEASURES:
                 value = _matched_gap(finding, row, matches.get(branch) or {}, primary_labels)
@@ -409,6 +433,7 @@ def evaluate_finding(
         "outcome": outcome,
         "kind": kind,
         "measure": measure,
+        "comparison": comparison,
         "item": finding.get("item"),
         "holds_if": dict(finding["holds_if"]),
         "primary": primary_value(finding, branch_arms.get(PRIMARY) or {}, primary_labels, primary_choice),
@@ -426,7 +451,11 @@ def evaluate_finding(
 
 
 def _reference_row(
-    arms: Mapping[Tuple[Any, ...], Mapping[str, Any]], outcome: str, kind: str, choice: Mapping[str, Any]
+    arms: Mapping[Tuple[Any, ...], Mapping[str, Any]],
+    outcome: str,
+    kind: str,
+    choice: Mapping[str, Any],
+    comparison: Optional[str] = None,
 ) -> Mapping[str, Any]:
     """The arms row of the primary run's own configuration (empty when absent)."""
     fingerprint = outcome == "fingerprint"
@@ -438,6 +467,7 @@ def _reference_row(
             choice["sigma2_rule"] if fingerprint else None,
             choice["baseline"] if fingerprint else None,
             choice["threshold"] if outcome == "cross_cutting" else None,
+            (comparison or PRIMARY_COMPARISON) if fingerprint else None,
         )
     ) or {}
 
@@ -449,7 +479,9 @@ def primary_value(
     choice: Mapping[str, Any],
 ) -> Optional[float]:
     """The primary run's own value of a finding; ``None`` when its lens or cluster is absent."""
-    row = _reference_row(arms, finding["outcome"], finding["kind"], choice)
+    row = _reference_row(
+        arms, finding["outcome"], finding["kind"], choice, finding_comparison(finding)
+    )
     if finding["measure"] in ITEM_MEASURES:
         return _gap(row.get("estimates") or {}, labels[finding["kind"]], finding["measure"], finding["item"])
     return _estimate(finding, row)

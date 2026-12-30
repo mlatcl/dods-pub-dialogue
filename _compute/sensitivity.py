@@ -10,6 +10,7 @@ import numpy as np
 from _compute._candidate import Spec, candidate, clean_str, is_missing_scalar
 from _compute.clusters import as_matrix
 from _compute.distance import _ground_cost_from_metric
+from analysis.comparison import compared_mask, parse_labels
 from analysis.corpus_sensitivity import (
     KindData,
     build_checks,
@@ -20,7 +21,7 @@ from analysis.emd import emd_distance_matrix
 
 
 def _doc_name(doc_id: str) -> str:
-    """``2016_EA_Nanotechnology_and_Environment.pdf`` → the metadata ``Name``."""
+    """``2006_EA_Nanotechnology_and_Environment.pdf`` → the metadata ``Name``."""
     return Path(str(doc_id)).stem
 
 
@@ -28,66 +29,37 @@ def build_doc_labels(
     doc_ids: Sequence[str],
     *,
     primary_field: str = "technology",
-    split_field: str = "technology_data_split",
     meta_names: Sequence[Any] = (),
     meta_technologies: Sequence[Any] = (),
-    meta_technologies_data_split: Sequence[Any] = (),
     technologies: Sequence[Any] = (),
-    technologies_data_split: Sequence[Any] = (),
 ) -> Dict[str, Dict[str, str]]:
     """Build ``labels[field][doc_id]`` from declared DOA columns (no file I/O).
 
-    By default ``11_corpus_sensitivity`` passes per-record ``technologies`` and
-    ``technologies_data_split`` inherited through ``codebook.parquet`` (seeded
-    from ``00_fetch``'s ``corpus_metadata.yml``). Callers may also pass
-    explicit ``meta_names``, ``meta_technologies``, and
-    ``meta_technologies_data_split`` vectors when overriding report labels
-    in-memory without re-fitting ``codebook.parquet``.
+    By default ``11_corpus_sensitivity`` passes the per-record ``technologies``
+    inherited through ``codebook.parquet`` (copied from ``sources.yml`` by
+    ``00_fetch``). Callers may instead pass ``meta_names`` and
+    ``meta_technologies`` to override report labels in memory without
+    re-fitting ``codebook.parquet``.
     """
     unique_docs = sorted({str(d) for d in doc_ids})
-    fields = [f for f in (primary_field, split_field) if f]
-    if not fields:
-        return {}
-
     has_meta = (
         not is_missing_scalar(meta_names)
         and not is_missing_scalar(meta_technologies)
         and len(meta_names) > 0
     )
-    by_name: Dict[str, Dict[str, Any]] = {}
+    by_name: Dict[str, Any] = {}
     if has_meta:
-        split_seq = (
-            list(meta_technologies_data_split)
-            if not is_missing_scalar(meta_technologies_data_split)
-            and len(meta_technologies_data_split) == len(meta_names)
-            else [None] * len(meta_names)
-        )
-        for name, tech, tech_split in zip(meta_names, meta_technologies, split_seq):
-            if is_missing_scalar(name):
-                continue
-            row: Dict[str, Any] = {primary_field: tech}
-            if split_field:
-                row[split_field] = tech_split if not is_missing_scalar(tech_split) else tech
-            by_name[str(name)] = row
+        for name, tech in zip(meta_names, meta_technologies):
+            if not is_missing_scalar(name):
+                by_name[str(name)] = tech
     else:
         if is_missing_scalar(technologies) or len(technologies) != len(doc_ids):
             raise ValueError(
                 "run_corpus_sensitivity requires either series metadata columns "
                 "(meta_names, meta_technologies) or per-record technologies."
             )
-        split_seq = (
-            list(technologies_data_split)
-            if not is_missing_scalar(technologies_data_split)
-            and len(technologies_data_split) == len(doc_ids)
-            else list(technologies)
-        )
-        for d, tech, tech_split in zip(doc_ids, technologies, split_seq):
-            name = _doc_name(str(d))
-            if name not in by_name:
-                row = {primary_field: tech}
-                if split_field:
-                    row[split_field] = tech_split if not is_missing_scalar(tech_split) else tech
-                by_name[name] = row
+        for d, tech in zip(doc_ids, technologies):
+            by_name.setdefault(_doc_name(str(d)), tech)
 
     missing = sorted({_doc_name(d) for d in unique_docs} - set(by_name))
     if missing:
@@ -95,20 +67,17 @@ def build_doc_labels(
             f"run_corpus_sensitivity: {len(missing)} reports are absent from "
             f"corpus metadata: {', '.join(missing[:5])}"
         )
-
-    labels: Dict[str, Dict[str, str]] = {}
-    for f in fields:
-        unlabelled = [
-            d for d in unique_docs if is_missing_scalar(by_name[_doc_name(d)].get(f))
-            or not str(by_name[_doc_name(d)].get(f)).strip()
-        ]
-        if unlabelled:
-            raise ValueError(
-                f"run_corpus_sensitivity: field {f!r} is empty for "
-                f"{', '.join(sorted(_doc_name(d) for d in unlabelled)[:5])}"
-            )
-        labels[f] = {d: str(by_name[_doc_name(d)][f]).strip() for d in unique_docs}
-    return labels
+    unlabelled = [
+        _doc_name(d)
+        for d in unique_docs
+        if is_missing_scalar(by_name[_doc_name(d)]) or not str(by_name[_doc_name(d)]).strip()
+    ]
+    if unlabelled:
+        raise ValueError(
+            f"run_corpus_sensitivity: field {primary_field!r} is empty for "
+            f"{', '.join(sorted(unlabelled)[:5])}"
+        )
+    return {primary_field: {d: str(by_name[_doc_name(d)]).strip() for d in unique_docs}}
 
 
 @candidate(
@@ -122,11 +91,9 @@ def build_doc_labels(
             "benefit_centroids": "array",
             "meta_names": "sequence",
             "meta_technologies": "sequence",
-            "meta_technologies_data_split": "sequence",
             "technologies": "sequence",
-            "technologies_data_split": "sequence",
             "technology_field": "str",
-            "data_split_technology_field": "str",
+            "comparison_excluded_technologies": "str",
             "min_phrases_per_report": "str",
             "relative_prominence_fractions": "str",
             "min_reports_per_tech": "int",
@@ -142,8 +109,8 @@ def build_doc_labels(
         effect="pure-seeded",
     ),
     note=(
-        "Write-up Robustness: phrase floors, prominence thresholds, thin "
-        "technologies and the alternative technology coding; labels supplied "
+        "Write-up Robustness: phrase floors, prominence thresholds and thin "
+        "technologies; labels supplied "
         "via DOA series/row columns with zero direct file I/O."
     ),
 )
@@ -155,11 +122,9 @@ def run_corpus_sensitivity(
     benefit_centroids: Any,
     meta_names: Sequence[Any] = (),
     meta_technologies: Sequence[Any] = (),
-    meta_technologies_data_split: Sequence[Any] = (),
     technologies: Sequence[Any] = (),
-    technologies_data_split: Sequence[Any] = (),
     technology_field: str = "technology",
-    data_split_technology_field: str = "technology_data_split",
+    comparison_excluded_technologies: str = "",
     min_phrases_per_report: str = "20,50,100",
     relative_prominence_fractions: str = "0.25,0.5,0.75",
     min_reports_per_tech: int = 3,
@@ -186,24 +151,25 @@ def run_corpus_sensitivity(
         )
 
     primary = clean_str(technology_field, "technology")
-    split = clean_str(data_split_technology_field, allow_empty=True)
     metric = clean_str(ground_metric, "cosine")
     docs = sorted({str(d) for d in doc_ids})
     labels = build_doc_labels(
-        docs,
+        doc_ids,
         primary_field=primary,
-        split_field=split,
         meta_names=meta_names,
         meta_technologies=meta_technologies,
-        meta_technologies_data_split=meta_technologies_data_split,
         technologies=technologies,
-        technologies_data_split=technologies_data_split,
     )
+    excluded = parse_labels(comparison_excluded_technologies)
+    keep = compared_mask([labels[primary][d] for d in docs], excluded)
+    docs = [d for d, ok in zip(docs, keep) if ok]
 
     d_idx = {d: i for i, d in enumerate(docs)}
     centroids = {"concern": as_matrix(concern_centroids), "benefit": as_matrix(benefit_centroids)}
     counts = {k: np.zeros((len(docs), c.shape[0]), dtype=float) for k, c in centroids.items()}
     for d, k_raw, cid_raw in zip(doc_ids, kinds, cluster_ids):
+        if str(d) not in d_idx:
+            continue
         k = str(k_raw)
         cid = int(cid_raw)
         if k in counts and 0 <= cid < counts[k].shape[1]:
@@ -222,7 +188,6 @@ def run_corpus_sensitivity(
     fractions = parse_number_list(relative_prominence_fractions, float)
     checks = build_checks(
         primary_field=primary,
-        split_field=split,
         min_phrases=floors,
         prominence_fractions=fractions,
         min_reports_per_tech=int(min_reports_per_tech),
@@ -239,7 +204,7 @@ def run_corpus_sensitivity(
         "corpus_sensitivity_table": rows,
         "corpus_sensitivity_parameters_used": {
             "technology_field": primary,
-            "data_split_technology_field": split,
+            "comparison_excluded_technologies": excluded,
             "min_phrases_per_report": floors,
             "relative_prominence_fractions": fractions,
             "min_reports_per_tech": int(min_reports_per_tech),
@@ -248,5 +213,6 @@ def run_corpus_sensitivity(
             "n_permutations": int(n_permutations),
             "seed": int(seed),
             "n_reports": len(docs),
+            "n_technologies": len({labels[primary][d] for d in docs}),
         },
     }

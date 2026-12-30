@@ -10,11 +10,12 @@ permalink: /11_corpus_sensitivity/
 #   1. Phrase floors: keep reports with >= 20 / 50 / 100 phrases of the kind.
 #   2. Presence at 25% / 50% / 75% of the cross-technology mean prominence.
 #   3. Drop technologies with fewer than three reports.
-#   4. Alternative technology coding (`technology_data_split`).
+# The labels in `comparison_excluded_technologies` (05_shared) are left out of
+# every check (CIP-0005).
 #
 # Corpus grain stores (`codebook.parquet`, `lenses.yml`, etc.) are
-# inherited through `08_temporal.md`, carrying `technologies` and
-# `technologies_data_split` propagated from `00_fetch` (`corpus_metadata.yml`)
+# inherited through `08_temporal.md`, carrying `technologies`
+# propagated from `00_fetch` (`corpus_metadata.yml`)
 # through `01_chunk` -> `02_extract` -> `02_embed` (`phrases.parquet`) -> `03_cluster` (`codebook.parquet`).
 # `roster:` declares `_data/corpus/corpus_metadata.yml` as a read-only Class B
 # sidecar for topology discovery without `save_flows()` ever writing to it.
@@ -24,7 +25,7 @@ referia_config_version: 2
 title: "Corpus & metadata sensitivity"
 description: >
   Phrase-count floors per report; relative-prominence thresholds; drop
-  thinly represented technologies; alternative technology coding.
+  thinly represented technologies.
 date: 2026-12-21
 seq: 110
 
@@ -77,7 +78,7 @@ viewer:
       **Assess.** Not applicable: every check varies an Address choice.
 
       **Address.** Report EMD is computed once per kind; each check subsets
-      reports or relabels them and recomputes PERMANOVA (technology and AI vs
+      reports and recomputes PERMANOVA (technology and AI vs
       non-AI), mean EMD within AI and between AI and non-AI reports, the
       number of cross-cutting clusters, median coverage and its permutation
       p-value.
@@ -92,6 +93,8 @@ viewer:
   - liquid: |
       {% if corpus_sensitivity_table %}
       ## Sensitivity checks
+
+      {{ corpus_sensitivity_parameters_used.n_reports }} reports in {{ corpus_sensitivity_parameters_used.n_technologies }} domains are compared{% if corpus_sensitivity_parameters_used.comparison_excluded_technologies.size > 0 %}; excluded: {{ corpus_sensitivity_parameters_used.comparison_excluded_technologies | join: ', ' }}{% endif %}.
 
       | Check | Kind | Reports | Techs | AI | Tech R² (p) | AI R² (p) | EMD within AI | EMD AI↔non-AI | Cross-cutting | Median cov. (p) |
       | --- | --- | ---: | ---: | ---: | --- | --- | ---: | ---: | ---: | --- |
@@ -124,9 +127,8 @@ review:
           concern_centroids: concern_centroids
           benefit_centroids: benefit_centroids
           technologies: technologies
-          technologies_data_split: technologies_data_split
           technology_field: technology_field
-          data_split_technology_field: data_split_technology_field
+          comparison_excluded_technologies: comparison_excluded_technologies
           min_phrases_per_report: min_phrases_per_report
           relative_prominence_fractions: relative_prominence_fractions
           min_reports_per_tech: min_reports_per_tech
@@ -161,10 +163,6 @@ review:
         field: technology_field
         args:
           description: Primary technology field in corpus_metadata.yml
-      - type: Text
-        field: data_split_technology_field
-        args:
-          description: Alternative technology field in corpus_metadata.yml
       - type: BoundedIntText
         field: sensitivity_n_permutations
         args:

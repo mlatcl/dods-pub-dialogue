@@ -5,8 +5,8 @@
   files_glob: "pdfs/*.pdf"
   extract_sentinel_concern: NO_CONCERN
   extract_sentinel_benefit: NO_BENEFIT
-  n_reports: 71
-  n_technologies: 11
+  n_reports: 73
+  n_technologies: 11  # 10 in technology comparisons (CIP-0005)
   primary_k: 75
   kmeans_seed: 42
   temporal_windows: "2017-2020,2021-2023,2024-2026"

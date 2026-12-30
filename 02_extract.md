@@ -56,8 +56,9 @@ filters:
     label: Has benefits
   - field: technology
     label: Technology
-    values: [AI, Carbon capture, Drones, GM, Gene editing, Genetic technology,
-             Geoengineering, Nanotechnology, Neuraltech, Nuclear, Quantum]
+    values: [AI, Climate technologies, Data and digital technologies, Drones,
+             Genetic and biotechnologies, Nanotechnology, Neuraltech, Nuclear,
+             Quantum, Road transport, Science and research]
   - field: year
     label: Year
     values: [2004, 2006, 2007, 2008, 2009, 2010, 2015, 2016, 2017, 2018,
