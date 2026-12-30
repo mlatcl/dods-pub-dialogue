@@ -7,10 +7,13 @@ This repository runs the analysis: PDF reports, technology categories,
 LLM phrase extraction, embedding + k-means themes, framing lenses, then
 shared-structure / AI-fingerprint / temporal / multiverse address stages.
 
-The current roster is 71 reports in `_data/corpus/corpus_metadata.yml`.
+The current roster is 73 reports, listed with their labels in
+`_data/corpus/sources.yml` (CIP-0005).
 The primary analysis settings are **prompt A** (`prompt_variant: A_current`)
 and **k = 75** (`n_vq: 75`). The figures a rerun should recover are those
-of the temperature-0 primary run of 2026-12-25, recorded below.
+of the temperature-0 primary run of 2026-12-25, recorded below. That run
+used the earlier 71 reports and labels, and has not yet been repeated on
+the current roster.
 
 Headline findings and the multiverse matching rule live in
 `_data/10_multiverse/findings.yml` and CIP-0003. Stage-level numbers from
@@ -25,12 +28,75 @@ and placeholder catalog shape.
 PDFs, converted HTML/markdown, derived stores with phrase text, embeddings,
 and LLM caches stay local. Copy `local.example.yml` to `local.yml`.
 `00_fetch` reads `_data/corpus/sources.yml` (`input`) and writes fetch state
-and reviewed metadata (`year`, `technology`, `technology_data_split`) to
+and a copy of each report's `year` and `technology` to
 `_data/corpus/corpus_metadata.yml` (`output`). `01_chunk` inherits `00_fetch`
 directly and writes segmented units to `_data/corpus/chunks.yml` (`pack`).
 Put PDFs under `files/pdfs/` (and fetched HTML/markdown under `files/html/`)
 as **real files** (symlinks resolve outside lynguine `allowed_roots` and fail
 Segment).
+
+### Technology labels
+
+Each report has one label. A label or year is edited only in `sources.yml`
+(`seed_technology`, `seed_year`); `00_fetch` copies both on every load.
+Reports are classified by these principles:
+
+- A report is classified by the substantive focus of the engagement: its
+  stated objectives and the questions put to participants. The concerns and
+  benefits found in it play no part.
+- **AI:** the primary focus is artificial intelligence, machine learning or
+  automated decision-making, including applications, implications and
+  governance.
+- **Data and digital technologies:** the primary focus is the collection,
+  analysis, sharing, use or governance of data, wider digital technologies,
+  or their relationship with society. This includes engagements whose primary
+  focus is biometrics or digital identity, and engagements that consider AI
+  alongside other digital technologies. An engagement that only touches on
+  biometrics or digital identity is classified by its own primary focus.
+- **Science and research:** the primary focus is science or research in
+  general, not a technology. These reports help to build the shared themes
+  but are left out of technology comparisons
+  (`comparison_excluded_technologies` in `_data/05_shared/parameters.yml`).
+- An engagement covering several technologies is classified by its
+  overarching subject.
+- Waves of a longitudinal study share a label unless the research remit
+  changes.
+- Domains are broad, grouping related techniques and applications at a
+  comparable level.
+- Classification is at report level, and reflects the material analysed
+  rather than the wider programme it came from.
+- The corpus holds primary reports of public attitudes research and
+  engagement. Evidence reviews, syntheses, and evaluations of engagements
+  already in the corpus are excluded.
+
+Labels are reviewed in a spreadsheet with the columns filename, technology
+and year. Export one from `sources.yml`, or check one against it. The check
+must pass before a primary run:
+
+```bash
+.venv/bin/python scripts/check_metadata_sheet.py export review.xlsx
+```
+
+```bash
+.venv/bin/python scripts/check_metadata_sheet.py check review.xlsx
+```
+
+### Changing a report or its file
+
+`01_chunk` records the hash of the file each unit came from. A run segments
+a report again when its file changes, and stops if any unit is left from
+another file. Extracts are kept per unit, and a unit's identifier is only its
+position in the file, so units whose text has changed must also be removed
+from the later stores. Take a snapshot, then see what would go:
+
+```bash
+.venv/bin/python scripts/clear_superseded_units.py
+```
+
+`--rename OLD=NEW` keeps the extracts of a renamed report. Nothing changes
+without `--apply`. Afterwards run `01_chunk` to `02_embed` **without**
+`--refresh`, so that only the missing units are extracted and embedded, and
+then the later stages with `--refresh`.
 
 Do not commit `local.yml`, filled corpus stores under `_data/corpus/`
 except the tracked templates, or PDF binaries under `files/pdfs/`.
@@ -55,7 +121,7 @@ prompt-by-k variants and belongs after those variants have finished.
 10. `09_prompt_sensitivity` — A/B/C prompt agreement on a stratified sample (primary only)
 11. `10_arms` — cheap analysis choices inside this branch (primary and each variant)
 12. `10_multiverse` — gather the twelve branches and test the headline findings (primary only)
-13. `11_corpus_sensitivity` — phrase floors, prominence thresholds, Data split (primary only)
+13. `11_corpus_sensitivity` — phrase floors, prominence thresholds, thin technologies (primary only)
 
 ## Data layout
 
@@ -113,7 +179,7 @@ Confirm the primary parameters before a rerun:
 | `_data/03_cluster/parameters.yml` | `seed` | `42` |
 | `_data/04_grain/parameters.yml` | `lens_temperature` | `0.7` |
 
-If `files/pdfs/` and `files/html/` already hold the 71 sources, start at
+If `files/pdfs/` and `files/html/` already hold the 73 sources, start at
 `01_chunk`. Otherwise run `00_fetch` first.
 
 Set both PopulateButtons on `02_embed` to `batch: 200` and
@@ -141,7 +207,8 @@ cd ~/mlatcl/dods-pub-dialogue
   --dry-run --yes --verbose
 ```
 
-Then run. `--refresh` recomputes rows that already have output. Five
+Then run. `--refresh` recomputes rows that already have output, including
+every paid extract and embedding. Five
 stage checks still expect an earlier grain (10,047 chunks; 2,671 chunks
 with benefits; 19,384 / 7,815 concern / benefit phrases; 27,199
 clustered phrases). Prompt A with an 8,000-character cap on the
@@ -172,13 +239,14 @@ cd ~/mlatcl/dods-pub-dialogue
 
 A finished primary run leaves these stores current:
 
-- `_data/corpus/chunks.yml` — 12,172 units from 71 reports
+- `_data/corpus/chunks.yml` — units from 73 reports
 - `_data/corpus/extracts.parquet` — prompt A extracts
 - `_data/corpus/phrases.parquet` — embedded phrases
 - `_data/corpus/codebook.parquet` — k = 75 concern and benefit clusters
 - `_data/corpus/lenses.yml` — headline lenses (run 0) and five free runs
-- `_data/corpus/multiverse_arms.yml` — 94 rows (80 fingerprint, 6
-  cross-cutting, and the distance and temporal rows)
+- `_data/corpus/multiverse_arms.yml` — 220 rows (200 fingerprint over three
+  AI comparisons, 10 reference, 6 cross-cutting, and the distance and
+  temporal rows)
 
 The CLI record is under `_runs/<run_id>/run.yml`. Stage pages also show
 the check values.
@@ -194,6 +262,9 @@ Open `http://127.0.0.1:8002/`. Each stage is a permalink (`/01_chunk/`
 is `01_chunk.md`).
 
 ## Expected primary results (2026-12-25)
+
+These results predate CIP-0005: 71 reports, the earlier labels, one AI
+comparison and no excluded domain. Restate them after the next primary run.
 
 These are the temperature-0 prompt A, k = 75 results. Extract, embed and
 the later estimators ran on that extract. AI is the `technology` label
@@ -213,7 +284,7 @@ can cross that line.
 
 | Stage | Check or store | Expected | Check currently expects |
 |-------|----------------|----------|-------------------------|
-| `01_chunk` | reports | 71 | at least 66 |
+| `01_chunk` | reports | 71 | 73 (CIP-0005) |
 | `01_chunk` | chunks | 12,172 | 10,047 ± 20% |
 | `02_extract` | chunks with concerns | 6,494 | 6,542 ± 20% |
 | `02_extract` | chunks with benefits | 4,087 | 2,671 ± 20% |
@@ -222,7 +293,7 @@ can cross that line.
 | `03_cluster` | clustered phrases | 36,765 | 27,199 ± 20% |
 | `03_cluster` | concern clusters | 75 | 75 |
 | `03_cluster` | benefit clusters | 75 | 75 |
-| `10_arms` | arm rows | 94 | 94 |
+| `10_arms` | arm rows | 94 | 220 (CIP-0005) |
 
 A check whose expected result sits outside its current expect needs
 `--accept` on the primary run: chunks, chunks with benefits, concern
@@ -276,7 +347,9 @@ change `n_vq` on prompt A; `prompt_b` and `prompt_c` change
 `prompt_variant` at k = 75. B and C also run at k = 60, 90 and 105.
 k = 120 is omitted: prompt B and prompt C each have k = 105 benefit
 clusters below 30 phrases. `10_multiverse` is primary-only. The gathered
-grid is 1,440 configurations and twelve branches.
+grid is 1,440 configurations and twelve branches for the primary AI
+comparison. The two supplementary comparisons bring the fingerprint results
+to 1,200 per kind (CIP-0005).
 
 ## Related
 
