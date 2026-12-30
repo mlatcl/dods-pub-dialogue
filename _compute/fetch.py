@@ -6,8 +6,8 @@ share one implementation. These wrappers own the Specs and the coercion of
 store values (an unpopulated ``str`` column arrives as ``None`` or ``NaN``).
 
 ``year_hint`` is what the file says about its own date (PDF creation date or
-page published date), shown beside the editable ``year`` so a wrong year can
-be caught when the file is fetched.
+page published date), shown beside ``year`` so a wrong year in ``sources.yml``
+can be caught when the file is fetched.
 
 ``fetched`` is ``"yes"`` when the file is on disk and the row is not marked
 for refresh. It is the Fetch button's target, so a present file greys the
@@ -16,7 +16,9 @@ button and Fetch all skips it; ticking ``refresh`` clears it.
 
 from __future__ import annotations
 
+import hashlib
 import math
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict
 
@@ -73,47 +75,30 @@ def source_presence(
             "name": "str",
             "seed_year": "int",
             "seed_technology": "str",
-            "seed_technology_data_split": "str",
-            "year": "int",
-            "technology": "str",
-            "technology_data_split": "str",
             "doc_id": "str",
         },
-        outputs={
-            "year": "int",
-            "technology": "str",
-            "technology_data_split": "str",
-            "doc_id": "str",
-        },
+        outputs={"year": "int", "technology": "str", "doc_id": "str"},
         effect="pure",
     ),
     note=(
-        "Initialise editable output metadata on 00_fetch from read-only "
-        "seed columns in sources.yml without overwriting saved edits."
+        "CIP-0005: copy the year and technology label from sources.yml, the only "
+        "place they are edited. A value already in the output store never wins."
     ),
 )
 def seed_corpus_metadata(
     name: str = "",
     seed_year: Any = None,
     seed_technology: str = "",
-    seed_technology_data_split: str = "",
-    year: Any = None,
-    technology: str = "",
-    technology_data_split: str = "",
     doc_id: str = "",
 ) -> Dict[str, Any]:
-    """Populate missing output metadata fields from read-only ``sources.yml`` seeds."""
-    out_year = year if not is_missing_scalar(year) else seed_year
+    """Year, label and ``doc_id`` of one report, from its ``sources.yml`` entry."""
     clean_name = clean_str(name)
+    label = clean_str(seed_technology)
+    if is_missing_scalar(seed_year) or not label:
+        raise ValueError(f"sources.yml gives no year or technology for {clean_name!r}.")
     return {
-        "year": int(out_year) if not is_missing_scalar(out_year) else 0,
-        "technology": clean_str(technology) or clean_str(seed_technology),
-        "technology_data_split": (
-            clean_str(technology_data_split)
-            or clean_str(seed_technology_data_split)
-            or clean_str(technology)
-            or clean_str(seed_technology)
-        ),
+        "year": int(seed_year),
+        "technology": label,
         "doc_id": clean_str(doc_id) or (f"{clean_name}.pdf" if clean_name else ""),
     }
 
@@ -144,6 +129,123 @@ def segment_target(
     return {
         "segment_path": seg_path,
         "segment_reader": reader,
+    }
+
+
+@lru_cache(maxsize=512)
+def _sha256(path: str, mtime_ns: int, size: int) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def file_sha256(path: Path) -> str:
+    """SHA-256 of a file, or ``""`` when it is absent. Unchanged files are read once."""
+    if not path.is_file():
+        return ""
+    stat = path.stat()
+    return _sha256(str(path.resolve()), stat.st_mtime_ns, stat.st_size)
+
+
+@candidate(
+    "segment_source",
+    Spec(
+        inputs={
+            "path": "str",
+            "reader": "str",
+            "strategy": "str",
+            "aspect": "str",
+            "root": "str",
+            "min_chunk_words": "int",
+            "min_chunk_chars": "int",
+            "max_chunk_words": "int",
+            "on_sparse_text": "str",
+            "sentence_fallback_target_words": "int",
+            "sentence_fallback_min_paragraphs": "int",
+            "min_text_coverage": "float",
+            "filter_chrome": "bool",
+        },
+        outputs={"units": "sequence", "source_sha256": "str", "source_current": "bool"},
+        effect="read-io",
+    ),
+    note=(
+        "CIP-0005: lynguine document_segment, with the hash of the file the units "
+        "were read from."
+    ),
+)
+def segment_source(
+    path: str,
+    reader: str = "pdf",
+    strategy: str = "pub_dialogue.v1",
+    aspect: str = "body_chunks",
+    root: str = "files",
+    min_chunk_words: int = 40,
+    min_chunk_chars: int = 80,
+    max_chunk_words: int = 500,
+    on_sparse_text: str = "warn",
+    sentence_fallback_target_words: int = 300,
+    sentence_fallback_min_paragraphs: int = 3,
+    min_text_coverage: float = 0.5,
+    filter_chrome: bool = False,
+) -> Dict[str, Any]:
+    """Segment one report and record which file its units came from."""
+    from lynguine.access.documents import document_segment
+
+    files_root = clean_str(root, "files")
+    digest = file_sha256(Path(files_root) / path)
+    units = document_segment(
+        path,
+        reader=clean_str(reader, "pdf"),
+        strategy=clean_str(strategy, "pub_dialogue.v1"),
+        aspect=clean_str(aspect, "body_chunks"),
+        root=files_root,
+        min_chunk_words=int(min_chunk_words),
+        min_chunk_chars=int(min_chunk_chars),
+        max_chunk_words=int(max_chunk_words),
+        on_sparse_text=clean_str(on_sparse_text, "warn"),
+        sentence_fallback_target_words=int(sentence_fallback_target_words),
+        sentence_fallback_min_paragraphs=int(sentence_fallback_min_paragraphs),
+        min_text_coverage=float(min_text_coverage),
+        filter_chrome=_flag(filter_chrome),
+    )
+    return {"units": units, "source_sha256": digest, "source_current": True}
+
+
+@candidate(
+    "check_source_current",
+    Spec(
+        inputs={
+            "name": "str",
+            "filename": "str",
+            "kind": "str",
+            "root": "str",
+            "source_sha256": "str",
+            "refresh_segment": "any",
+        },
+        outputs={"source_current": "bool", "refresh_segment": "bool"},
+        effect="read-io",
+    ),
+    note=(
+        "CIP-0005: whether a report's units were read from the file now in files/, "
+        "ticking refresh_segment when not. Units with no recorded hash are not current."
+    ),
+)
+def check_source_current(
+    name: str,
+    filename: str = "",
+    kind: str = "pdf",
+    root: str = "files",
+    source_sha256: str = "",
+    refresh_segment: Any = False,
+) -> Dict[str, Any]:
+    """Compare the recorded hash with the file that would be segmented now.
+
+    A tick made by hand on ``refresh_segment`` is kept.
+    """
+    recorded = clean_str(source_sha256)
+    path = segment_target(name=name, filename=filename, kind=kind)["segment_path"]
+    current = bool(recorded) and recorded == file_sha256(Path(clean_str(root, "files")) / path)
+    return {
+        "source_current": current,
+        "refresh_segment": _flag(refresh_segment) or not current,
     }
 
 

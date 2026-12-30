@@ -33,13 +33,9 @@ def _merge_output_row(
     """Update one output row in ``corpus_metadata.yml`` without copying input fields."""
     row: Dict[str, Any] = {"Name": entry["Name"]}
     row["doc_id"] = existing.get("doc_id") or f"{entry['Name']}.pdf"
-    row["year"] = existing.get("year", entry.get("seed_year"))
-    row["technology"] = existing.get("technology") or entry.get("seed_technology", "")
-    row["technology_data_split"] = (
-        existing.get("technology_data_split")
-        or entry.get("seed_technology_data_split")
-        or row["technology"]
-    )
+    # sources.yml is the only place a year or label is edited (CIP-0005).
+    row["year"] = entry.get("seed_year")
+    row["technology"] = entry.get("seed_technology", "")
     local = local_file(entry, files_root, pdf_dir=pdf_dir)
     hint = year_hint(entry, files_root, pdf_dir=pdf_dir)
     if hint:
@@ -143,7 +139,14 @@ def main() -> int:
             )
 
     if args.save and not args.dry_run:
-        ordered_names = [r["Name"] for r in existing_rows if r.get("Name") in by_name]
+        # Year and label are copied for every report, not only those fetched, and a
+        # report that has left sources.yml leaves the output store.
+        for e in all_entries:
+            if e["Name"] in by_name:
+                by_name[e["Name"]]["year"] = e.get("seed_year")
+                by_name[e["Name"]]["technology"] = e.get("seed_technology", "")
+        roster = {e["Name"] for e in all_entries}
+        ordered_names = [r["Name"] for r in existing_rows if r.get("Name") in roster]
         seen = set(ordered_names)
         for e in all_entries:
             if e["Name"] in by_name and e["Name"] not in seen:

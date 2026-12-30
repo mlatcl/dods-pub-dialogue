@@ -4,7 +4,7 @@
 Mirrors the 00_fetch -> 01_chunk inheritance chain: reads ``sources.yml``
 (00_fetch input) joined with ``corpus_metadata.yml`` (00_fetch output), derives
 ``segment_path``, ``reader``, and ``doc_id`` via ``_compute.segment_target``,
-and runs ``lynguine.access.documents.document_segment`` with the knobs from
+and runs ``_compute.segment_source`` with the knobs from
 ``_data/01_chunk/parameters.yml`` and ``_data/corpus/constants.yml``.
 
 Run from the study root with the project venv::
@@ -26,6 +26,46 @@ ROOT = Path(__file__).resolve().parents[1]
 def _load_yaml(path: Path):
     with path.open(encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+def load_parameters(root: Path, constants: Path | None = None, parameters: Path | None = None) -> dict:
+    """The segmentation settings that ``01_chunk`` uses, with the files root."""
+    merged: dict = {"root": "files"}
+    for path in (
+        constants or root / "_data" / "corpus" / "constants.yml",
+        root / "_data" / "00_fetch" / "parameters.yml",
+        parameters or root / "_data" / "01_chunk" / "parameters.yml",
+    ):
+        rows = _load_yaml(path)
+        merged.update(rows[0] if isinstance(rows, list) else rows)
+    return merged
+
+
+def segment_report(src: dict, files_root: Path, params: dict) -> dict:
+    """``segment_source`` for one ``sources.yml`` entry, called as ``01_chunk`` calls it."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from _compute import segment_source, segment_target
+
+    target = segment_target(name=src["Name"], filename=src.get("filename"), kind=src.get("kind", "pdf"))
+    knobs = (
+        "min_chunk_words",
+        "min_chunk_chars",
+        "max_chunk_words",
+        "on_sparse_text",
+        "sentence_fallback_target_words",
+        "sentence_fallback_min_paragraphs",
+        "min_text_coverage",
+        "filter_chrome",
+    )
+    return segment_source(
+        path=target["segment_path"],
+        reader=target["segment_reader"],
+        strategy=params["chunk_strategy"],
+        aspect=params["chunk_aspect"],
+        root=str(files_root),
+        **{k: params[k] for k in knobs if k in params},
+    )
 
 
 def main() -> int:
@@ -67,8 +107,7 @@ def main() -> int:
         raise SystemExit("--sources and --out must be distinct files")
 
     sys.path.insert(0, str(ROOT))
-    from _compute import seed_corpus_metadata, segment_target
-    from lynguine.access.documents import document_segment
+    from _compute import seed_corpus_metadata
 
     sources = _load_yaml(args.sources)
     if not isinstance(sources, list):
@@ -83,87 +122,32 @@ def main() -> int:
             r["Name"]: dict(r) for r in meta_rows if isinstance(r, dict) and r.get("Name")
         }
 
-    constants_rows = _load_yaml(args.constants)
-    constants = dict(constants_rows[0]) if isinstance(constants_rows, list) else dict(constants_rows)
-    params_rows = _load_yaml(args.parameters)
-    params = dict(params_rows[0]) if isinstance(params_rows, list) else dict(params_rows)
-
-    constants.pop("index", None)
-    params.pop("index", None)
-    root = constants.get("root", "files")
-    aspect = constants.get("aspect", "body_chunks")
-    strategy = params.pop("strategy", "pub_dialogue.v1")
-    on_sparse = params.pop("on_sparse_text", "warn")
-
+    params = load_parameters(ROOT, constants=args.constants, parameters=args.parameters)
     if args.limit is not None:
         sources = sources[: args.limit]
 
-    files_root = (ROOT / root).resolve()
+    files_root = (ROOT / params["root"]).resolve()
     rows: list[dict] = []
-    inherit_keys = (
-        "Name",
-        "filename",
-        "strategy",
-        "year",
-        "technology",
-        "technology_data_split",
-        "doc_id",
-    )
-
     for i, src in enumerate(sources, start=1):
         name = src["Name"]
-        meta = meta_by_name.get(name, {})
         seeded = seed_corpus_metadata(
             name=name,
             seed_year=src.get("seed_year"),
             seed_technology=src.get("seed_technology"),
-            seed_technology_data_split=src.get("seed_technology_data_split"),
-            year=meta.get("year"),
-            technology=meta.get("technology"),
-            technology_data_split=meta.get("technology_data_split"),
-            doc_id=meta.get("doc_id"),
+            doc_id=meta_by_name.get(name, {}).get("doc_id"),
         )
-        target = segment_target(
-            name=name,
-            filename=src.get("filename"),
-            kind=src.get("kind", "pdf"),
-        )
-        doc = {
+        print(f"[{i}/{len(sources)}] {name} …", flush=True)
+        segmented = segment_report(src, files_root, params)
+        units = segmented.pop("units")
+        print(f"  → {len(units)} units", flush=True)
+        shared = {
             "Name": name,
             "filename": src.get("filename"),
-            "strategy": strategy,
+            "strategy": params["chunk_strategy"],
             **seeded,
-            **target,
+            **segmented,
         }
-        print(f"[{i}/{len(sources)}] {name} ({doc['segment_reader']}: {doc['segment_path']}) …", flush=True)
-        units = document_segment(
-            doc["segment_path"],
-            strategy=strategy,
-            aspect=aspect,
-            reader=doc["segment_reader"],
-            root=str(files_root),
-            on_sparse_text=on_sparse,
-            **{
-                k: v
-                for k, v in params.items()
-                if k
-                in {
-                    "min_chunk_words",
-                    "min_chunk_chars",
-                    "max_chunk_words",
-                    "sentence_fallback_target_words",
-                    "sentence_fallback_min_paragraphs",
-                    "min_text_coverage",
-                    "filter_chrome",
-                }
-            },
-        )
-        print(f"  → {len(units)} units", flush=True)
-        for u in units:
-            row = {k: doc.get(k) for k in inherit_keys}
-            row.update(u)
-            row["strategy"] = strategy
-            rows.append(row)
+        rows.extend({**shared, **u, "strategy": params["chunk_strategy"]} for u in units)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8") as f:

@@ -73,7 +73,6 @@ def test_merge_output_row_never_copies_input_only_fields(tmp_path):
         "source_url": "https://example.org/a.pdf",
         "seed_year": 2020,
         "seed_technology": "AI",
-        "seed_technology_data_split": "AI",
     }
     result = {
         "status": "fetched",
@@ -92,7 +91,9 @@ def test_merge_output_row_never_copies_input_only_fields(tmp_path):
         None,
     )
     assert row["Name"] == "a"
-    assert row["year"] == 2021 and row["technology"] == "Nuclear"
+    # sources.yml wins over a stale value already in the output store (CIP-0005).
+    assert row["year"] == 2020 and row["technology"] == "AI"
+    assert "technology_data_split" not in row
     assert row["status"] == "fetched" and row["retrieved"] == "2026-12-21"
     assert row["fetch_note"] == "identical to analysed copy"
     assert row["fetch_notes"] == "checked"
@@ -210,13 +211,15 @@ def test_corpus_metadata_covers_every_source_once_without_duplicating_input_fiel
     meta = yaml.safe_load((ROOT / "_data/corpus/corpus_metadata.yml").read_text())
     sources = yaml.safe_load((ROOT / "_data/corpus/sources.yml").read_text())
     names = [m["Name"] for m in meta]
-    assert len(names) == len(set(names)) == 71
+    assert len(names) == len(set(names)) == 73
     assert set(names) == {s["Name"] for s in sources}
     assert all(isinstance(m["year"], int) and m["technology"] for m in meta)
     by_name = {m["Name"]: m for m in meta}
     by_src = {s["Name"]: s for s in sources}
-    assert by_name["2016_EA_Nanotechnology_and_Environment"]["year"] == 2006
-    assert by_src["2016_EA_Nanotechnology_and_Environment"]["seed_year"] == 2016
+    assert by_name["2006_EA_Nanotechnology_and_Environment"]["year"] == 2006
+    # sources.yml is where a year or label is edited; the output store copies it.
+    for name, s in by_src.items():
+        assert (by_name[name]["year"], by_name[name]["technology"]) == (s["seed_year"], s["seed_technology"])
     # Output store never duplicates static input fields; input store never holds runtime state.
     input_only = {"source_url", "publisher", "title", "filename", "kind", "sha256", "notes", "seed_year"}
     for m in meta:

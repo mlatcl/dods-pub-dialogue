@@ -97,7 +97,7 @@ def main(argv=None) -> int:
         joined,
         field="embedded_phrases",
         index="phrase_id",
-        inherit=["unit_id", "doc_id", "Name", "filename", "technology", "technology_data_split", "year"],
+        inherit=["unit_id", "doc_id", "Name", "filename", "technology", "year"],
         drop_incomplete=True,
     )
     io.write_data(tall, dict(PHRASES_OUTPUT))
