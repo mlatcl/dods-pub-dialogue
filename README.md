@@ -202,40 +202,26 @@ Dry-run first. The plan should start at `01_chunk` and stop at `10_arms`:
 
 ```bash
 cd ~/mlatcl/dods-pub-dialogue
-.venv/bin/referia run --root . --from 01_chunk --to 10_arms --refresh \
-  --compute-profile development --candidate-path _compute \
-  --dry-run --yes --verbose
+./overnight.zsh --dry-run
 ```
 
-Then run. `--refresh` recomputes rows that already have output, including
-every paid extract and embedding. Five
-stage checks still expect an earlier grain (10,047 chunks; 2,671 chunks
-with benefits; 19,384 / 7,815 concern / benefit phrases; 27,199
-clustered phrases). Prompt A with an 8,000-character cap on the
-12,172-unit corpus produces the counts in the results section, so those
-checks fail on a successful primary run. Pass `--accept` for each
-failing check. The quoted strings are the reasons recorded in the run
-log:
+Then run:
 
 ```bash
-cd ~/mlatcl/dods-pub-dialogue
 ./overnight.zsh
 ```
 
-The same command without the wrapper:
+It works in two parts. `01_chunk` to `02_embed` run without `--refresh`, so
+only units without a current result are extracted and embedded. `03_cluster`
+to `10_arms` run with it, because they depend on the whole corpus. Adding
+`--refresh` to the first part would pay for every extract and embedding
+again.
 
-```bash
-cd ~/mlatcl/dods-pub-dialogue
-.venv/bin/referia run --root . --from 01_chunk --to 10_arms --refresh \
-  --compute-profile development --candidate-path _compute \
-  --yes --verbose \
-  --accept "chunks: current corpus yields 12,172 units; the check still expects 10,047" \
-  --accept "chunks with concerns: check still expects 6,542" \
-  --accept "chunks with benefits: current extract yields more than the check's expect of 2,671" \
-  --accept "concern phrases: current extract yields more than the check's expect of 19,384" \
-  --accept "benefit phrases: current extract yields more than the check's expect of 7,815" \
-  --accept "clustered phrases: current codebook yields more than the check's expect of 27,199"
-```
+Several stage checks still expect the write-up's grain (10,047 chunks; 2,671
+chunks with benefits; 19,384 / 7,815 concern / benefit phrases; 27,199
+clustered phrases), so they fail on a successful primary run. The script
+passes `--accept` with a reason for each, and the reasons are kept in the run
+log.
 
 A finished primary run leaves these stores current:
 
