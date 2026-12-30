@@ -97,7 +97,9 @@ viewer:
       proportion of variance ($R^2$) associated with technology groups across
       `{{ permanova_permutations }}` label permutations, paired with PERMDISP
       to verify whether group separation reflects location shift rather than
-      heterogeneous within-group spread.
+      heterogeneous within-group spread. Reports labelled
+      `{{ comparison_excluded_technologies }}` are in the distance matrix and the
+      map, but not in the tests (CIP-0005).
 
   - watch:
       - store_status
@@ -115,6 +117,7 @@ viewer:
       - concern_centroids
       - benefit_centroids
       - distance_permanova_table
+      - distance_parameters_used
     liquid: |
       ## PERMANOVA & PERMDISP summary
 
@@ -123,6 +126,8 @@ viewer:
       {% endunless %}
 
       {% if distance_permanova_table and distance_permanova_table.size > 0 %}
+      {{ distance_parameters_used.n_reports }} reports in {{ distance_parameters_used.n_technologies }} domains are compared{% if distance_parameters_used.comparison_excluded_technologies.size > 0 %}; left out: {{ distance_parameters_used.comparison_excluded_technologies | join: ', ' }}{% endif %}.
+
       | Kind | Grouping | Reports | Groups | PERMANOVA *R*² | Pseudo-*F* | PERMANOVA *p* | PERMDISP *F* | PERMDISP *p* |
       |---|---|---|---|---|---|---|---|---|
       {% for r in distance_permanova_table %}| **{{ r.kind }}** | {{ r.grouping }} | {{ r.n }} | {{ r.n_groups }} | {{ r.r2_pct }}% | {{ r.pseudo_f }} | {{ r.permanova_p }} | {{ r.permdisp_f }} | {{ r.permdisp_p }} |
@@ -206,6 +211,7 @@ review:
             permanova_permutations: permanova_permutations
             run_permdisp: run_permdisp
             mds_components: mds_components
+            comparison_excluded_technologies: comparison_excluded_technologies
         - function: document_distance_views
           field:
             - distance_permanova_table

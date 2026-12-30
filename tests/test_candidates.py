@@ -455,7 +455,6 @@ def test_run_corpus_sensitivity_reads_labels_from_series_columns():
     rng = np.random.default_rng(3)
     names = [f"AI_{i}" for i in range(4)] + [f"Nuc_{i}" for i in range(3)] + ["GM_0"]
     meta_techs = [n.split("_")[0] for n in names]
-    meta_splits = ["AI" if n.startswith("AI") else "Other" for n in names]
 
     doc_ids, kinds, cids = [], [], []
     for d, name in enumerate(names):
@@ -474,7 +473,6 @@ def test_run_corpus_sensitivity_reads_labels_from_series_columns():
         centroids,
         meta_names=names,
         meta_technologies=meta_techs,
-        meta_technologies_data_split=meta_splits,
         min_phrases_per_report="20",
         relative_prominence_fractions="0.25,0.75",
         min_reports_per_tech=2,
@@ -489,13 +487,11 @@ def test_run_corpus_sensitivity_reads_labels_from_series_columns():
         "prominence_0.25",
         "prominence_0.75",
         "min_reports_per_tech_2",
-        "metadata_split",
     }
     assert rows[("baseline", "concern")]["n_reports"] == 8
     assert rows[("baseline", "concern")]["n_technologies"] == 3
     assert rows[("min_phrases_20", "concern")]["n_reports"] == 4
     assert rows[("min_reports_per_tech_2", "concern")]["n_technologies"] == 2
-    assert rows[("metadata_split", "concern")]["n_technologies"] == 2
     assert (
         rows[("prominence_0.25", "concern")]["n_cross_cutting"]
         >= rows[("prominence_0.75", "concern")]["n_cross_cutting"]
@@ -510,7 +506,6 @@ def test_run_corpus_sensitivity_reads_labels_from_series_columns():
             centroids,
             meta_names=names[:-1],
             meta_technologies=meta_techs[:-1],
-            meta_technologies_data_split=meta_splits[:-1],
             n_permutations=0,
         )
 

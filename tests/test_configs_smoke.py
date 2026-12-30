@@ -31,11 +31,11 @@ def test_stage_markdown_and_parameters_exist():
         assert (ROOT / "_data" / stage / "parameters.yml").is_file(), stage
 
 
-def test_sources_and_corpus_metadata_have_seventy_one_reports():
+def test_sources_and_corpus_metadata_have_seventy_three_reports():
     sources = yaml.safe_load((ROOT / "_data/corpus/sources.yml").read_text())
     metadata = yaml.safe_load((ROOT / "_data/corpus/corpus_metadata.yml").read_text())
-    assert len(sources) == 71
-    assert len(metadata) == 71
+    assert len(sources) == 73
+    assert len(metadata) == 73
     assert not (ROOT / "_data/corpus/documents.example.yml").exists()
 
 

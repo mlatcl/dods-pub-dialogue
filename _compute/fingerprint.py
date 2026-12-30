@@ -8,6 +8,14 @@ import numpy as np
 
 from _compute._candidate import Spec, candidate, clean_str, is_missing_scalar
 from _compute.clusters import as_matrix
+from analysis.comparison import (
+    COMPARISONS,
+    PRIMARY_COMPARISON,
+    compared_records,
+    comparison_groups,
+    parse_labels,
+    roster_summary,
+)
 from analysis.fingerprint import (
     gaps_pp,
     pooled_baseline,
@@ -155,6 +163,22 @@ def _fingerprint_for_kind(
     }
 
 
+def _comparison_rows(kind: str, comparisons: Any) -> List[Dict[str, Any]]:
+    """One row per lens with its technology-weighted gap in each comparison."""
+    if not isinstance(comparisons, Mapping) or PRIMARY_COMPARISON not in comparisons:
+        return []
+    rows = []
+    for j, lens in enumerate(comparisons[PRIMARY_COMPARISON].get("lens_names") or []):
+        row: Dict[str, Any] = {"kind": kind, "lens": str(lens)}
+        for name in COMPARISONS:
+            fp = comparisons.get(name) or {}
+            gaps = fp.get("lens_gaps_pp") or {}
+            values = gaps.get("technology_weighted") or next(iter(gaps.values()), [])
+            row[name] = round(float(values[j]), 2) if j < len(values) else None
+        rows.append(row)
+    return sorted(rows, key=lambda r: -(r[PRIMARY_COMPARISON] or 0.0))
+
+
 def _lens_diverging_figure(
     concern_fp: Mapping[str, Any],
     benefit_fp: Mapping[str, Any],
@@ -281,10 +305,14 @@ def _cluster_diverging_figure(
             "concern_lens_runs": "any",
             "benefit_lens_runs": "any",
             "lens_arm_names": "any",
+            "data_label": "str",
+            "comparison_excluded_technologies": "str",
         },
         outputs={
             "concern_fingerprint": "mapping",
             "benefit_fingerprint": "mapping",
+            "concern_comparisons": "mapping",
+            "benefit_comparisons": "mapping",
             "fingerprint_parameters_used": "mapping",
         },
         effect="pure",
@@ -312,8 +340,16 @@ def compute_ai_fingerprint(
     concern_lens_runs: Any = None,
     benefit_lens_runs: Any = None,
     lens_arm_names: Any = None,
+    data_label: str = "",
+    comparison_excluded_technologies: str = "",
 ) -> Dict[str, Any]:
-    """Compute AI vs non-AI percentage-point gaps at cluster and framing-lens levels."""
+    """Compute AI vs non-AI percentage-point gaps at cluster and framing-lens levels.
+
+    ``*_comparisons`` holds one fingerprint per comparison group (CIP-0005):
+    all other domains, those without ``data_label``, and ``data_label`` only.
+    ``*_fingerprint`` is the first, the primary comparison. Without a
+    ``data_label`` only the primary comparison is made.
+    """
     if (
         is_missing_scalar(doc_ids)
         or is_missing_scalar(technologies)
@@ -380,38 +416,51 @@ def compute_ai_fingerprint(
         fallback_weights=as_matrix(benefit_soft_weights) if has_fallback else None,
     )
 
-    concern_fp = _fingerprint_for_kind(
-        doc_ids,
-        technologies,
-        kinds,
-        cluster_ids,
-        kind="concern",
-        n_clusters=len(concern_labels),
-        lens_names=c_names,
-        soft_weights_mat=c_w,
-        baselines=parsed_baselines,
-        ai_label=target_ai,
+    excluded = parse_labels(comparison_excluded_technologies)
+    technologies, doc_ids, kinds, cluster_ids = compared_records(
+        technologies, excluded, doc_ids, kinds, cluster_ids
     )
-    benefit_fp = _fingerprint_for_kind(
-        doc_ids,
-        technologies,
-        kinds,
-        cluster_ids,
-        kind="benefit",
-        n_clusters=len(benefit_labels),
-        lens_names=b_names,
-        soft_weights_mat=b_w,
-        baselines=parsed_baselines,
-        ai_label=target_ai,
+    groups = comparison_groups(
+        technologies, ai_label=target_ai, data_label=clean_str(data_label, "")
     )
+
+    def fingerprints(kind: str, n_clusters: int, names: Sequence[str], w: np.ndarray) -> Dict[str, Any]:
+        out: Dict[str, Any] = {}
+        for comparison, others in groups.items():
+            in_group = {target_ai, *others}
+            rows = [
+                r for r in zip(doc_ids, technologies, kinds, cluster_ids) if str(r[1]) in in_group
+            ]
+            out[comparison] = {
+                "comparison": comparison,
+                "compared_with": list(others),
+                **_fingerprint_for_kind(
+                    *zip(*rows),
+                    kind=kind,
+                    n_clusters=n_clusters,
+                    lens_names=names,
+                    soft_weights_mat=w,
+                    baselines=parsed_baselines,
+                    ai_label=target_ai,
+                ),
+            }
+        return out
+
+    concern = fingerprints("concern", len(concern_labels), c_names, c_w)
+    benefit = fingerprints("benefit", len(benefit_labels), b_names, b_w)
     return {
-        "concern_fingerprint": concern_fp,
-        "benefit_fingerprint": benefit_fp,
+        "concern_fingerprint": concern[PRIMARY_COMPARISON],
+        "benefit_fingerprint": benefit[PRIMARY_COMPARISON],
+        "concern_comparisons": concern,
+        "benefit_comparisons": benefit,
         "fingerprint_parameters_used": {
             "baselines": parsed_baselines,
             "ai_label": target_ai,
+            "data_label": clean_str(data_label, ""),
             "lens_run": resolved_run,
             "sigma2_rule": resolved_rule,
+            "comparisons": list(groups),
+            **roster_summary(doc_ids, technologies, excluded),
         },
     }
 
@@ -426,8 +475,11 @@ def compute_ai_fingerprint(
             "benefit_sizes": "any",
             "concern_fingerprint": "mapping",
             "benefit_fingerprint": "mapping",
+            "concern_comparisons": "any",
+            "benefit_comparisons": "any",
         },
         outputs={
+            "comparison_lens_gap_table": "sequence",
             "concern_lens_gap_table": "sequence",
             "benefit_lens_gap_table": "sequence",
             "concern_cluster_gap_table": "sequence",
@@ -446,12 +498,15 @@ def ai_fingerprint_views(
     benefit_sizes: Any = None,
     concern_fingerprint: Mapping[str, Any] = None,  # type: ignore[assignment]
     benefit_fingerprint: Mapping[str, Any] = None,  # type: ignore[assignment]
+    concern_comparisons: Any = None,
+    benefit_comparisons: Any = None,
 ) -> Dict[str, Any]:
     """Build Liquid lens/cluster gap tables and diverging bar figures."""
     c_fp = dict(concern_fingerprint) if isinstance(concern_fingerprint, Mapping) else {}
     b_fp = dict(benefit_fingerprint) if isinstance(benefit_fingerprint, Mapping) else {}
     if not c_fp or not b_fp:
         return {
+            "comparison_lens_gap_table": [],
             "concern_lens_gap_table": [],
             "benefit_lens_gap_table": [],
             "concern_cluster_gap_table": [],
@@ -556,6 +611,8 @@ def ai_fingerprint_views(
     b_clust_rows = build_cluster_table(b_fp, benefit_labels, benefit_sizes)
 
     return {
+        "comparison_lens_gap_table": _comparison_rows("concern", concern_comparisons)
+        + _comparison_rows("benefit", benefit_comparisons),
         "concern_lens_gap_table": c_lens_rows,
         "benefit_lens_gap_table": b_lens_rows,
         "concern_cluster_gap_table": c_clust_rows,

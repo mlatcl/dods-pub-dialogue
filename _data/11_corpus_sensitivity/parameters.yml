@@ -3,7 +3,6 @@
   relative_prominence_fractions: "0.25,0.5,0.75"
   min_reports_per_tech: 3
   technology_field: technology
-  data_split_technology_field: technology_data_split
   sensitivity_crosscut_tech_fraction: 0.5
   sensitivity_ground_metric: cosine
   sensitivity_n_permutations: 999

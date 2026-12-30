@@ -14,6 +14,8 @@
 #                          arms row's ``estimates`` (for example coverage_pvalue)
 #   reduce                 min | max for list-valued measures (default min)
 #   holds_if               op (gt, ge, lt, le) and value
+#   comparison             all_other (default) | excluding_data | data_only, for a
+#                          fingerprint finding (CIP-0005)
 #   item                   the one lens or cluster a gap is about (CIP-0003, question 9)
 #   primary_value          the primary value as a number, checked against the primary run
 #   primary_text           the primary value as recorded in the CIP

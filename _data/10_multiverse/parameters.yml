@@ -3,6 +3,7 @@
   sigma2_rules: constrained,harder,softer,hard
   baselines: technology_weighted,pooled
   thresholds: 0.4,0.5,0.6
+  comparisons: all_other,excluding_data,data_only
   match_min_cosine: 0.52
   primary_baseline: technology_weighted
   primary_threshold: 0.5

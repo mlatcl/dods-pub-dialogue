@@ -6,7 +6,7 @@ referia_config_version: 2
 title: "AI fingerprint"
 description: >
   AI vs non-AI cluster and lens prominence gaps under technology-weighted,
-  pooled, and document-weighted baselines.
+  pooled, and document-weighted baselines, for three comparison groups.
 date: 2026-12-21
 seq: 70
 
@@ -35,7 +35,10 @@ output:
   columns:
     - concern_fingerprint
     - benefit_fingerprint
+    - concern_comparisons
+    - benefit_comparisons
     - fingerprint_parameters_used
+    - comparison_lens_gap_table
     - concern_lens_gap_table
     - benefit_lens_gap_table
     - concern_cluster_gap_table
@@ -58,7 +61,10 @@ viewer:
       (`{{ sigma2_rule }}`) characterise sensitivity of the AI vs non-AI gap.
 
       **Address.** Write-up question 2 (§5.2): what is distinctive about public
-      views of `{{ ai_label }}` relative to earlier emerging technologies?
+      views of `{{ ai_label }}` relative to other technologies? AI is compared
+      with all other domains (the primary comparison), with those other than
+      `{{ data_label }}`, and with `{{ data_label }}` only. All three are always
+      reported together (CIP-0005).
 
   - watch:
       - store_status
@@ -70,6 +76,22 @@ viewer:
       **Upstream** `inherited from 06_distance (codebook.parquet + lenses.yml + shared_structure.yml + document_distance.yml)`
 
       **Output** `{% if store_status.output.exists %}{{ store_status.output.path }} · {{ store_status.output.mtime }} · {{ store_status.output.size_human }}{% else %}absent — Save writes _data/corpus/ai_fingerprint.yml{% endif %}`
+
+  - watch:
+      - comparison_lens_gap_table
+      - concern_comparisons
+      - fingerprint_parameters_used
+    liquid: |
+      {% if comparison_lens_gap_table and comparison_lens_gap_table.size > 0 %}
+      ## Three comparisons (AI minus comparison group, technology-weighted, pp)
+
+      {{ fingerprint_parameters_used.n_reports }} reports in {{ fingerprint_parameters_used.n_technologies }} domains are compared{% if fingerprint_parameters_used.comparison_excluded_technologies.size > 0 %}; left out: {{ fingerprint_parameters_used.comparison_excluded_technologies | join: ', ' }}{% endif %}.
+
+      | Kind | Framing lens | All other domains ({{ concern_comparisons.all_other.n_non_ai_reports }}) | Without {{ fingerprint_parameters_used.data_label }} ({{ concern_comparisons.excluding_data.n_non_ai_reports }}) | {{ fingerprint_parameters_used.data_label }} only ({{ concern_comparisons.data_only.n_non_ai_reports }}) |
+      |---|---|---|---|---|
+      {% for r in comparison_lens_gap_table %}| {{ r.kind }} | **{{ r.lens }}** | {{ r.all_other }} | {{ r.excluding_data }} | {{ r.data_only }} |
+      {% endfor %}
+      {% endif %}
 
   - watch:
       - concern_fingerprint
@@ -158,6 +180,8 @@ review:
           field:
             - concern_fingerprint
             - benefit_fingerprint
+            - concern_comparisons
+            - benefit_comparisons
             - fingerprint_parameters_used
           refresh: true
           row_args:
@@ -181,8 +205,11 @@ review:
             concern_lens_runs: concern_lens_runs
             benefit_lens_runs: benefit_lens_runs
             lens_arm_names: lens_arm_names
+            data_label: data_label
+            comparison_excluded_technologies: comparison_excluded_technologies
         - function: ai_fingerprint_views
           field:
+            - comparison_lens_gap_table
             - concern_lens_gap_table
             - benefit_lens_gap_table
             - concern_cluster_gap_table
@@ -197,6 +224,8 @@ review:
             benefit_sizes: benefit_sizes
             concern_fingerprint: concern_fingerprint
             benefit_fingerprint: benefit_fingerprint
+            concern_comparisons: concern_comparisons
+            benefit_comparisons: benefit_comparisons
 
   - type: ReloadButton
     field: reload_fingerprint
@@ -230,6 +259,10 @@ review:
         field: ai_label
         args:
           description: Target technology label
+      - type: Text
+        field: data_label
+        args:
+          description: Domain set apart in the supplementary comparisons
       - type: Textarea
         field: fingerprint_notes
         args:

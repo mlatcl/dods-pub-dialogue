@@ -80,7 +80,7 @@ def _write_corpus(ws):
         shared = {
             "unit_id": f"{d['doc_id']}::c0000", "doc_id": d["doc_id"], "Name": d["Name"],
             "filename": d["doc_id"], "technology": d["technology"],
-            "technology_data_split": d["technology_data_split"], "year": d["year"],
+            "year": d["year"],
         }
         chunks.append({**shared, "text": "text", "chunk_index": 0, "word_count": 1})
         extracts.append({
@@ -114,7 +114,7 @@ def _set_five_branch_checks(ws):
     text = path.read_text()
     for column, expect in (
         ("n_branches", 5),
-        ("n_fingerprint_results", 400),
+        ("n_fingerprint_results", 1000),
         ("n_cross_cutting_results", 30),
         ("n_distance_results", 10),
         ("n_temporal_results", 10),
@@ -278,7 +278,7 @@ def test_five_branches_gather_to_a_complete_multiverse(settled):
     assert result.state == "completed", result.error
     assert record["multiverse_complete"] is True, record["multiverse_problems"]
     assert record["n_branches"] == 5
-    assert record["n_fingerprint_results"] == 400
+    assert record["n_fingerprint_results"] == 1000
     assert record["n_cross_cutting_results"] == 30
     assert record["n_distance_results"] == record["n_temporal_results"] == 10
 

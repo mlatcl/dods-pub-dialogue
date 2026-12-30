@@ -6,8 +6,8 @@ referia_config_version: 2
 title: "Multiverse arms (one branch)"
 description: >
   CIP-0003 Stage 1: the cheap analysis choices calculated inside this branch.
-  One row per distinct result — fingerprints over free lens runs, σ² rules and
-  baselines; cross-cutting over thresholds; and the branch's distance and
+  One row per distinct result — fingerprints over free lens runs, σ² rules,
+  baselines and AI comparisons; cross-cutting over thresholds; and the branch's distance and
   temporal results.
 date: 2026-12-24
 seq: 95
@@ -52,7 +52,9 @@ viewer:
       branch's files. **Save** writes `_data/corpus/multiverse_arms.yml`.
 
       **Assess.** Fingerprints for free lens runs 1–{{ n_lens_runs }} ×
-      σ² rules `{{ sigma2_rules }}` × baselines `{{ arm_baselines }}`;
+      σ² rules `{{ sigma2_rules }}` × baselines `{{ arm_baselines }}` × the three
+      AI comparisons of `07_fingerprint`. The two baselines are the same
+      calculation for the Data-only comparison, so it has one of them;
       cross-cutting at thresholds `{{ arm_crosscut_thresholds }}`. The
       headline grouping (run 0, constrained σ²) is written as the reference.
 
@@ -86,6 +88,8 @@ viewer:
       | Cross-cutting | {{ n_cross_cutting_arms }} |
       | Distance | 2 |
       | Temporal | 2 |
+
+      {{ arms_parameters_used.n_reports }} reports in {{ arms_parameters_used.n_technologies }} domains are compared{% if arms_parameters_used.comparison_excluded_technologies.size > 0 %}; left out: {{ arms_parameters_used.comparison_excluded_technologies | join: ', ' }}{% endif %}.
 
       Branch: prompt `{{ arms_parameters_used.prompt }}`, k = {{ arms_parameters_used.k }}.
       {% elsif concern_temporal and concern_distance and concern_shared %}
@@ -144,6 +148,8 @@ review:
             arm_baselines: arm_baselines
             arm_crosscut_thresholds: arm_crosscut_thresholds
             ai_label: ai_label
+            data_label: data_label
+            comparison_excluded_technologies: comparison_excluded_technologies
 
   - type: ReloadButton
     field: reload_arms
@@ -167,15 +173,16 @@ review:
         args:
           description: Arms notes
 
-# CIP-0030 checks. 20 fingerprints × 2 baselines × 2 kinds; 3 thresholds × 2 kinds.
+# CIP-0030 checks. 20 fingerprints × (2 + 2 + 1) baselines over the three
+# comparisons × 2 kinds; 3 thresholds × 2 kinds.
 checks:
   - name: fingerprint arms
     store: _data/corpus/multiverse_arms.yml
     measure: value
     column: n_fingerprint_arms
-    expect: 80
+    expect: 200
     on_fail: stop
-    source: "CIP-0003 Stage 1 (5 lens runs × 4 σ² rules × 2 baselines, per kind)"
+    source: "CIP-0005, section 5 (5 lens runs × 4 σ² rules × 5 comparison baselines, per kind)"
 
   - name: cross-cutting arms
     store: _data/corpus/multiverse_arms.yml
@@ -189,9 +196,9 @@ checks:
     store: _data/corpus/multiverse_arms.yml
     measure: items
     column: multiverse_arms
-    expect: 94
+    expect: 220
     on_fail: stop
-    source: "CIP-0003 Stage 1 (80 fingerprint + 4 reference + 6 cross-cutting + 2 distance + 2 temporal)"
+    source: "CIP-0005, section 5 (200 fingerprint + 10 reference + 6 cross-cutting + 2 distance + 2 temporal)"
 ---
 
 # Multiverse arms (one branch)

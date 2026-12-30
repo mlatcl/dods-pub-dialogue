@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Mapping, Sequence
 import numpy as np
 
 from _compute._candidate import Spec, candidate, is_missing_scalar
+from analysis.comparison import compared_records, parse_labels, roster_summary
 from analysis.shared_structure import shared_structure_for_kind
 
 
@@ -217,6 +218,7 @@ def _permutation_figure(
             "crosscut_tech_fraction": "float",
             "n_permutations": "int",
             "seed": "int",
+            "comparison_excluded_technologies": "str",
         },
         outputs={
             "concern_shared": "mapping",
@@ -238,8 +240,12 @@ def compute_shared_structure(
     crosscut_tech_fraction: float = 0.5,
     n_permutations: int = 1000,
     seed: int = 0,
+    comparison_excluded_technologies: str = "",
 ) -> Dict[str, Any]:
-    """Compute per-kind cross-cutting cluster coverage and permutation p-values."""
+    """Compute per-kind cross-cutting cluster coverage and permutation p-values.
+
+    Reports labelled with one of ``comparison_excluded_technologies`` are left out.
+    """
     if (
         is_missing_scalar(doc_ids)
         or is_missing_scalar(technologies)
@@ -263,6 +269,11 @@ def compute_shared_structure(
             "benefit_labels from _data/corpus/codebook.parquet; run Fit k-means "
             "by kind, Label clusters (LLM), and Save on 03_cluster first."
         )
+
+    excluded = parse_labels(comparison_excluded_technologies)
+    technologies, doc_ids, kinds, cluster_ids = compared_records(
+        technologies, excluded, doc_ids, kinds, cluster_ids
+    )
 
     concern_shared = shared_structure_for_kind(
         doc_ids,
@@ -296,6 +307,7 @@ def compute_shared_structure(
             "crosscut_tech_fraction": float(crosscut_tech_fraction),
             "n_permutations": int(n_permutations),
             "seed": int(seed),
+            **roster_summary(doc_ids, technologies, excluded),
         },
     }
 
@@ -352,6 +364,7 @@ def shared_structure_views(
     headline_rows: List[Dict[str, Any]] = []
     for label_kind, sh in (("Concerns", c_sh), ("Benefits", b_sh)):
         perm = sh.get("permutation") or {}
+        mean_cov = perm.get("mean_coverage") or {}
         n_k = int(sh.get("n_clusters", 0))
         n_cc = int(sh.get("n_cross_cutting", 0))
         n_t = int(sh.get("n_technologies", 0))
@@ -375,6 +388,8 @@ def shared_structure_views(
                     f"{float(perm.get('null_p95', 0.0)):.3f}]"
                 ),
                 "pvalue": round(float(perm.get("pvalue", 1.0)), 3),
+                "observed_mean_coverage": round(float(mean_cov.get("observed", 0.0)), 3),
+                "mean_pvalue": round(float(mean_cov.get("pvalue", 1.0)), 3),
             }
         )
 

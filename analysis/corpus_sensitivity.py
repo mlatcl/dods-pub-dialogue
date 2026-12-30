@@ -2,10 +2,9 @@
 
 Each check re-evaluates the headline report-space and shared-structure
 outcomes on a variant of the corpus: a phrase floor per report, a different
-relative-prominence threshold, dropping thinly represented technologies, or an
-alternative technology coding. Report-level EMD matrices do not depend on the
-technology labels or on which reports are kept, so they are computed once per
-kind and subset for each check.
+relative-prominence threshold, or dropping thinly represented technologies.
+Report-level EMD matrices do not depend on the technology labels or on which
+reports are kept, so they are computed once per kind and subset for each check.
 """
 
 from __future__ import annotations
@@ -17,7 +16,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 import numpy as np
 
 from analysis.emd import permanova
-from analysis.shared_structure import _vectorised_null_medians
+from analysis.shared_structure import coverage_null
 
 
 @dataclass(frozen=True)
@@ -56,7 +55,6 @@ def parse_number_list(raw: Any, cast: type = float) -> List[Any]:
 def build_checks(
     *,
     primary_field: str,
-    split_field: str,
     min_phrases: Sequence[int],
     prominence_fractions: Sequence[float],
     min_reports_per_tech: int,
@@ -93,15 +91,6 @@ def build_checks(
                 f"Technologies with at least {int(min_reports_per_tech)} reports",
                 primary_field,
                 min_reports_per_tech=int(min_reports_per_tech),
-            )
-        )
-    if split_field and split_field != primary_field:
-        checks.append(
-            Check(
-                "metadata_split",
-                "metadata",
-                f"Alternative coding from `{split_field}`",
-                split_field,
             )
         )
     return checks
@@ -163,7 +152,7 @@ def evaluate_check(
     t_map = {t: i for i, t in enumerate(techs)}
     tech_idx = np.array([t_map[t] for t in kept_labels], dtype=int)
     if techs:
-        obs_med, null_meds, _, _, pres = _vectorised_null_medians(
+        null = coverage_null(
             data.counts[idx],
             tech_idx,
             len(techs),
@@ -173,8 +162,8 @@ def evaluate_check(
             rng=np.random.default_rng(seed + 2),
         )
         need = int(math.ceil(float(crosscut_tech_fraction) * len(techs)))
-        n_cross = int((pres.sum(axis=0) >= need).sum())
-        cov_p = float(np.mean(null_meds <= obs_med + 1e-12)) if null_meds.size else 1.0
+        n_cross = int((null.present.sum(axis=0) >= need).sum())
+        obs_med, cov_p = null.median, null.pvalue()
     else:
         obs_med, n_cross, cov_p = 0.0, 0, 1.0
 

@@ -9,6 +9,7 @@ import numpy as np
 
 from _compute._candidate import Spec, candidate, clean_str, is_missing_scalar
 from _compute.clusters import as_matrix
+from analysis.comparison import compared_mask, parse_labels, roster_summary
 from analysis.emd import (
     classical_mds,
     cosine_ground_cost,
@@ -97,10 +98,12 @@ def _distance_for_kind(
     run_permdisp: bool,
     mds_components: int,
     seed: int,
+    compared: Sequence[bool],
 ) -> tuple[np.ndarray, Dict[str, Any]]:
     cost = _ground_cost_from_metric(centroids, ground_metric)
-    # Only include documents that have >= 1 phrase of this kind in statistical tests
-    active_mask = counts.sum(axis=1) > 0.0
+    # The tests cover reports in the technology comparisons with >= 1 phrase of this
+    # kind. The matrix and the map keep every report.
+    active_mask = (counts.sum(axis=1) > 0.0) & np.asarray(compared, dtype=bool)
     d_full = emd_distance_matrix(counts, cost, max_workers=4)
 
     d_act = d_full[np.ix_(active_mask, active_mask)]
@@ -218,7 +221,7 @@ def _mds_figure(
             "title": {
                 "text": (
                     f"{kind.capitalize()} report EMD — Classical MDS "
-                    f"(11-tech PERMANOVA R² = {r2_pct:.1f}%, p = {pval:.4f})"
+                    f"({int(perm_all.get('n_groups', 0))}-domain PERMANOVA R² = {r2_pct:.1f}%, p = {pval:.4f})"
                 )
             },
             "xaxis": {"title": {"text": f"MDS 1 ({v1:.1f}% positive variance)"}, "zeroline": True},
@@ -295,6 +298,7 @@ def _regime_figure(
             "run_permdisp": "bool",
             "mds_components": "int",
             "seed": "int",
+            "comparison_excluded_technologies": "str",
         },
         outputs={
             "doc_roster": "sequence",
@@ -323,8 +327,13 @@ def compute_document_emd(
     run_permdisp: bool = True,
     mds_components: int = 2,
     seed: int = 0,
+    comparison_excluded_technologies: str = "",
 ) -> Dict[str, Any]:
-    """Compute report-level EMD matrices, MDS coordinates, PERMANOVA, and PERMDISP."""
+    """Compute report-level EMD matrices, MDS coordinates, PERMANOVA, and PERMDISP.
+
+    Reports labelled with one of ``comparison_excluded_technologies`` stay in the
+    matrix, the roster and the map, and are left out of the tests.
+    """
     if (
         is_missing_scalar(doc_ids)
         or is_missing_scalar(technologies)
@@ -365,6 +374,9 @@ def compute_document_emd(
     n_docs = len(docs_sorted)
     tech_labels = [doc_meta[d][0] for d in docs_sorted]
 
+    excluded = parse_labels(comparison_excluded_technologies)
+    compared = compared_mask(tech_labels, excluded)
+
     c_counts = np.zeros((n_docs, k_con), dtype=float)
     b_counts = np.zeros((n_docs, k_ben), dtype=float)
     for d, k_raw, cid_raw in zip(doc_ids, kinds, cluster_ids):
@@ -387,6 +399,7 @@ def compute_document_emd(
             run_permdisp=bool(run_permdisp),
             mds_components=int(mds_components),
             seed=int(seed),
+            compared=compared,
         )
         fut_b = pool.submit(
             _distance_for_kind,
@@ -398,6 +411,7 @@ def compute_document_emd(
             run_permdisp=bool(run_permdisp),
             mds_components=int(mds_components),
             seed=int(seed) + 100,
+            compared=compared,
         )
         c_emd, c_dist = fut_c.result()
         b_emd, b_dist = fut_b.result()
@@ -407,6 +421,7 @@ def compute_document_emd(
             "doc_id": d,
             "technology": doc_meta[d][0],
             "is_ai": bool(doc_meta[d][0] == "AI"),
+            "compared": bool(compared[i]),
             "year": int(doc_meta[d][1]),
             "n_concern": int(round(float(c_counts[i].sum()))),
             "n_benefit": int(round(float(b_counts[i].sum()))),
@@ -428,6 +443,11 @@ def compute_document_emd(
             "run_permdisp": bool(run_permdisp),
             "mds_components": int(mds_components),
             "seed": int(seed),
+            **roster_summary(
+                [d for d, ok in zip(docs_sorted, compared) if ok],
+                [t for t, ok in zip(tech_labels, compared) if ok],
+                excluded,
+            ),
         },
     }
 
@@ -512,6 +532,8 @@ def document_distance_views(
 
     by_tech_indices: Dict[str, List[int]] = {}
     for i, r in enumerate(roster):
+        if not r.get("compared", True):
+            continue
         by_tech_indices.setdefault(str(r.get("technology", "")), []).append(i)
     ai_indices = by_tech_indices.get("AI", [])
 

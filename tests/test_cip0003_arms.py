@@ -189,3 +189,35 @@ def test_missing_inherited_result_raises(branch, field):
 def test_bad_threshold_raises(branch):
     with pytest.raises(ValueError, match="threshold"):
         compute_multiverse_arms(**branch, arm_crosscut_thresholds="0.5,1.5")
+
+
+def test_three_comparisons_give_the_counts_the_stage_checks_expect(branch):
+    """CIP-0005: 100 fingerprint results per kind, 220 rows, as 10_arms.md checks."""
+    import re
+    from pathlib import Path
+
+    relabelled = {"Biotechnology": "Data and digital technologies"}
+    techs = [relabelled.get(t, t) for t in branch["technologies"]]
+    out = compute_multiverse_arms(
+        **{**branch, "technologies": techs},
+        n_lens_runs=5,
+        data_label="Data and digital technologies",
+    )
+    rows = out["multiverse_arms"]
+    page = (Path(__file__).resolve().parents[1] / "10_arms.md").read_text()
+    for column, found in (
+        ("n_fingerprint_arms", out["n_fingerprint_arms"]),
+        ("n_cross_cutting_arms", out["n_cross_cutting_arms"]),
+        ("multiverse_arms", len(rows)),
+    ):
+        assert int(re.search(rf"column: {column}\n    expect: (\d+)", page).group(1)) == found
+    free = [r for r in rows if r["outcome"] == "fingerprint" and not r["reference"]]
+    per_kind = {}
+    for r in free:
+        if r["kind"] == "concern":
+            per_kind[r["comparison"]] = per_kind.get(r["comparison"], 0) + 1
+    assert per_kind == {"all_other": 40, "excluding_data": 40, "data_only": 20}
+    assert out["n_reference_arms"] == 10
+    assert out["arms_parameters_used"]["n_reports"] == 4
+    cc = next(r for r in rows if r["outcome"] == "cross_cutting")
+    assert cc["estimates"]["coverage_mean_pvalue"] is not None

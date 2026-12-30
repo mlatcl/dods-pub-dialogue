@@ -194,7 +194,7 @@ def test_embed_stage_propagates_upstream_edits_without_cache_shadowing(tmp_path,
         ],
         "units",
     )
-    rev_01.set_index("2016_EA_Nanotechnology_and_Environment")
+    rev_01.set_index("2006_EA_Nanotechnology_and_Environment")
     cdf_01.set_value_column(
         [
             {

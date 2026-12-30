@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from _compute._candidate import Spec, candidate, clean_str, is_missing_scalar
 from analysis import gather as g
+from analysis.comparison import COMPARISONS
 from analysis.fingerprint import VALID_SIGMA2_RULES
 
 
@@ -123,6 +124,7 @@ def compute_variant_status(study_root: str = ".") -> Dict[str, Any]:
             "sigma2_rules": "str",
             "baselines": "str",
             "thresholds": "str",
+            "comparisons": "str",
             "match_min_cosine": "float",
             "primary_baseline": "str",
             "primary_threshold": "float",
@@ -169,6 +171,7 @@ def compute_multiverse_gather(
     match_min_cosine: Optional[float] = None,
     primary_baseline: str = "technology_weighted",
     primary_threshold: float = 0.5,
+    comparisons: str = ",".join(COMPARISONS),
 ) -> Dict[str, Any]:
     n_runs = 5 if is_missing_scalar(n_lens_runs) else int(n_lens_runs)
     grid = {
@@ -176,6 +179,7 @@ def compute_multiverse_gather(
         "sigma2_rules": _csv(sigma2_rules, ",".join(VALID_SIGMA2_RULES)),
         "baselines": _csv(baselines, "technology_weighted,pooled"),
         "thresholds": [float(t) for t in _csv(thresholds, "0.4,0.5,0.6")],
+        "comparisons": _csv(comparisons, ",".join(COMPARISONS)),
     }
     min_cos = None if is_missing_scalar(match_min_cosine) else float(match_min_cosine)
     choice = {

@@ -3,3 +3,4 @@
   sigma2_rule: constrained
   baselines: technology_weighted,pooled,document_weighted
   ai_label: AI
+  data_label: Data and digital technologies

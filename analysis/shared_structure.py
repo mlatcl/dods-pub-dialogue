@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import Dict, Hashable, Iterable, Mapping, Sequence
+from typing import Any, Dict, Hashable, Mapping, NamedTuple, Sequence
 
 import numpy as np
 
@@ -71,7 +71,28 @@ def cross_cutting_mask(
     return out
 
 
-def _vectorised_null_medians(
+class CoverageNull(NamedTuple):
+    """Coverage under the observed labels and under each permutation of them."""
+
+    median: float
+    null_medians: np.ndarray
+    mean: float
+    null_means: np.ndarray
+    tech_counts: np.ndarray
+    prominence: np.ndarray
+    present: np.ndarray
+
+    def pvalue(self, statistic: str = "median") -> float:
+        """One-sided p: is observed coverage lower than under shuffled labels?"""
+        observed, null = (
+            (self.median, self.null_medians)
+            if statistic == "median"
+            else (self.mean, self.null_means)
+        )
+        return float(np.mean(null <= observed + 1e-12)) if null.size else 1.0
+
+
+def coverage_null(
     doc_counts: np.ndarray,
     obs_tech_idx: np.ndarray,
     n_techs: int,
@@ -80,8 +101,8 @@ def _vectorised_null_medians(
     prominence_fraction: float = 0.5,
     n_permutations: int = 1000,
     rng: np.random.Generator,
-) -> tuple[float, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Return ``(observed_median, null_medians, tech_counts, prom, present_mask)``.
+) -> CoverageNull:
+    """Observed and permuted coverage of the clusters across technologies.
 
     With ``half_mean`` a cluster is present in a technology when its relative
     prominence is at least ``prominence_fraction`` of the cross-technology mean.
@@ -89,7 +110,7 @@ def _vectorised_null_medians(
     d_len = doc_counts.shape[0]
     doc_arange = np.arange(d_len)
 
-    def eval_assignment(tech_assign: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
+    def eval_assignment(tech_assign: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, float, float]:
         ind = np.zeros((n_techs, d_len), dtype=float)
         ind[tech_assign, doc_arange] = 1.0
         tc = ind @ doc_counts  # (T, K)
@@ -102,14 +123,16 @@ def _vectorised_null_medians(
             pres = prom > 0.0
         cov = pres.sum(axis=0) / float(n_techs) if n_techs > 0 else np.zeros(doc_counts.shape[1])
         med = float(np.median(cov)) if cov.size else 0.0
-        return tc, prom, pres, med
+        mean = float(np.mean(cov)) if cov.size else 0.0
+        return tc, prom, pres, med, mean
 
-    tc_obs, prom_obs, pres_obs, obs_med = eval_assignment(obs_tech_idx)
+    tc_obs, prom_obs, pres_obs, obs_med, obs_mean = eval_assignment(obs_tech_idx)
     null_meds = np.empty(int(max(n_permutations, 0)), dtype=float)
+    null_means = np.empty_like(null_meds)
     for b in range(len(null_meds)):
         perm = rng.permutation(obs_tech_idx)
-        _, _, _, null_meds[b] = eval_assignment(perm)
-    return obs_med, null_meds, tc_obs, prom_obs, pres_obs
+        _, _, _, null_meds[b], null_means[b] = eval_assignment(perm)
+    return CoverageNull(obs_med, null_meds, obs_mean, null_means, tc_obs, prom_obs, pres_obs)
 
 
 def coverage_permutation_pvalue(
@@ -145,18 +168,14 @@ def coverage_permutation_pvalue(
         for c, v in report_cluster_counts.get(d, {}).items():
             doc_counts[i, c_map[c]] += float(v)
     obs_idx = np.array([t_map[report_tech[d]] for d in docs], dtype=int)
-    observed, null_meds, _, _, _ = _vectorised_null_medians(
+    return coverage_null(
         doc_counts,
         obs_idx,
         len(techs),
         half_mean=half_mean,
         n_permutations=n_permutations,
         rng=rng,
-    )
-    if null_meds.size == 0:
-        return 1.0
-    # One-sided: observed lower than null (more concentrated ⇒ lower coverage)
-    return float(np.mean(null_meds <= observed + 1e-12))
+    ).pvalue()
 
 
 def shared_structure_for_kind(
@@ -197,7 +216,7 @@ def shared_structure_for_kind(
 
     obs_idx = np.array([tech_idx[doc_tech[d]] for d in all_docs], dtype=int)
     rng = np.random.default_rng(int(seed))
-    obs_med, null_meds, tc_obs, prom_obs, pres_obs = _vectorised_null_medians(
+    null = coverage_null(
         doc_counts,
         obs_idx,
         n_techs,
@@ -206,12 +225,14 @@ def shared_structure_for_kind(
         rng=rng,
     )
 
+    obs_med, null_meds = null.median, null.null_medians
+    tc_obs, prom_obs, pres_obs = null.tech_counts, null.prominence, null.present
+
     equal_mean = prom_obs.mean(axis=0) if n_techs > 0 else np.zeros(n_clusters)
     present_counts = pres_obs.sum(axis=0).astype(int)
     cc_flags = (present_counts >= need) if n_techs > 0 else np.zeros(n_clusters, dtype=bool)
 
     if null_meds.size > 0:
-        pval = float(np.mean(null_meds <= obs_med + 1e-12))
         uniq_vals, uniq_counts = np.unique(np.round(null_meds, 6), return_counts=True)
         perm_summary = {
             "n_permutations": int(null_meds.size),
@@ -220,7 +241,7 @@ def shared_structure_for_kind(
             "null_p05": float(np.percentile(null_meds, 5)),
             "null_p50": float(np.percentile(null_meds, 50)),
             "null_p95": float(np.percentile(null_meds, 95)),
-            "pvalue": pval,
+            "pvalue": null.pvalue(),
             "null_values": [float(v) for v in uniq_vals.tolist()],
             "null_counts": [int(c) for c in uniq_counts.tolist()],
         }
@@ -236,6 +257,16 @@ def shared_structure_for_kind(
             "null_values": [float(obs_med)],
             "null_counts": [0],
         }
+
+    # Declared secondary measure (CIP-0005, question 2): the median takes few values.
+    null_means = null.null_means if null.null_means.size else np.array([null.mean])
+    perm_summary["mean_coverage"] = {
+        "observed": float(null.mean),
+        "null_mean": float(null_means.mean()),
+        "null_p05": float(np.percentile(null_means, 5)),
+        "null_p95": float(np.percentile(null_means, 95)),
+        "pvalue": null.pvalue("mean"),
+    }
 
     present_techs_by_cluster = [
         [all_techs[t_i] for t_i in range(n_techs) if bool(pres_obs[t_i, c])]
