@@ -11,7 +11,12 @@ import pandas as pd
 import pytest
 import yaml
 
-from _compute import check_source_current, segment_source
+from _compute import (
+    check_embed_out_of_date,
+    check_source_current,
+    select_current_phrases,
+    segment_source,
+)
 from analysis.metadata_sheet import compare_sheet, sheet_rows
 from analysis.unit_update import summary_by_report, units_to_keep
 from tests.test_dataflow_architecture import _frontmatter, _open_reviewer, _stage_workspace
@@ -195,7 +200,14 @@ def _write_study(study: Path) -> None:
     for root in (study, study / "_variants/prompt_b"):
         for sub in ("corpus", "01_chunk", "02_extract", "02_embed"):
             (root / "_data" / sub).mkdir(parents=True, exist_ok=True)
-        ids.assign(concern_payload="p").to_parquet(root / "_data/corpus/extracts.parquet", index=False)
+        # The identifiers are held again inside each phrase; text naming a report is not one.
+        inner = [
+            None if n == "keep" else [{"phrase_id": f"{u}:0", "doc_id": f"{n}.pdf", "phrase": "the 2016_b report"}]
+            for n, u in zip(names, ids.unit_id)
+        ]
+        ids.assign(concern_payload="p", concern_phrases=inner).to_parquet(
+            root / "_data/corpus/extracts.parquet", index=False
+        )
         phrases.to_parquet(root / "_data/corpus/phrases.parquet", index=False)
         ids.to_parquet(root / "_data/02_extract/_extract_cache.parquet", index=False)
         ids.to_parquet(root / "_data/02_embed/_embed_cache.parquet", index=False)
@@ -241,6 +253,11 @@ def test_clearing_removes_old_units_everywhere_and_only_when_applied(tmp_path, m
         assert phrases["Name"].tolist() == ["keep", "2006_b"]
         assert phrases["phrase_id"].tolist() == [f"{u}::0" for u in expected]
         assert list(phrases["embedding"][0]) == [0.0, 1.0]
+        inner = pd.read_parquet(r / "_data/corpus/extracts.parquet")["concern_phrases"]
+        assert inner[0] is None
+        assert list(inner[1]) == [
+            {"phrase_id": "2006_b.pdf::c0000:0", "doc_id": "2006_b.pdf", "phrase": "the 2016_b report"}
+        ]
     link = study / "_variants/prompt_b_k60/_data/corpus/extracts.parquet"
     assert link.is_symlink() and pd.read_parquet(link)["unit_id"].tolist() == expected
     # Changed and renamed reports are segmented again, so only `keep` stays.
@@ -249,3 +266,95 @@ def test_clearing_removes_old_units_everywhere_and_only_when_applied(tmp_path, m
         assert [c["Name"] for c in yaml.safe_load(f)] == ["keep"]
     backup = next((study / "_data/corpus").glob("extracts.parquet.before-clear-*"))
     assert backup.read_bytes() == before[study / "_data/corpus/extracts.parquet"]
+
+    # With the reports segmented again, which leaves no Name, a second run finds nothing to rewrite.
+    (study / "_data/corpus/chunks.yml").write_text(
+        yaml.safe_dump([{"unit_id": u, "text": current[u]} for u in expected])
+    )
+    monkeypatch.setattr(cli, "current_units", lambda *a: {u: current[u] for u in expected})
+    before = {p: p.read_bytes() for p in study.rglob("*") if p.is_file()}
+    assert cli.main([*args, "--apply"]) == 0
+    assert {p: p.read_bytes() for p in study.rglob("*") if p.is_file()} == before
+
+
+# --- embedded phrases tied to the extract -----------------------------------
+
+
+def _phrase(text: str, unit: str = "u", **extra) -> dict:
+    return {"phrase_id": f"{unit}:{text}", "phrase": text, "kind": "concern", **extra}
+
+
+def test_current_phrases_drop_superseded_ones_and_keep_vectors():
+    cached = [_phrase("a", "old", embedding=[1.0, 0.0]), _phrase("b", "old", embedding=[0.0, 1.0])]
+    # Nothing extracted now, so nothing is left.
+    assert select_current_phrases([], cached) == []
+    assert select_current_phrases(None, cached) == []
+    # "b" has gone; "a" keeps its vector and takes the extract's identifier; "c" waits for Embed.
+    now = [_phrase("a", "new"), _phrase("c", "new")]
+    kept = select_current_phrases(now, cached)
+    assert kept == [_phrase("a", "new", embedding=[1.0, 0.0])]
+    assert check_embed_out_of_date(now, kept) is True
+    assert check_embed_out_of_date(now[:1], kept) is False
+    assert select_current_phrases(now, None) == []
+
+
+def test_only_current_phrases_reach_the_output(tmp_path, monkeypatch):
+    from referia.assess.runner import run_populate_all_rows
+    from referia.assess.stage_checks import evaluate_check, parse_checks
+
+    ws = _stage_workspace(tmp_path)
+    monkeypatch.chdir(ws)
+    corpus, cache = ws / "_data/corpus", ws / "_data/02_embed/_embed_cache.parquet"
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    doc = WEB_REPORT + ".md"
+    units = [f"{doc}::c{i:04d}" for i in range(3)]
+    texts = [["kept"], [], ["new"]]
+    (corpus / "chunks.yml").write_text(
+        yaml.safe_dump([{"unit_id": u, "doc_id": doc, "technology": "AI", "year": 2024, "text": "t"} for u in units])
+    )
+    pd.DataFrame(
+        {
+            "unit_id": units,
+            "concern_payload": ["p"] * 3,
+            "concern_phrases": [[_phrase(t, u) for t in ts] for u, ts in zip(units, texts)],
+            "benefit_payload": ["p"] * 3,
+            "benefit_phrases": [[]] * 3,
+            "n_concerns": [len(t) for t in texts],
+            "has_concerns": [bool(t) for t in texts],
+            "n_benefits": 0,
+            "has_benefits": False,
+        }
+    ).to_parquet(corpus / "extracts.parquet", index=False)
+    # Unit 0 is unchanged, unit 1 has lost its phrases, unit 2 has a different one.
+    cached = ["kept", "superseded", "replaced"]
+    pd.DataFrame(
+        {
+            "unit_id": units,
+            "embedded_phrases": [[_phrase(t, u, embedding=[1.0, 0.0])] for u, t in zip(units, cached)],
+            "refresh_embed": False,
+        }
+    ).to_parquet(cache, index=False)
+
+    def stored() -> list[str]:
+        return sorted(pd.read_parquet(corpus / "phrases.parquet")["phrase"])
+
+    check = next(c for c in parse_checks(_frontmatter("02_embed")["checks"]) if "still to embed" in c.name)
+    rev = _open_reviewer(ws, "02_embed")
+    rev.save_flows()
+    assert stored() == ["kept"]
+    assert check.on_fail == "stop" and evaluate_check(check, ws)["value"] == 1
+
+    sent = []
+
+    def fake_embed(texts, **kwargs):
+        sent.extend(texts)
+        return [[0.0, 1.0] for _ in texts]
+
+    monkeypatch.setattr("vongole.functions.phrases.llm_embed", fake_embed)
+    rev = _open_reviewer(ws, "02_embed")
+    for spec in rev.resolve_execute_specs():
+        assert not run_populate_all_rows(rev, spec["field"], spec).failures
+    rev.save_flows()
+    assert set(sent) == {"kept", "new"}  # Embed looks up the whole corpus at once.
+    assert stored() == ["kept", "new"]
+    assert evaluate_check(check, ws)["passed"]

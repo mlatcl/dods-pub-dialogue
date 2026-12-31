@@ -97,6 +97,25 @@ def embed_unit_out_of_date(extraction_phrases: Any, embedded_phrases: Any) -> bo
     return False
 
 
+def current_embedded_phrases(extraction_phrases: Any, embedded_phrases: Any) -> List[Dict[str, Any]]:
+    """The unit's extracted phrases that already have a vector, in extraction order.
+
+    Phrases the extraction no longer has are dropped, so a unit with nothing
+    extracted gives an empty list. Identifiers come from the extraction; the
+    vectors are the cached objects, neither copied nor converted.
+    """
+    vectors: Dict[str, Any] = {}
+    for item in as_phrase_list(embedded_phrases):
+        text = phrase_text(item)
+        if text and text not in vectors and has_valid_embedding(item):
+            vectors[text] = item["embedding"]
+    return [
+        {**item, "embedding": vectors[phrase_text(item)]}
+        for item in as_phrase_list(extraction_phrases)
+        if phrase_text(item) in vectors
+    ]
+
+
 def reconcile_unit_embedded_phrases(
     extraction_phrases: Any,
     cached_phrases: Any,

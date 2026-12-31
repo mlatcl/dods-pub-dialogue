@@ -41,7 +41,7 @@ here, not ported from `pub-dialogue` Python.
 
 | Write-up | This stage | Grain target |
 |----------|------------|--------------|
-| `text-embedding-3-large` + L2 (`extraction_phrases` merged on load; vectors cached on `embedded_phrases`) | `02_embed` (`merge_phrase_lists`, `check_embed_out_of_date`, `llm_embed_extraction_phrases`) | — |
+| `text-embedding-3-large` + L2 (`extraction_phrases` merged on load; vectors cached on `embedded_phrases`; `current_phrases` exploded) | `02_embed` (`merge_phrase_lists`, `select_current_phrases`, `check_embed_out_of_date`, `llm_embed_extraction_phrases`) | — |
 | K-means k=75, seed 42, 10 inits; separate concern/benefit | `03_cluster` (`kmeans_by_kind`) | Cluster size ranges in Results |
 | Label from 8 nearest phrases (no tech names) | `03_cluster` (`llm_label_clusters`) | Table 4 largest clusters |
 | LLM lenses 8–12; five free runs + canonical Table 5 names; PPCA + four σ² rules precomputed into `soft_weight_arms` | `04_grain` (`llm_group_lenses`, `ppca_lens_soft_weights`) | Table 5 lens lists |

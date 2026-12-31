@@ -412,6 +412,7 @@ def test_every_stage_loads_saves_and_inherits_across_full_pipeline(tmp_path, mon
                     vi += 1
                     with_vecs.append(d)
                 cdf.set_value_column(with_vecs, "embedded_phrases")
+                _finish_embed(rev)
                 cdf.set_value_column(False, "refresh_embed")
             rev.save_flows()
             cache_path = ws / "_data" / "02_embed" / "_embed_cache.parquet"
@@ -537,6 +538,12 @@ def test_fetch_to_chunk_round_trip_preserves_inputs_and_propagates_inherited_edi
     assert exploded[0]["unit_id"] == "2004_RoyalSociety_Nanotechnology.pdf::c0000"
     assert exploded[0]["doc_id"] == "2004_RoyalSociety_Nanotechnology.pdf"
     assert exploded[0]["technology"] == "Nanotechnology"
+
+
+def _finish_embed(rev) -> None:
+    """Run the steps Embed takes after it has written the vectors."""
+    embed = next(e for e in _frontmatter("02_embed")["review"] if e.get("field") == "_embed")
+    rev.run_populate({"compute": embed["args"]["compute"][1:]})
 
 
 def test_embed_stage_computes_have_disjoint_inputs_and_outputs():

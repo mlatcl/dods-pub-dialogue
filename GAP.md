@@ -26,9 +26,11 @@ Stage YAML calls functions declared in `_compute/` and `vongole`:
 `document_segment` (lynguine) on `01_chunk`, `llm_extract_variant` on
 `02_extract` (wrapping `vongole.llm_extract_phrases` with prompt-variant
 routing, explicit `max_items`, and the `C_no_decon` technology-term filter
-exemption), `merge_phrase_lists`, `check_embed_out_of_date`, and
+exemption), `merge_phrase_lists`,
+`select_current_phrases`, `check_embed_out_of_date`, and
 `llm_embed_extraction_phrases` on `02_embed` (separating incoming
-`extraction_phrases` from cached `embedded_phrases`), `kmeans_by_kind` and
+`extraction_phrases` from cached `embedded_phrases`, and exploding only
+`current_phrases`), `kmeans_by_kind` and
 `llm_label_clusters` on `03_cluster`, `llm_group_lenses` and
 `ppca_lens_soft_weights` on `04_grain` (generating all lens runs and PPCA
 softness arms into `soft_weight_arms`), `compute_shared_structure` on
