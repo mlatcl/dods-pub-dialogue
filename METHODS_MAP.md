@@ -71,7 +71,7 @@ here, not ported from `pub-dialogue` Python.
 
 ## Corpus, labels and comparisons from CIP-0005
 
-These settings apply to runs after 2026-12-30. The results recorded below predate them.
+These settings apply to runs after 2026-12-30. The results of 2026-12-24 and 2026-12-25 below predate them.
 
 | Setting | Before | Now |
 |---------|--------|-----|
@@ -81,6 +81,28 @@ These settings apply to runs after 2026-12-30. The results recorded below predat
 | AI compared with | all other reports | all other domains (47, primary), those without Data and digital technologies (28), and Data and digital technologies only (19) |
 | Coverage permutation test | median coverage | median, with mean coverage as a declared secondary measure |
 | Cross-cutting threshold at 0.5 | 6 of 11 domains | 5 of 10 domains |
+
+---
+
+## Primary run on 73 reports, 2026-12-31 (CIP-0005)
+
+Prompt A, k = 75, temperature 0, with the labels and comparisons above. This is the run the variants will share. Counts still differ from the write-up's grain targets.
+
+| Stage | Result | Write-up target |
+|-------|--------|-----------------|
+| `01_chunk` | 13,214 chunks from 73 reports | |
+| `02_extract` | 7,212 chunks with concerns; 4,424 with benefits | |
+| `02_embed` | 44,695 phrases (28,221 concern; 16,474 benefit), all clustered | 19,384 concerns; 7,815 benefits |
+| `03_cluster` | k = 75 per kind; concern sizes 150–790 (median 333); benefit sizes 95–459 (median 198) | Size ranges in Results |
+| `04_grain` | 5 free lens runs; Jaccard stability 0.49 (concern), 0.44 (benefit); σ² selected 0.0562 (constrained), 0.0316 (harder), 0.1 (softer), 0.0001 (hard) | Table 5 lens lists |
+| `05_shared` | 53 of 75 concern and 56 of 75 benefit clusters cross-cutting (70.7%, 74.7%); permutation p for median coverage 0.106 (concern), 0.284 (benefit); for mean coverage 0.003 and 0.032; 71 reports, 10 domains | 48/75 concern, 37/75 benefit |
+| `06_distance` | Concerns: technology PERMANOVA R² 41.9% (pseudo-F 4.89, p = 0.0001); AI vs non-AI R² 10.3% (pseudo-F 7.91, p = 0.0001). Benefits: 29.6% (2.85, p = 0.0001) and 5.8% (4.28, p = 0.0001) | Distance map / tech association |
+| `07_fingerprint` | AI 24 reports, against 47. Largest concern gap: Safety and Well-being, 5.6% AI vs 13.2% non-AI (−7.59 pp, technology-weighted); largest benefit gap: Environmental Sustainability, 2.4% vs 8.4% (−6.03 pp) | §3 pp gaps |
+| `08_temporal` | PERMANOVA across three windows: concerns R² 11.6% (p = 0.1025), benefits R² 14.2% (p = 0.037); ChatGPT split: concerns p = 0.5045, benefits p = 0.900; normalised entropy 0.926–0.935 (concern), 0.919–0.932 (benefit) | High entropy; no regime shift |
+
+Cross-cutting counts are not directly comparable with the earlier runs, because the threshold is now five of ten domains instead of six of eleven.
+
+The headline findings in CIP-0005 and `_data/10_multiverse/findings.yml` come from this run. The CIP lists what changed.
 
 ---
 
@@ -119,7 +141,7 @@ Cross-cutting counts and phrase totals are the largest departures from the write
 
 ## Primary run, temperature 0, 2026-12-25 (CIP-0003)
 
-This is the run the variant branches share. Prompt A was re-extracted at temperature 0; the stages from `02_embed` through `10_arms` then ran on those extracts. Counts still differ from the write-up's grain targets. The privacy-gap sweep above was not recomputed on this run.
+The existing variant branches were built on this run. Prompt A was re-extracted at temperature 0; the stages from `02_embed` through `10_arms` then ran on those extracts. Counts still differ from the write-up's grain targets. The privacy-gap sweep above was not recomputed on this run.
 
 | Stage | Result | Write-up target |
 |-------|--------|-----------------|
@@ -131,7 +153,7 @@ This is the run the variant branches share. Prompt A was re-extracted at tempera
 | `07_fingerprint` | AI = `technology` label (44 reports). Largest concern gap: Privacy and Data Security, 18.2% AI vs 6.3% non-AI (+11.92 pp, technology-weighted); largest benefit gap: Technology Efficiency (+5.37 pp) | §3 pp gaps |
 | `08_temporal` | PERMANOVA across three windows: concerns R² 6.85% (p = 0.082), benefits R² 6.09% (p = 0.167); ChatGPT split: concerns p = 0.0805, benefits p = 0.332; normalised entropy 0.926–0.939 | High entropy; no regime shift |
 
-The headline findings in CIP-0003 and `_data/10_multiverse/findings.yml` are restated from this run. Lens directions are unchanged from 2026-12-24. The cluster `Data Privacy and Transparency Concerns` is not in this run; the largest uniquely named concern-cluster gap is Data Use and Sharing Concerns (+3.61 pp).
+The headline findings in CIP-0003 come from this run. Lens directions are unchanged from 2026-12-24. The cluster `Data Privacy and Transparency Concerns` is not in this run; the largest uniquely named concern-cluster gap is Data Use and Sharing Concerns (+3.61 pp).
 
 ---
 

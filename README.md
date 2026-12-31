@@ -11,14 +11,12 @@ The current roster is 73 reports, listed with their labels in
 `_data/corpus/sources.yml` (CIP-0005).
 The primary analysis settings are **prompt A** (`prompt_variant: A_current`)
 and **k = 75** (`n_vq: 75`). The figures a rerun should recover are those
-of the temperature-0 primary run of 2026-12-25, recorded below. That run
-used the earlier 71 reports and labels, and has not yet been repeated on
-the current roster.
+of the primary run of 2026-12-31 on this roster, recorded below.
 
 Headline findings and the multiverse matching rule live in
-`_data/10_multiverse/findings.yml` and CIP-0003. Stage-level numbers from
-that same run are in `METHODS_MAP.md` under "Primary run, temperature 0,
-2026-12-25".
+`_data/10_multiverse/findings.yml` and CIP-0005. Stage-level numbers from
+that same run are in `METHODS_MAP.md` under "Primary run on 73 reports,
+2026-12-31".
 
 ## What is public, what is not
 
@@ -247,74 +245,81 @@ To watch a run:
 Open `http://127.0.0.1:8002/`. Each stage is a permalink (`/01_chunk/`
 is `01_chunk.md`).
 
-## Expected primary results (2026-12-25)
+## Expected primary results (2026-12-31)
 
-These results predate CIP-0005: 71 reports, the earlier labels, one AI
-comparison and no excluded domain. Restate them after the next primary run.
-
-These are the temperature-0 prompt A, k = 75 results. Extract, embed and
-the later estimators ran on that extract. AI is the `technology` label
-(44 reports). Fingerprint gaps use the technology-weighted baseline,
-lens run 0 and the constrained σ² rule. Gaps are percentage points.
+These are the prompt A, k = 75 results at temperature 0 on the 73-report
+roster (CIP-0005). Technology comparisons use 71 reports in 10 domains: the
+two Science and research reports help to build the themes only. AI is the 24
+reports labelled AI. Fingerprint gaps compare them with the 47 reports in the
+other domains, with the technology-weighted baseline, lens run 0 and the
+constrained σ² rule. Gaps are percentage points.
 
 Compare a rerun in this order: stage counts, then the headline
 directions and "holds if" rules, then the point values. Chunk count is
 fixed by the corpus files. Extract and embed run at temperature 0, so
 those counts should land close to the table. Cluster labels use
 gpt-4o-mini at temperature 0. Lens grouping uses temperature 0.7, so
-lens names and gap sizes can move. The concern temporal p-values sit
-near 0.05 (0.082 across windows, 0.0805 at the ChatGPT split); a rerun
-can cross that line.
+lens names and gap sizes can move: between two runs on this roster, lens
+gaps moved by up to 3 points. Treat a gap below about 2 points as having
+no reliable direction.
 
 ### Stage counts
 
 | Stage | Check or store | Expected | Check currently expects |
 |-------|----------------|----------|-------------------------|
-| `01_chunk` | reports | 71 | 73 (CIP-0005) |
-| `01_chunk` | chunks | 12,172 | 10,047 ± 20% |
-| `02_extract` | chunks with concerns | 6,494 | 6,542 ± 20% |
-| `02_extract` | chunks with benefits | 4,087 | 2,671 ± 20% |
-| `02_embed` | concern phrases | 25,569 | 19,384 ± 20% |
-| `02_embed` | benefit phrases | 15,466 | 7,815 ± 20% |
-| `03_cluster` | clustered phrases | 36,765 | 27,199 ± 20% |
+| `01_chunk` | reports | 73 | 73 |
+| `01_chunk` | chunks | 13,214 | 10,047 ± 20% |
+| `02_extract` | chunks with concerns | 7,212 | 6,542 ± 20% |
+| `02_extract` | chunks with benefits | 4,424 | 2,671 ± 20% |
+| `02_embed` | concern phrases | 28,221 | 19,384 ± 20% |
+| `02_embed` | benefit phrases | 16,474 | 7,815 ± 20% |
+| `03_cluster` | clustered phrases | 44,695 | 27,199 ± 20% |
 | `03_cluster` | concern clusters | 75 | 75 |
 | `03_cluster` | benefit clusters | 75 | 75 |
-| `10_arms` | arm rows | 94 | 220 (CIP-0005) |
+| `10_arms` | arm rows | 220 | 220 |
 
 A check whose expected result sits outside its current expect needs
 `--accept` on the primary run: chunks, chunks with benefits, concern
-phrases, benefit phrases, and clustered phrases. Chunks with concerns
-land inside the 20% band around 6,542, so that check passes. Reports,
-cluster counts and arm rows pass without an accept. `overnight.zsh`
-still passes `--accept` for chunks with concerns; that extra flag is
-harmless.
+phrases, benefit phrases, and clustered phrases. The others pass without
+one. `overnight.zsh` passes the accepts. The clustered-phrases check reads
+`vq_n_phrases`, which clustering by kind does not fill, so compare the sum of
+the cluster sizes instead.
 
-Cluster sizes on that run: concerns 120–801 (median 301); benefits
-63–491 (median 195). `05_shared` used 70 reports.
+Cluster sizes on that run: concerns 150–790 (median 333); benefits
+95–459 (median 198).
 
 ### Headline findings
 
 These are the values in `_data/10_multiverse/findings.yml`. A finding
-holds when it meets the rule in the last column.
+holds when it meets the rule in the last column. CIP-0005 gives the rule for
+choosing lenses and clusters, the results against each comparison group, and
+what changed from the earlier 71-report findings.
 
 | Group | Finding | Primary value | Holds if |
 |-------|---------|---------------|----------|
-| Shared structure | Most concern clusters are cross-cutting | 46 of 75 (0.613) | Proportion above 0.5 |
-| Shared structure | Most benefit clusters are cross-cutting | 53 of 75 (0.707) | Proportion above 0.5 |
-| Shared structure | Technology adds little beyond document variation | Coverage permutation p = 0.908 (concern), 0.995 (benefit) | p ≥ 0.05 |
-| AI distinctiveness | Report composition differs between AI and non-AI | PERMANOVA R² 16.9%, p = 0.0001 (concern) | p < 0.05 |
-| AI distinctiveness | AI over-indexes on concern lenses Privacy and Data Security, Trust and Mistrust, Inequality and Access | +11.92, +1.69, +1.16 | Gap positive |
-| AI distinctiveness | AI under-indexes on concern lenses Long-Term Implications, Safety and Well-being, Social Impacts, Innovation Versus Regulation | −2.03, −9.35, −3.60, −2.15 | Gap negative |
-| AI distinctiveness | AI over-indexes on benefit lenses Technology Efficiency, Trust and Transparency, Access and Equity | +5.37, +4.36, +2.58 | Gap positive |
-| AI distinctiveness | AI under-indexes on benefit lenses Environmental Sustainability, Economic Impact | −8.91, −2.87 | Gap negative |
-| AI distinctiveness | Concern-cluster gaps | Data Use and Sharing Concerns +3.61; Data Privacy Concerns +2.95; Concerns about Automated Decision-Making +0.93 | Gap positive |
-| Temporal stability | Spread of AI concerns stays wide | Normalised entropy 0.926–0.939 | Entropy ≥ 0.9 in every window |
-| Temporal stability | No regime shift across windows | PERMANOVA p = 0.082 (concern), 0.167 (benefit) | p ≥ 0.05 |
-| Temporal stability | No regime shift at the ChatGPT split | p = 0.0805 (concern), 0.332 (benefit) | p ≥ 0.05 |
+| Shared structure | Most concern clusters are cross-cutting | 53 of 75 (0.707) | Proportion above 0.5 |
+| Shared structure | Most benefit clusters are cross-cutting | 56 of 75 (0.747) | Proportion above 0.5 |
+| Shared structure | Median cluster coverage is within document variation | Permutation p = 0.106 (concern), 0.284 (benefit) | p ≥ 0.05 |
+| AI distinctiveness | Report composition differs between AI and non-AI | PERMANOVA R² 10.3%, p = 0.0001 (concern) | p < 0.05 |
+| AI distinctiveness | AI over-indexes on concern lenses Inequality and Access, Accountability and Oversight, Trust and Mistrust | +3.22, +3.04, +2.55 | Gap positive, for each lens separately |
+| AI distinctiveness | AI under-indexes on concern lenses Safety and Well-being, Long-Term Implications | −7.59, −3.07 | Gap negative, for each lens separately |
+| AI distinctiveness | AI under-indexes on the benefit lens Environmental Sustainability | −6.03 | Gap negative |
+| AI distinctiveness | AI over-indexes on concern clusters Concerns about Automated Decision-Making, Concerns of Technology Dependence, Data Accuracy Concerns | +2.06, +1.81, +1.66 | Gap positive, for each cluster separately |
+| Temporal stability | Spread of AI concerns stays wide | Normalised entropy 0.926–0.935 in all three windows | Entropy ≥ 0.9 in every window |
+| Temporal stability | No regime shift in AI concerns across windows | PERMANOVA p = 0.1025 | p ≥ 0.05 |
+| Temporal stability | AI benefits differ across windows | PERMANOVA p = 0.037 | p < 0.05 |
+| Temporal stability | No regime shift at the ChatGPT split | p = 0.5045 (concern), 0.900 (benefit) | p ≥ 0.05 |
 
-Further stage detail is in `METHODS_MAP.md` under "Primary run,
-temperature 0, 2026-12-25": Jaccard lens stability 0.42 (concern) and
-0.39 (benefit); technology PERMANOVA R² 32.3% (p = 0.0001).
+Privacy and Data Security is not distinctive to AI: the gap is −0.95 against
+all other domains, and −19.61 against Data and digital technologies alone.
+
+Median coverage is within document variation, but mean coverage is not
+(p = 0.003 for concerns, 0.032 for benefits), so these results do not show
+that technology adds little. The benefit shift across windows is weak
+evidence: it is one of four temporal tests.
+
+Further stage detail is in `METHODS_MAP.md` under "Primary run on 73
+reports, 2026-12-31".
 
 If a cluster label in the table is missing after a rerun, the finding
 that names it is not found until the findings file is restated from the
@@ -322,7 +327,7 @@ new primary. Duplicate labels cannot be named.
 
 ## After the primary run
 
-Restate `findings.yml`, the CIP-0003 headline table and `METHODS_MAP.md`
+Restate `findings.yml`, the CIP-0005 headline table and `METHODS_MAP.md`
 from the new primary, set `match_min_cosine` in
 `_data/10_multiverse/parameters.yml`, and commit those files. Then run
 the declared variants to `10_arms` and gather on the primary with

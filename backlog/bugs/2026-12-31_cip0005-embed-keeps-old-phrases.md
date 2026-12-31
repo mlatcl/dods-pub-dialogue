@@ -1,7 +1,7 @@
 ---
 id: "2026-12-31_cip0005-embed-keeps-old-phrases"
 title: "Old phrases stay in the embedding stores when a unit has none"
-status: "In Progress"
+status: "Completed"
 priority: "High"
 created: "2026-12-31"
 last_updated: "2026-12-31"
@@ -29,7 +29,7 @@ The renamed Environment Agency report has a related fault. `scripts/clear_supers
 - [x] A run stops before `03_cluster` if any unit has an extracted phrase without a vector.
 - [x] The clearing script renames the identifiers inside phrases, and rewrites only the stores that change.
 - [x] Tests cover a unit that loses all its phrases, one that loses some, and a renamed report.
-- [ ] The primary is rerun from `03_cluster` before findings are restated.
+- [x] The primary is rerun from `03_cluster` before findings are restated.
 
 ## Related
 
@@ -42,3 +42,6 @@ The renamed Environment Agency report has a related fault. `scripts/clear_supers
 Task created on `cip0005-stale-phrases` after comparing the stores from the primary run.
 
 Implemented with tests. In a rehearsal on a copy of the stores, `phrases.parquet` went from 45,222 rows to 44,695 (28,221 concern, 16,474 benefit), identical to the extracts, with every remaining vector unchanged and no paid calls. The live stores have not been changed. What remains is to run the clearing script for the renamed report and then `overnight.zsh`.
+
+### 2026-12-31
+Status Completed. The clearing script renamed the report in the live stores, and the primary was rerun from `03_cluster` to `10_arms`. It clustered 44,695 phrases, the same as the extracts.
