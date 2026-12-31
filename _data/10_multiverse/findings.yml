@@ -20,12 +20,16 @@
 #   primary_value          the primary value as a number, checked against the primary run
 #   primary_text           the primary value as recorded in the CIP
 #
-# Restated 2026-12-25 from the temperature-0 primary run that the variants share
-# (CIP-0003, question 7; backlog 2026-12-25_cip0003-restate-findings).
-# AI = technology label, technology-weighted baseline, lens run 0, constrained σ².
-# Gaps are in percentage points. No lens changed direction. One cluster name
-# left the run: Data Privacy and Transparency Concerns is replaced by Data Use
-# and Sharing Concerns, the largest uniquely named concern-cluster gap.
+# Restated 2026-12-31 from the primary run on 73 reports (CIP-0005, step 6).
+# AI = the 24 reports labelled AI, against the 47 in the other nine compared
+# domains; technology-weighted baseline, lens run 0, constrained σ². Gaps are in
+# percentage points.
+#
+# Which lenses and clusters are named (CIP-0005, "Headline findings"):
+#   lens      every lens whose gap is at least 2 points in either direction
+#   cluster   the three largest gaps towards AI among concern clusters with a
+#             name no other cluster shares
+# The CIP lists the findings this removes, with their values in this run.
 - index: pub-dialogue-v1
   headline_findings:
     - id: concern_cross_cutting
@@ -35,8 +39,8 @@
       kind: concern
       measure: cross_cutting_fraction
       holds_if: {op: gt, value: 0.5}
-      primary_value: 0.6133
-      primary_text: "46 of 75 (0.613)"
+      primary_value: 0.7067
+      primary_text: "53 of 75 (0.707)"
 
     - id: benefit_cross_cutting
       group: Shared structure
@@ -45,28 +49,28 @@
       kind: benefit
       measure: cross_cutting_fraction
       holds_if: {op: gt, value: 0.5}
-      primary_value: 0.7067
-      primary_text: "53 of 75 (0.707)"
+      primary_value: 0.7467
+      primary_text: "56 of 75 (0.747)"
 
     - id: concern_coverage_permutation
       group: Shared structure
-      statement: Technology adds little beyond document variation (concern)
+      statement: Median cluster coverage is within document variation (concern)
       outcome: cross_cutting
       kind: concern
       measure: coverage_pvalue
       holds_if: {op: ge, value: 0.05}
-      primary_value: 0.908
-      primary_text: "Coverage permutation p = 0.908"
+      primary_value: 0.106
+      primary_text: "Median coverage permutation p = 0.106 (mean coverage p = 0.003)"
 
     - id: benefit_coverage_permutation
       group: Shared structure
-      statement: Technology adds little beyond document variation (benefit)
+      statement: Median cluster coverage is within document variation (benefit)
       outcome: cross_cutting
       kind: benefit
       measure: coverage_pvalue
       holds_if: {op: ge, value: 0.05}
-      primary_value: 0.995
-      primary_text: "Coverage permutation p = 0.995"
+      primary_value: 0.284
+      primary_text: "Median coverage permutation p = 0.284 (mean coverage p = 0.032)"
 
     - id: ai_composition_differs
       group: AI distinctiveness
@@ -76,29 +80,7 @@
       measure: permanova_ai_vs_non_ai.pvalue
       holds_if: {op: lt, value: 0.05}
       primary_value: 0.0001
-      primary_text: "PERMANOVA R² 16.9%, p = 0.0001"
-
-    - id: concern_lens_privacy_and_data_security
-      group: AI distinctiveness
-      statement: AI over-indexes on the concern lens Privacy and Data Security
-      outcome: fingerprint
-      kind: concern
-      measure: lens_gap
-      item: Privacy and Data Security
-      holds_if: {op: gt, value: 0.0}
-      primary_value: 11.92
-      primary_text: "+11.92"
-
-    - id: concern_lens_trust_and_mistrust
-      group: AI distinctiveness
-      statement: AI over-indexes on the concern lens Trust and Mistrust
-      outcome: fingerprint
-      kind: concern
-      measure: lens_gap
-      item: Trust and Mistrust
-      holds_if: {op: gt, value: 0.0}
-      primary_value: 1.69
-      primary_text: "+1.69"
+      primary_text: "PERMANOVA R² 10.3%, p = 0.0001"
 
     - id: concern_lens_inequality_and_access
       group: AI distinctiveness
@@ -108,19 +90,30 @@
       measure: lens_gap
       item: Inequality and Access
       holds_if: {op: gt, value: 0.0}
-      primary_value: 1.16
-      primary_text: "+1.16"
+      primary_value: 3.22
+      primary_text: "+3.22"
 
-    - id: concern_lens_long_term_implications
+    - id: concern_lens_accountability_and_oversight
       group: AI distinctiveness
-      statement: AI under-indexes on the concern lens Long-Term Implications
+      statement: AI over-indexes on the concern lens Accountability and Oversight
       outcome: fingerprint
       kind: concern
       measure: lens_gap
-      item: Long-Term Implications
-      holds_if: {op: lt, value: 0.0}
-      primary_value: -2.03
-      primary_text: "−2.03"
+      item: Accountability and Oversight
+      holds_if: {op: gt, value: 0.0}
+      primary_value: 3.04
+      primary_text: "+3.04"
+
+    - id: concern_lens_trust_and_mistrust
+      group: AI distinctiveness
+      statement: AI over-indexes on the concern lens Trust and Mistrust
+      outcome: fingerprint
+      kind: concern
+      measure: lens_gap
+      item: Trust and Mistrust
+      holds_if: {op: gt, value: 0.0}
+      primary_value: 2.55
+      primary_text: "+2.55"
 
     - id: concern_lens_safety_and_well_being
       group: AI distinctiveness
@@ -130,63 +123,19 @@
       measure: lens_gap
       item: Safety and Well-being
       holds_if: {op: lt, value: 0.0}
-      primary_value: -9.35
-      primary_text: "−9.35"
+      primary_value: -7.59
+      primary_text: "−7.59"
 
-    - id: concern_lens_social_impacts
+    - id: concern_lens_long_term_implications
       group: AI distinctiveness
-      statement: AI under-indexes on the concern lens Social Impacts
+      statement: AI under-indexes on the concern lens Long-Term Implications
       outcome: fingerprint
       kind: concern
       measure: lens_gap
-      item: Social Impacts
+      item: Long-Term Implications
       holds_if: {op: lt, value: 0.0}
-      primary_value: -3.60
-      primary_text: "−3.60"
-
-    - id: concern_lens_innovation_versus_regulation
-      group: AI distinctiveness
-      statement: AI under-indexes on the concern lens Innovation Versus Regulation
-      outcome: fingerprint
-      kind: concern
-      measure: lens_gap
-      item: Innovation Versus Regulation
-      holds_if: {op: lt, value: 0.0}
-      primary_value: -2.15
-      primary_text: "−2.15"
-
-    - id: benefit_lens_technology_efficiency
-      group: AI distinctiveness
-      statement: AI over-indexes on the benefit lens Technology Efficiency
-      outcome: fingerprint
-      kind: benefit
-      measure: lens_gap
-      item: Technology Efficiency
-      holds_if: {op: gt, value: 0.0}
-      primary_value: 5.37
-      primary_text: "+5.37"
-
-    - id: benefit_lens_trust_and_transparency
-      group: AI distinctiveness
-      statement: AI over-indexes on the benefit lens Trust and Transparency
-      outcome: fingerprint
-      kind: benefit
-      measure: lens_gap
-      item: Trust and Transparency
-      holds_if: {op: gt, value: 0.0}
-      primary_value: 4.36
-      primary_text: "+4.36"
-
-    - id: benefit_lens_access_and_equity
-      group: AI distinctiveness
-      statement: AI over-indexes on the benefit lens Access and Equity
-      outcome: fingerprint
-      kind: benefit
-      measure: lens_gap
-      item: Access and Equity
-      holds_if: {op: gt, value: 0.0}
-      primary_value: 2.58
-      primary_text: "+2.58"
+      primary_value: -3.07
+      primary_text: "−3.07"
 
     - id: benefit_lens_environmental_sustainability
       group: AI distinctiveness
@@ -196,41 +145,8 @@
       measure: lens_gap
       item: Environmental Sustainability
       holds_if: {op: lt, value: 0.0}
-      primary_value: -8.91
-      primary_text: "−8.91"
-
-    - id: benefit_lens_economic_impact
-      group: AI distinctiveness
-      statement: AI under-indexes on the benefit lens Economic Impact
-      outcome: fingerprint
-      kind: benefit
-      measure: lens_gap
-      item: Economic Impact
-      holds_if: {op: lt, value: 0.0}
-      primary_value: -2.87
-      primary_text: "−2.87"
-
-    - id: concern_cluster_data_use_and_sharing_concerns
-      group: AI distinctiveness
-      statement: AI over-indexes on the concern cluster Data Use and Sharing Concerns
-      outcome: fingerprint
-      kind: concern
-      measure: cluster_gap
-      item: Data Use and Sharing Concerns
-      holds_if: {op: gt, value: 0.0}
-      primary_value: 3.61
-      primary_text: "+3.61"
-
-    - id: concern_cluster_data_privacy_concerns
-      group: AI distinctiveness
-      statement: AI over-indexes on the concern cluster Data Privacy Concerns
-      outcome: fingerprint
-      kind: concern
-      measure: cluster_gap
-      item: Data Privacy Concerns
-      holds_if: {op: gt, value: 0.0}
-      primary_value: 2.95
-      primary_text: "+2.95"
+      primary_value: -6.03
+      primary_text: "−6.03"
 
     - id: concern_cluster_concerns_about_automated_decision_making
       group: AI distinctiveness
@@ -240,8 +156,30 @@
       measure: cluster_gap
       item: Concerns about Automated Decision-Making
       holds_if: {op: gt, value: 0.0}
-      primary_value: 0.93
-      primary_text: "+0.93"
+      primary_value: 2.06
+      primary_text: "+2.06"
+
+    - id: concern_cluster_concerns_of_technology_dependence
+      group: AI distinctiveness
+      statement: AI over-indexes on the concern cluster Concerns of Technology Dependence
+      outcome: fingerprint
+      kind: concern
+      measure: cluster_gap
+      item: Concerns of Technology Dependence
+      holds_if: {op: gt, value: 0.0}
+      primary_value: 1.81
+      primary_text: "+1.81"
+
+    - id: concern_cluster_data_accuracy_concerns
+      group: AI distinctiveness
+      statement: AI over-indexes on the concern cluster Data Accuracy Concerns
+      outcome: fingerprint
+      kind: concern
+      measure: cluster_gap
+      item: Data Accuracy Concerns
+      holds_if: {op: gt, value: 0.0}
+      primary_value: 1.66
+      primary_text: "+1.66"
 
     - id: concern_entropy_wide
       group: Temporal stability
@@ -252,7 +190,7 @@
       reduce: min
       holds_if: {op: ge, value: 0.9}
       primary_value: 0.926
-      primary_text: "Normalised entropy 0.926–0.939 in all three windows"
+      primary_text: "Normalised entropy 0.926–0.935 in all three windows"
 
     - id: concern_no_window_shift
       group: Temporal stability
@@ -261,18 +199,18 @@
       kind: concern
       measure: permanova_windows.pvalue
       holds_if: {op: ge, value: 0.05}
-      primary_value: 0.082
-      primary_text: "PERMANOVA p = 0.082"
+      primary_value: 0.1025
+      primary_text: "PERMANOVA p = 0.1025"
 
-    - id: benefit_no_window_shift
+    - id: benefit_window_shift
       group: Temporal stability
-      statement: No regime shift across windows (benefit)
+      statement: AI benefits differ across windows
       outcome: temporal
       kind: benefit
       measure: permanova_windows.pvalue
-      holds_if: {op: ge, value: 0.05}
-      primary_value: 0.1674
-      primary_text: "PERMANOVA p = 0.167"
+      holds_if: {op: lt, value: 0.05}
+      primary_value: 0.0369
+      primary_text: "PERMANOVA p = 0.037"
 
     - id: concern_no_chatgpt_shift
       group: Temporal stability
@@ -281,8 +219,8 @@
       kind: concern
       measure: permanova_chatgpt_split.pvalue
       holds_if: {op: ge, value: 0.05}
-      primary_value: 0.0805
-      primary_text: "p = 0.0805"
+      primary_value: 0.5045
+      primary_text: "p = 0.5045"
 
     - id: benefit_no_chatgpt_shift
       group: Temporal stability
@@ -291,5 +229,5 @@
       kind: benefit
       measure: permanova_chatgpt_split.pvalue
       holds_if: {op: ge, value: 0.05}
-      primary_value: 0.3324
-      primary_text: "p = 0.332"
+      primary_value: 0.9002
+      primary_text: "p = 0.900"

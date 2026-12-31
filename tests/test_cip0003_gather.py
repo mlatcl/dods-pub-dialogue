@@ -507,7 +507,7 @@ def test_shipped_findings_name_one_lens_or_cluster_each():
     doc = yaml.safe_load((ROOT / "_data/10_multiverse/findings.yml").read_text())
     findings = doc[0]["headline_findings"]
     named = [f for f in findings if f["measure"] in g.ITEM_MEASURES]
-    assert len(findings) == 25 and len(named) == 15
+    assert len(findings) == 19 and len(named) == 9
     assert all(isinstance(f["item"], str) and "items" not in f for f in named)
 
 

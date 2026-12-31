@@ -261,7 +261,7 @@ def test_no_verdict_until_the_findings_and_the_cut_off_are_settled(unsettled):
     assert len(problems) > 1 and all(p.startswith("finding ") for p in problems[1:])
 
     primary = record["multiverse_primary"]
-    assert len(primary["findings"]) == 25
+    assert len(primary["findings"]) == 19
     assert len(primary["lens_gaps"]["concern"]) == 10 and len(primary["lens_gaps"]["benefit"]) == 11
     assert len(primary["largest_cluster_gaps"]["concern"]) == 10
     for kind in ("concern", "benefit"):

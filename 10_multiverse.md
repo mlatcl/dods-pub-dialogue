@@ -191,7 +191,7 @@ viewer:
       {% if multiverse_primary.findings %}
       Read from the primary run only, so this can be used before any variant
       result is seen. A finding with a problem must be restated in
-      `findings.yml` and in CIP-0003.
+      `findings.yml` and in CIP-0005.
 
       | Finding | Recorded | Now | Problem |
       |---|---|---|---|
