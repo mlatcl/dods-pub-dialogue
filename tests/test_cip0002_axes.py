@@ -22,7 +22,7 @@ from analysis.embed_sync import (
     reconcile_unit_embedded_phrases,
 )
 from analysis.fingerprint import VALID_SIGMA2_RULES, select_lens_arm
-from tests.test_dataflow_architecture import _open_reviewer, _stage_workspace
+from tests.test_dataflow_architecture import _finish_embed, _open_reviewer, _stage_workspace
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -236,6 +236,7 @@ def test_embed_stage_propagates_upstream_edits_without_cache_shadowing(tmp_path,
         offered = list(cdf_emb1.get_value_column("extraction_phrases") or [])
         assert len(offered) == 1
         cdf_emb1.set_value_column([{**offered[0], "embedding": vec}], "embedded_phrases")
+        _finish_embed(rev_emb1)
         cdf_emb1.set_value_column(False, "refresh_embed")
     rev_emb1.save_flows()
 
@@ -282,6 +283,7 @@ def test_embed_stage_propagates_upstream_edits_without_cache_shadowing(tmp_path,
         [{**offered_ai[0], "embedding": [0.6, 0.8]}],
         "embedded_phrases",
     )
+    _finish_embed(rev_emb3)
     cdf_emb3.set_value_column(False, "refresh_embed")
     rev_emb3.save_flows()
 

@@ -87,24 +87,50 @@ def _replace(path: Path, stamp: str, write) -> None:
     os.replace(tmp, path)
 
 
-def clear_parquet(path: Path, keep: Mapping[str, str], renames: Mapping[str, str], stamp: str) -> None:
-    """Keep the rows in ``keep``, under their new identifiers. The schema is unchanged."""
-    table = pq.read_table(path)
+def rename_names(array: pa.Array, renames: Mapping[str, str], name: str = "") -> pa.Array:
+    """``array`` with renamed reports in its ``NAME_COLUMNS``, including those inside lists of records.
+
+    Text such as a phrase or a quote is never changed.
+    """
+    kind = array.type
+    if pa.types.is_string(kind) or pa.types.is_large_string(kind):
+        if name in NAME_COLUMNS:
+            for old, new in renames.items():
+                array = pc.replace_substring(array, pattern=old, replacement=new)
+        return array
+    if pa.types.is_struct(kind) and any(f.name in NAME_COLUMNS for f in kind):
+        fields = [rename_names(pc.struct_field(array, f.name), renames, f.name) for f in kind]
+        return pa.StructArray.from_arrays(fields, fields=list(kind), mask=array.is_null())
+    if (pa.types.is_list(kind) or pa.types.is_large_list(kind)) and pa.types.is_struct(kind.value_type):
+        values = rename_names(array.values, renames)
+        return type(array).from_arrays(array.offsets, values, type=kind, mask=array.is_null())
+    return array
+
+
+def clear_parquet(path: Path, keep: Mapping[str, str], renames: Mapping[str, str], stamp: str) -> bool:
+    """Keep the rows in ``keep``, under their new identifiers. The schema is unchanged.
+
+    Returns False, leaving the file alone, when there is nothing to change.
+    """
+    stored = table = pq.read_table(path)
     table = table.filter(pc.is_in(table["unit_id"], value_set=pa.array(list(keep), pa.string())))
     ids = [keep[u] for u in table["unit_id"].to_pylist()]
     table = table.set_column(
         table.schema.get_field_index("unit_id"), table.schema.field("unit_id"),
         pa.array(ids, table.schema.field("unit_id").type),
     )
-    for name in NAME_COLUMNS:
-        i = table.schema.get_field_index(name)
-        if i < 0 or not pa.types.is_string(table.schema.field(i).type) and not pa.types.is_large_string(table.schema.field(i).type):
-            continue
-        column = table[name]
-        for old, new in renames.items():
-            column = pc.replace_substring(column, pattern=old, replacement=new)
-        table = table.set_column(i, table.schema.field(i), column)
+    for i, field in enumerate(table.schema):
+        column = pa.chunked_array([rename_names(c, renames, field.name) for c in table[i].chunks], type=field.type)
+        table = table.set_column(i, field, column)
+    if table.equals(stored):
+        return False
     _replace(path, stamp, lambda tmp: pq.write_table(table, tmp))
+    return True
+
+
+def report_name(unit_id: str) -> str:
+    """The report a unit belongs to. Not every row in ``chunks.yml`` has a ``Name``."""
+    return Path(unit_id.partition("::")[0]).stem
 
 
 def clear_chunk_stores(study: Path, chunks: List[dict], keep: Mapping[str, str], changed: set, stamp: str) -> None:
@@ -114,14 +140,14 @@ def clear_chunk_stores(study: Path, chunks: List[dict], keep: Mapping[str, str],
     segmented again by the next run.
     """
     path = study / "_data/corpus/chunks.yml"
-    rows = [r for r in chunks if r["unit_id"] in keep and r["Name"] not in changed]
+    rows = [r for r in chunks if r["unit_id"] in keep and report_name(r["unit_id"]) not in changed]
     _replace(path, stamp, lambda tmp: tmp.write_text(
         yaml.dump(rows, Dumper=Dumper, sort_keys=False, allow_unicode=True), encoding="utf-8"))
     cache = study / "_data/01_chunk/_chunk_cache.yml.gz"
     if cache.is_file():
         with gzip.open(cache, "rt", encoding="utf-8") as f:
             cached = yaml.load(f, Loader=Loader) or []
-        names = {r["Name"] for r in rows}
+        names = {report_name(r["unit_id"]) for r in rows}
 
         def write(tmp: Path) -> None:
             with gzip.open(tmp, "wt", encoding="utf-8") as f:
@@ -172,10 +198,13 @@ def main(argv: List[str] | None = None) -> int:
         return 0
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    changed = {Path(r["report"]).stem for r in rows} | set(renames)
     for path in stores:
-        clear_parquet(path, keep, renames, stamp)
-    clear_chunk_stores(args.study, chunks, keep, changed, stamp)
+        done = clear_parquet(path, keep, renames, stamp)
+        print(f"{path.relative_to(args.study)}: {'rewritten' if done else 'nothing to change'}")
+    # A report stored under its new name, with every unit current, needs no segmenting.
+    changed = {Path(r["report"]).stem for r in rows if r["dropped"] or r["new"]} | set(renames)
+    if any(r["unit_id"] not in keep or report_name(r["unit_id"]) in changed for r in chunks):
+        clear_chunk_stores(args.study, chunks, keep, changed, stamp)
     print(f"Done. The previous files are kept as *.before-clear-{stamp}.")
     return 0
 

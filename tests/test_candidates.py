@@ -14,6 +14,7 @@ from lynguine.access.io import LynguineSafeDumper
 from _compute import (
     ai_fingerprint_views,
     check_embed_out_of_date,
+    select_current_phrases,
     compute_ai_fingerprint,
     compute_document_emd,
     compute_shared_structure,
@@ -62,6 +63,7 @@ CANDIDATES = [
     segment_target,
     llm_extract_variant,
     check_embed_out_of_date,
+    select_current_phrases,
     kmeans_by_kind,
     llm_label_clusters,
     llm_group_lenses,
