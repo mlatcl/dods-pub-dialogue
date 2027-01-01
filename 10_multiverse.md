@@ -135,9 +135,12 @@ viewer:
   - watch:
       - variant_status
     liquid: |
-      ## Variants
+      ## Variants at the last gather
 
       {% if variant_status %}
+      Each variant's status when **Gather** was last run. It may have changed
+      since: the [variants page](/variants) shows the status now.
+
       | Variant | Status | First changed stage |
       |---|---|---|
       {% for v in variant_status %}| {{ v.name }} | {{ v.status }} | {{ v.first_changed_stage }} |
@@ -189,11 +192,12 @@ viewer:
       ## Primary run
 
       {% if multiverse_primary.findings %}
-      Read from the primary run only, so this can be used before any variant
+      Read when **Gather** was last run, so a later primary run is not shown.
+      It uses the primary run only, so this can be used before any variant
       result is seen. A finding with a problem must be restated in
       `findings.yml` and in CIP-0005.
 
-      | Finding | Recorded | Now | Problem |
+      | Finding | Recorded | At the last gather | Problem |
       |---|---|---|---|
       {% for f in multiverse_primary.findings %}| {{ f.statement }} | {{ f.recorded }} | {% if f.value == nil %}—{% else %}{{ f.value | round: 4 }}{% endif %} | {{ f.problem }} |
       {% endfor %}
